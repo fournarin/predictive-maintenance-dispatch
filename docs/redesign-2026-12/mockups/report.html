@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>แจ้งซ่อม · mockup</title>
+<style>
+@font-face{font-family:'IBM Plex Sans';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'IBM Plex Sans';src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal}
+@font-face{font-family:'IBM Plex Sans';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-thai-500-normal.woff2) format('woff2');font-weight:500;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2');font-weight:600;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal}
+@font-face{font-family:'IBM Plex Sans Thai';src:url(fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');font-weight:600;font-style:normal}
+@font-face{font-family:'IBM Plex Mono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:'IBM Plex Mono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-style:normal}
+</style>
+
+
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+</style>
+
+</head><body>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6F7F9;font-family:'IBM Plex Sans','IBM Plex Sans Thai',system-ui,sans-serif;color:#1F2937;font-size:15px;line-height:1.5;display:flex;flex-direction:column;overflow:hidden">
+
+<header style="background:#FFFFFF;border-bottom:1px solid #E5E7EB;padding:10px 12px;display:flex;align-items:center;gap:8px">
+<a href="#" aria-label="ยกเลิก" style="width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:#1F2937"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+<div style="flex:1;font-weight:600">แจ้งซ่อม</div>
+<span style="font-size:12px;color:#6B7280">ขั้น 2 จาก 3</span>
+</header>
+<div style="height:3px;background:#E5E7EB"><div style="width:66%;height:3px;background:#1A6CF0"></div></div>
+
+<main style="flex:1;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+
+<div style="display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;padding:10px">
+<img src="img/fanuc-weld-sq.jpg" alt="หุ่นยนต์เชื่อม MC-004" style="width:48px;height:48px;border-radius:4px;object-fit:cover;display:block">
+<div style="flex:1;line-height:1.35"><div style="font-weight:500">หุ่นยนต์เชื่อม MC-004</div><div style="font-size:13px;color:#6B7280">ST-2 · เชื่อมด้านข้าง</div></div>
+<a href="#" style="font-size:13px;color:#1A6CF0">เปลี่ยน</a>
+</div>
+
+<fieldset style="border:none;margin:0;padding:0">
+<legend style="font-weight:600;margin-bottom:10px">เห็นอะไร</legend>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<button style="height:52px;border-radius:6px;border:1px solid #E5E7EB;background:#FFFFFF;color:#374151">เสียงผิดปกติ</button>
+<button aria-pressed="true" style="height:52px;border-radius:6px;border:2px solid #1A6CF0;background:#EEF2F7;color:#1A6CF0;font-weight:600">มีน้ำมันรั่ว</button>
+<button style="height:52px;border-radius:6px;border:1px solid #E5E7EB;background:#FFFFFF;color:#374151">ร้อนผิดปกติ</button>
+<button style="height:52px;border-radius:6px;border:1px solid #E5E7EB;background:#FFFFFF;color:#374151">ชิ้นงานเสีย</button>
+</div>
+</fieldset>
+
+<fieldset style="border:none;margin:0;padding:0">
+<legend style="font-weight:600;margin-bottom:10px">เครื่องยังทำงานอยู่ไหม</legend>
+<div role="group" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#E9EBEF;border-radius:6px;padding:3px;gap:3px">
+<button aria-pressed="true" style="height:44px;border:none;background:#FFFFFF;border-radius:4px;color:#1F2937;font-weight:600">ยังทำงาน</button>
+<button style="height:44px;border:none;background:transparent;border-radius:4px;color:#4B5563">หยุดแล้ว</button>
+</div>
+</fieldset>
+
+<label style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:600">รายละเอียดเพิ่ม <span style="font-weight:400;color:#9CA3AF">(ไม่บังคับ)</span></span>
+<textarea rows="2" placeholder="เช่น น้ำมันหยดที่ข้อต่อแกน 2" style="font:inherit;font-size:14px;border:1px solid #E5E7EB;border-radius:6px;padding:10px 12px;resize:none;background:#FFFFFF"></textarea>
+</label>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:600">รูปถ่าย <span style="font-weight:400;color:#9CA3AF">(ไม่บังคับ · สูงสุด 3 รูป)</span></span>
+<div style="display:flex;gap:8px">
+<div style="position:relative;width:72px;height:72px"><img src="img/fanuc-weld-sq.jpg" alt="รูปที่แนบ: ข้อต่อแกน 2" style="width:72px;height:72px;border-radius:6px;object-fit:cover;display:block"><button aria-label="ลบรูป" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid #FFFFFF;background:#374151;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;padding:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<button style="width:72px;height:72px;border-radius:6px;border:1.5px dashed #9CA3AF;background:#FFFFFF;color:#4B5563;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>ถ่ายรูป</button>
+<button style="width:72px;height:72px;border-radius:6px;border:1.5px dashed #D1D5DB;background:#FFFFFF;color:#6B7280;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px">เลือกจาก<br>คลังภาพ</button>
+</div>
+</div>
+<p style="margin:0;font-size:12px;color:#6B7280;line-height:1.5">ถ้าสายหยุดหรือมีคนเจ็บ ใช้ andon หรือวิทยุทันที หน้านี้เป็นคิวงาน ไม่ใช่ช่องทางฉุกเฉิน</p>
+</main>
+
+<footer style="background:#FFFFFF;border-top:1px solid #E5E7EB;padding:12px 12px 24px">
+<button style="width:100%;height:52px;border:none;background:#111827;color:#FFFFFF;border-radius:6px;font-size:16px;font-weight:500">ส่งเรื่อง</button>
+</footer>
+</div>
+
+</body></html>
