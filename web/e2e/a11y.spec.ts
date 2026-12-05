@@ -36,6 +36,13 @@ test("sign-in", async ({ browser }) => {
   await scan("sign-in@390", page);
 });
 
+test("component catalogue", async ({ browser }) => {
+  // The third-generation tokens and components outside any screen (ADR-147).
+  const page = await (await browser.newContext({ viewport: DESK })).newPage();
+  await page.goto("/ui");
+  await scan("ui@1280", page);
+});
+
 test("operator report", async ({ browser }) => {
   const { context, page } = await as(browser, "op-1", PHONE);
   await page.goto("/report");

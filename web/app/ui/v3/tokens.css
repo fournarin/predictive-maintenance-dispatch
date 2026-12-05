@@ -1,0 +1,99 @@
+/*
+ * Third-generation design tokens (ADR-147, docs/redesign-2026-12/DESIGN-SYSTEM.md).
+ *
+ * Every value has its reason beside it. Where the mockup's value and a tested
+ * requirement disagree, the requirement wins (PLAN section 2) and the comment
+ * says which one: text colours were darkened, hue kept, so every text pair
+ * meets REQ-G-07 (7:1 for body, decision and safety text; 4.5:1 for secondary
+ * text), measured with WCAG 2 relative luminance.
+ *
+ * Scoped under `.v3`, not :root: globals.css already defines `--ink`, `--line`,
+ * `--ok` and `--warn` for the screens that have not moved yet, and the two sets
+ * must live side by side while screens move one at a time (PLAN M1).
+ */
+.v3 {
+  /* Surfaces - grey and white carry the layout (DESIGN-SYSTEM 1.1, ISA-101). */
+  --bg-page: #f6f7f9; /* behind cards and lists: separates surfaces without a border on everything */
+  --bg-surface: #ffffff; /* cards, panels, detail pane */
+  --bg-subtle: #f9fafb; /* table headers, inset blocks */
+  --bg-sidebar: #fafafa; /* the sidebar reads as chrome, not content (Vercel) */
+  --bg-selected: #ebebeb; /* selected sidebar item: neutral, so blue stays free for state */
+  --line: #e5e7eb; /* borders and dividers (non-text) */
+  --line-strong: #8a919e; /* input and secondary-button borders: 3:1 on white, WCAG 1.4.11 (mockup #D1D5DB is 1.5:1) */
+
+  /* Ink. Ratios on white / on --bg-page. */
+  --ink: #111827; /* 17.7:1 - primary text */
+  --ink-2: #374151; /* 10.3:1 / 9.6:1 - body text in dense areas */
+  --ink-3: #4b5563; /* 7.6:1 / 7.1:1 - labels and metadata (mockup #6B7280 is 4.5:1 on the page: REQ-G-07 wants 7:1 for text a decision reads) */
+  --ink-4: #6b7280; /* 4.8:1 / 4.5:1 - timestamps and counts only, never a sentence (secondary text, REQ-G-07 4.5:1) */
+
+  /* The one action colour: the primary button, links, the selected tab. */
+  --primary: #1e45c2; /* 7.8:1 white on it, 7.0:1 on its tint (mockup #2563EB is 5.2:1) */
+  --primary-hover: #1a3a9f;
+  --primary-tint: #eef3fe; /* selected card, selected status button */
+  --primary-mark: #2563eb; /* the mockup's blue, for non-text marks only: dots, chart lines, the logo */
+  --focus: #1e45c2;
+
+  /* State. Text shade / tint behind it; text-on-tint ratio in the comment. */
+  --danger: #991b1b; /* 8.3:1 on white, 7.3:1 on tint - over threshold, failed, out of spec */
+  --danger-tint: #fdecec;
+  --danger-mark: #dc2626; /* dots and lines only */
+  --warn: #7f3a0b; /* 8.8:1 on white, 7.7:1 on tint - predicted, held, needs attention */
+  --warn-tint: #fef5da;
+  --warn-mark: #f59e0b;
+  --ok: #125a2b; /* 7.4:1 on tint - done, within spec, available */
+  --ok-tint: #e6f6ea;
+  --ok-mark: #16a34a;
+  --pm: #1e3a8a; /* 8.9:1 on tint - scheduled work: planned, not alarming */
+  --pm-tint: #e8eef8;
+  --sim: #6e4e00; /* 7.1:1 on tint - the synthetic-data label (REQ-G-11, PLAN rule 9) */
+  --sim-tint: #fff7e0;
+  --sim-line: #e9d38f;
+  --neutral-mark: #6b7280; /* "awaiting confirmation" dot */
+
+  /* Type (DESIGN-SYSTEM 3; sizes raised to REQ-G-06: desk body >= 15, nothing under 14, phone >= 18). */
+  --font-body: var(--font-looped), var(--font-thai), "IBM Plex Sans Thai Looped", system-ui, sans-serif;
+  --font-head: var(--font-thai), var(--font-looped), "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-code: var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --text-title: 20px; /* page and detail titles */
+  --lh-title: 28px;
+  --text-section: 15px; /* section titles */
+  --text-body: 15px; /* desk body: REQ-G-06 (mockup 14) */
+  --lh-body: 24px; /* 1.6 for stacked Thai vowels and tone marks (REQ-G-06) */
+  --text-label: 14px; /* labels and metadata: REQ-G-06's floor (mockup 12) */
+  --lh-label: 20px;
+  --text-phone: 18px; /* phone body: REQ-G-06 */
+  --lh-phone: 29px;
+
+  /* Space: a 4 px grid. Inside a group 8, between groups 16-24 (DESIGN-SYSTEM 3). */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Shape. Small radii: large ones read as childish (owner's review, REFERENCES). */
+  --r-card: 6px;
+  --r-control: 4px;
+  --r-pill: 999px;
+  --r-badge: 3px;
+  --paper-shadow: 0 1px 2px rgb(17 24 39 / 0.08), 0 4px 12px rgb(17 24 39 / 0.08); /* the manual page only */
+
+  /* Sizes. */
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 56px;
+  --list-w: 400px;
+  --target-desk: 40px; /* shift lead on a desk or tablet (REQUIREMENTS 4.4 says 48 on a tablet: see --target-tablet) */
+  --target-tablet: 48px;
+  --target-phone: 56px; /* REQ-T-02: gloves (mockup 44-46) */
+
+  --motion: 200ms ease; /* sidebar width only */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v3 {
+    --motion: 0ms linear;
+  }
+}
