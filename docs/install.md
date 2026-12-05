@@ -170,7 +170,7 @@ docker run --rm -v pdm_storage:/storage -v "$PWD":/out alpine \
 The volume names are the Compose project name (`pdm`) plus the volume's name;
 confirm them with `docker volume ls`.
 
-Documents are never deleted from disk. "Delete" is a change to `documents.status`,
+Documents are never deleted from disk. "Delete" is a change to `document.status`,
 and there is no cleanup job, because a job that removes a PDF some closed work
 order still cites destroys evidence invisibly.
 
@@ -184,6 +184,9 @@ set -a; . ./.env; set +a
 docker compose down
 docker volume rm pdm_postgres-data pdm_qdrant-data     # the stale copies
 docker compose up -d postgres
+# Wait over TCP: a new volume's first start runs a socket-only temporary
+# server and restarts it, and a restore sent in that window fails.
+until docker compose exec -T postgres pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 2; done
 docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   --exit-on-error --no-owner < pdm-YYYY-MM-DD.dump
 docker run --rm -v pdm_storage:/storage -v "$PWD":/in alpine \
@@ -196,6 +199,18 @@ docker compose exec api python -m pdm.platform.jobs.reindex   # refill Qdrant
 Ingesting replaces what a document had, so it is safe to run twice (ADR-035).
 Until it finishes, drafting finds nothing; tickets, playbooks and work orders
 are all in PostgreSQL and are there at once.
+
+**Last run for real on 2026-12-05**, on the `rehearse.py` stack (project
+`pdm-rehearsal`, so its volume names start `pdm-rehearsal_`): backup as above,
+then the postgres, qdrant **and** storage volumes removed, then the restore.
+Afterwards 6 work orders, 1 playbook, 2 documents, 6 accounts and 5 proposals,
+the same as the dump restored separately into a scratch database; `reindex`
+refilled Qdrant with the 19 chunks the two manuals make; the web and API
+answered and a technician's step showed its manual page. The first attempt
+failed: `pg_restore` was sent while the new volume's temporary server was
+shutting down, which is why the wait above is there. Compose warns that the
+storage volume "was not created by Docker Compose" when `docker run` recreates
+it first; that is harmless.
 
 ## When something does not start
 

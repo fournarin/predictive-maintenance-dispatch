@@ -186,7 +186,7 @@ All produced by scripts in this repository and reproducible from a clean checkou
 - **Not yet tried by a technician.** One production-line engineer reviewed the
   first screens, which led to the rebuild; the new screens are 53 of 107
   requirements built ([ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
-- Backup and restore are documented but never run.
+- Backup and restore were run once, on the demo stack, not on an installation in use: the work orders, playbooks, documents, accounts and proposals matched the dump, and search was rebuilt ([install](docs/install.md#restoring)). The run found a race in the restore steps, now fixed.
 
 ## How this was built
 
