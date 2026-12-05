@@ -457,3 +457,49 @@ class TestJobTiming:
     def test_the_two_classes_are_configured_separately(self) -> None:
         jobs = load_config(REPO_CONFIG).policy.jobs
         assert jobs.authoring.dead_after_seconds > jobs.runtime.dead_after_seconds * 5
+
+
+class TestMachinePhotos:
+    """A photograph is plant data (ADR-147 item 5): a machine's own wins, its
+    model's stands in, and with neither there is none - never a drawing."""
+
+    def test_the_repository_gives_every_machine_its_models_sample_photo(self) -> None:
+        config = load_config(REPO_CONFIG)
+        for station in config.stations.values():
+            for machine_id in station.machine_ids:
+                photo = config.photo_of(machine_id)
+                assert photo is not None, machine_id
+                assert photo.sample, "the demo photographs are of equipment elsewhere"
+
+    def test_a_machines_own_photo_wins_over_its_models(self, tmp_path: Path) -> None:
+        plant = _deep(PLANT)
+        machine = plant["lines"][0]["stations"][0]["machines"][0]
+        machine["photo"] = {"file": "own.jpg", "credit": "the plant"}
+        plant["model_photos"] = {
+            machine["model"]: {"file": "model.jpg", "credit": "x", "sample": True}
+        }
+        config = load_config(_write(tmp_path, **{"plant.yaml": plant}))
+        photo = config.photo_of(machine["machine_id"])
+        assert photo is not None and photo.file == "own.jpg" and not photo.sample
+
+    def test_no_photo_anywhere_is_none(self, tmp_path: Path) -> None:
+        plant = _deep(PLANT)
+        plant.pop("model_photos", None)
+        config = load_config(_write(tmp_path, **{"plant.yaml": plant}))
+        machine = plant["lines"][0]["stations"][0]["machines"][0]["machine_id"]
+        assert config.photo_of(machine) is None
+
+    @pytest.mark.parametrize(
+        "name", ["../etc/passwd.jpg", "http://x/y.jpg", "a/b.jpg", "photo.svg", ""]
+    )
+    def test_a_photo_is_a_plain_file_name(self, tmp_path: Path, name: str) -> None:
+        plant = _deep(PLANT)
+        plant["lines"][0]["stations"][0]["machines"][0]["photo"] = {"file": name, "credit": "x"}
+        with pytest.raises(ConfigError):
+            load_config(_write(tmp_path, **{"plant.yaml": plant}))
+
+    def test_a_photo_for_a_model_nobody_uses_stops_the_boot(self, tmp_path: Path) -> None:
+        plant = _deep(PLANT)
+        plant["model_photos"] = {"NO-SUCH-MODEL": {"file": "x.jpg", "credit": "x"}}
+        with pytest.raises(ConfigError, match="NO-SUCH-MODEL"):
+            load_config(_write(tmp_path, **{"plant.yaml": plant}))

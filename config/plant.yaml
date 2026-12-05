@@ -131,3 +131,24 @@ pm_tasks:
     symptom_code: PM-toothed-belt
     title: เปลี่ยนสายพานฟัน (ครบรอบบำรุงรักษา)
     interval_hours: 8000
+
+# ── machine photographs ────────────────────────────────────────────────────
+# Shown on the board, the technician's job and the machine page (ADR-147 item
+# 5). Each `file` is a name in the web app's `public/plant/` folder, never a
+# path or a URL. A machine may carry its own `photo:` beside `model:`; the
+# model's below stands in for every machine without one, and a machine with
+# neither shows no picture.
+#
+# These two are real FANUC robots photographed elsewhere, from Wikimedia
+# Commons, standing in for this plant's machines: plant photographs are under
+# NDA. `sample: true` makes every screen label them "ภาพตัวอย่าง". Licences:
+# web/public/plant/ATTRIBUTION.md. A plant replaces them with its own files.
+model_photos:
+  R-2000iC:
+    file: fanuc-welding-robot.jpg
+    credit: "Phasmatisnox, CC BY 3.0, Wikimedia Commons"
+    sample: true
+  M-710iC:
+    file: fanuc-handling-robot.jpg
+    credit: "Mixabest, CC BY-SA 3.0, Wikimedia Commons"
+    sample: true

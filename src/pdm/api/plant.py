@@ -17,12 +17,26 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from pdm.api.deps import Plant, requires
-from pdm.contracts import Role
+from pdm.contracts import MachineId, Role
 from pdm.platform.auth.domain import Account
 
 router = APIRouter(tags=["plant"])
 
 _MAY_READ = (Role.TECHNICIAN, Role.ENGINEER, Role.SUPERVISOR, Role.OPERATOR)
+
+
+class MachinePhoto(BaseModel):
+    """Where the web app finds a machine's photograph, and whose it is (ADR-147 item 5)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # Served by the web app from its own `public/plant/` folder: nothing is
+    # fetched from outside the plant's box (PLAN section 7.4).
+    src: str
+    credit: str
+    # A photograph of equipment elsewhere standing in for this machine; the
+    # screens label it "ภาพตัวอย่าง".
+    sample: bool
 
 
 class MachineOnTheFloor(BaseModel):
@@ -42,6 +56,16 @@ class MachineOnTheFloor(BaseModel):
     seq: int
     # The name the floor uses for the station (REQ-P-03), when plant.yaml gives one.
     station_name: str | None = None
+    # None when plant.yaml names no photograph for the machine or its model; the
+    # screens then show no picture rather than a drawing.
+    photo: MachinePhoto | None = None
+
+
+def _photo(plant: Plant, machine_id: MachineId) -> MachinePhoto | None:
+    photo = plant.photo_of(machine_id)
+    if photo is None:
+        return None
+    return MachinePhoto(src=f"/plant/{photo.file}", credit=photo.credit, sample=photo.sample)
 
 
 @router.get("/machines", response_model=list[MachineOnTheFloor])
@@ -63,6 +87,7 @@ def machines(
                 line_id=str(station.line_id),
                 seq=station.seq,
                 station_name=station.name,
+                photo=_photo(plant, machine_id),
             )
             for station in plant.stations.values()
             for machine_id in station.machine_ids

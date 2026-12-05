@@ -44,7 +44,13 @@ from pdm.contracts import (
     StationId,
 )
 from pdm.contracts.wording import Wording
-from pdm.platform.config.schema import PlantConfig, PmTaskConfig, PolicyConfig, RulesConfig
+from pdm.platform.config.schema import (
+    PhotoConfig,
+    PlantConfig,
+    PmTaskConfig,
+    PolicyConfig,
+    RulesConfig,
+)
 
 PLANT_FILE = "plant.yaml"
 RULES_FILE = "rules.yaml"
@@ -122,6 +128,15 @@ class Config:
         self.pm_tasks: tuple[PmTaskConfig, ...] = plant.pm_tasks
         self._station_of: Mapping[MachineId, StationId] = MappingProxyType(station_of)
         self._model_of: Mapping[MachineId, MachineModel] = MappingProxyType(model_of)
+        self._photo_of: Mapping[MachineId, PhotoConfig] = MappingProxyType(
+            {
+                machine.machine_id: photo
+                for line in plant.lines
+                for station in line.stations
+                for machine in station.machines
+                if (photo := machine.photo or plant.model_photos.get(machine.model)) is not None
+            }
+        )
 
     def station_of(self, machine_id: MachineId) -> Station:
         """Resolve the station a machine stands at.
@@ -138,6 +153,10 @@ class Config:
 
     def model_of(self, machine_id: MachineId) -> MachineModel:
         return self._model_of[machine_id]
+
+    def photo_of(self, machine_id: MachineId) -> PhotoConfig | None:
+        """The machine's own photograph, else its model's, else none (ADR-147 item 5)."""
+        return self._photo_of.get(machine_id)
 
     def machines_of(self, model: MachineModel) -> list[str]:
         """Every machine of this model in the layout, sorted."""
@@ -191,6 +210,10 @@ def _cross_file_problems(plant: PlantConfig, rules: RulesConfig, policy: PolicyC
                     )
                 station_of[machine.machine_id] = station.station_id
                 machine_models[machine.machine_id] = machine.model
+
+    for model in plant.model_photos:
+        if model not in machine_models.values():
+            problems.append(f"model_photos names {model}, which no machine in the layout is")
 
     station_ids = Counter(station.station_id for line in plant.lines for station in line.stations)
     for station_id, count in station_ids.items():

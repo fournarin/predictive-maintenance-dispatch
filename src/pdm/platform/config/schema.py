@@ -40,11 +40,32 @@ _STRICT = ConfigDict(frozen=True, extra="forbid")
 # ── plant.yaml: the physical and organisational world ──────────────────────
 
 
+class PhotoConfig(BaseModel):
+    """A photograph of a machine, for the screens that show one (ADR-147 item 5).
+
+    `file` is a file name in the web app's `public/plant/` folder, never a path or
+    a URL: the screens load nothing from outside the plant's own box (PLAN
+    section 7.4), and a name with a slash in it could point anywhere. `credit`
+    is shown with the picture. `sample` marks a photograph of equipment
+    elsewhere standing in for this plant's own, which the screens label
+    "ภาพตัวอย่าง" (docs/redesign-2026-12/assets/ATTRIBUTION.md).
+    """
+
+    model_config = _STRICT
+
+    file: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(jpg|jpeg|png|webp)$")
+    credit: str = Field(min_length=1)
+    sample: bool = False
+
+
 class MachineConfig(BaseModel):
     model_config = _STRICT
 
     machine_id: MachineId
     model: MachineModel
+    # This machine's own photograph; when absent the model's (`model_photos`)
+    # stands in, and with neither the screens show no picture, never a drawing.
+    photo: PhotoConfig | None = None
 
 
 class PmTaskConfig(BaseModel):
@@ -134,6 +155,9 @@ class PlantConfig(BaseModel):
     # its preventive maintenance, which reads differently from a plant with
     # nothing due, and the health screen says which (ADR-081, ADR-083).
     pm_tasks: tuple[PmTaskConfig, ...] = ()
+    # One photograph per machine model, for every machine of that model that has
+    # no `photo` of its own (ADR-147 item 5).
+    model_photos: dict[MachineModel, PhotoConfig] = {}
 
     @field_validator("timezone")
     @classmethod
