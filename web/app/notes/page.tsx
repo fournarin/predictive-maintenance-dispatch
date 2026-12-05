@@ -1,4 +1,5 @@
 import { NotYours, Shell } from "@/app/ui/shell";
+import { DeskShell } from "@/app/ui/v3/desk";
 import { plantDateTime } from "@/lib/display";
 import { bySymptom } from "@/lib/notes";
 import { floorNotes } from "@/lib/notes-api";
@@ -35,7 +36,8 @@ export default async function NotesPage() {
   const groups = bySymptom(notes);
 
   return (
-    <Shell account={account} current="/notes">
+    <DeskShell account={account} current="/notes">
+      <div className="v3-legacy">
       <div className="who">
         <span>
           บันทึกจากช่างตอนปิดงาน
@@ -75,6 +77,7 @@ export default async function NotesPage() {
           </article>
         ))
       )}
-    </Shell>
+    </div>
+    </DeskShell>
   );
 }

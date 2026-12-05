@@ -3,9 +3,7 @@
  *
  * Which screens a role is *shown* is decided here; what it may *do* is decided
  * by each endpoint (ADR-024, ADR-036 point 5). The list follows `lib/screens.ts`
- * - a route is offered only to the roles whose home tabs already include it -
- * plus the read-only machine and technician pages this redesign adds, offered
- * to the two desk roles that read the floor.
+ * - a route is offered only to the roles whose home tabs already include it.
  */
 import type { Role } from "@/lib/session";
 
@@ -14,8 +12,6 @@ export type NavGroup = { heading: string | null; items: NavItem[] };
 
 const OVERVIEW = { href: "/overview", label: "ภาพรวม" };
 const BOARD = { href: "/board", label: "ใบงาน" };
-const MACHINES = { href: "/machines", label: "เครื่องจักร" };
-const TECHNICIANS = { href: "/technicians", label: "ช่าง" };
 const REPORT = { href: "/report", label: "แจ้งซ่อม" };
 const REVIEW = { href: "/review", label: "ตรวจขั้นตอน" };
 const GAPS = { href: "/gaps", label: "ยังไม่มีขั้นตอน" };
@@ -24,9 +20,11 @@ const NOTES = { href: "/notes", label: "บันทึกจากช่าง"
 const WORK = { href: "/work", label: "งานของฉัน" };
 
 const NAV: Readonly<Record<Role, NavGroup[]>> = {
-  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, MACHINES, TECHNICIANS, REPORT] }],
+  // The machine and technician pages join these lists in the milestone that
+  // builds them (PLAN M9): a link to a page that is not there is a dead end.
+  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, REPORT] }],
   engineer: [
-    { heading: null, items: [OVERVIEW, MACHINES, TECHNICIANS] },
+    { heading: null, items: [OVERVIEW] },
     { heading: "วิศวกร", items: [REVIEW, GAPS, LOOPS, NOTES] },
   ],
   technician: [{ heading: null, items: [WORK, REPORT] }],
@@ -46,3 +44,10 @@ export function isCurrent(href: string, path: string): boolean {
 export function offers(role: Role, href: string): boolean {
   return NAV[role].some((group) => group.items.some((item) => isCurrent(item.href, href)));
 }
+
+/**
+ * The cookie that remembers the sidebar's width. It lives here, not in the
+ * sidebar's own module: that one is a client module, and a constant imported
+ * from it into a server component is a client reference, not the string.
+ */
+export const SIDEBAR_COOKIE = "pdm_sidebar";

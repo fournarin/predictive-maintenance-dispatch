@@ -13,9 +13,9 @@ import { signOut } from "@/app/actions";
 import { callApi } from "@/lib/api";
 import { ROLE_NAMES, type Account } from "@/lib/session";
 import { signalsAreSynthetic } from "@/lib/v3/env";
-import { navFor } from "@/lib/v3/nav";
+import { SIDEBAR_COOKIE, navFor } from "@/lib/v3/nav";
 
-import { SIDEBAR_COOKIE, Sidebar, type SearchEntry, type SidebarState } from "./sidebar";
+import { Sidebar, type SearchEntry, type SidebarState } from "./sidebar";
 
 type Machine = { machine_id: string; model: string; line_id: string; seq: number; station_name: string | null };
 
