@@ -1,4 +1,5 @@
 import { NotYours, Shell } from "@/app/ui/shell";
+import { DeskShell } from "@/app/ui/v3/desk";
 import { homeFor } from "@/lib/screens";
 import Link from "next/link";
 
@@ -45,7 +46,8 @@ export default async function LoopsPage() {
   const refused = thresholds.filter((line) => line.proposal === null);
 
   return (
-    <Shell account={account} current="/loops">
+    <DeskShell account={account} current="/loops">
+      <div className="v3-legacy">
       <div className="who">
         <span>
           ข้อเสนอจากงานที่ปิดแล้ว
@@ -181,7 +183,8 @@ export default async function LoopsPage() {
           <p className={line.safety_critical ? "warning" : "reason"}>{line.refusal!.reason}</p>
         </article>
       ))}
-    </Shell>
+    </div>
+    </DeskShell>
   );
 }
 

@@ -17,11 +17,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { initials } from "@/lib/v3/format";
-import { isCurrent, type NavGroup } from "@/lib/v3/nav";
+import { SIDEBAR_COOKIE, isCurrent, type NavGroup } from "@/lib/v3/nav";
+
+import { createPortal } from "react-dom";
 
 import { Mark } from "./mark";
 
-export const SIDEBAR_COOKIE = "pdm_sidebar";
 
 const WIDE = "(min-width: 1280px)";
 function subscribeWide(changed: () => void): () => void {
@@ -75,7 +76,8 @@ export function Sidebar({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      // `code`, not `key`: with the Thai layout active the K key reports "า".
+      if ((event.metaKey || event.ctrlKey) && event.code === "KeyK") {
         event.preventDefault();
         setOpen(true);
       }
@@ -125,7 +127,7 @@ export function Sidebar({
         <button type="button" className="v3-side-search" onClick={() => setOpen(true)}>
           <Search size={16} aria-hidden="true" />
           <span>ค้นหา…</span>
-          <kbd className="mono">⌘K</kbd>
+          <kbd className="mono">Ctrl K</kbd>
         </button>
         <nav aria-label="เมนูหลัก" className="v3-nav">
           {groups.map((group, index) => (
@@ -173,13 +175,16 @@ export function Sidebar({
           )}
         </div>
         {synthetic && (
-          <span className="v3-sim-dot" role="note" aria-label="ข้อมูลจำลอง ไม่ใช่สัญญาณจริง" title="ข้อมูลจำลอง · ไม่ใช่สัญญาณจริง">
+          <span className="v3-sim-dot" role="note" title="ข้อมูลจำลอง · ไม่ใช่สัญญาณจริง">
+            ข้อมูล
+            <br />
             จำลอง
           </span>
         )}
       </div>
 
-      {open && <Command entries={search} onClose={() => setOpen(false)} />}
+      {/* On the body, so nothing positioned in the page can paint over it. */}
+      {open && createPortal(<Command entries={search} onClose={() => setOpen(false)} />, document.body)}
     </aside>
   );
 }
@@ -195,25 +200,50 @@ function Command({ entries, onClose }: { entries: SearchEntry[]; onClose: () => 
     return hits.slice(0, 50);
   }, [entries, query]);
 
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // Focus goes into the search, stays in it while it is open (Tab wraps), and
+  // returns to whatever opened it when it closes.
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     input.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        // Captured first, so an open sheet behind the search does not close with it.
+        event.stopImmediatePropagation();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !dialog.current) return;
+      const stops = [...dialog.current.querySelectorAll<HTMLElement>("input, button, a[href]")];
+      if (stops.length === 0) return;
+      const first = stops[0]!;
+      const last = stops[stops.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      opener?.focus();
+    };
   }, [onClose]);
 
   return (
-    <div className="v3-command-backdrop" onClick={onClose}>
-      <div className="v3-command" role="dialog" aria-modal="true" aria-label="ค้นหา" onClick={(event) => event.stopPropagation()}>
+    <div className="v3 v3-command-backdrop" onClick={onClose}>
+      <div ref={dialog} className="v3-command" role="dialog" aria-modal="true" aria-label="ค้นหา" onClick={(event) => event.stopPropagation()}>
         <div className="v3-command-head">
           <Search size={18} aria-hidden="true" />
           <input
             ref={input}
             className="v3-command-input"
-            placeholder="ค้นหาหน้าจอหรือเครื่อง เช่น MC-012"
-            aria-label="ค้นหาหน้าจอหรือเครื่อง"
+            placeholder={entries.some((e) => e.href.startsWith("/machines/")) ? "ค้นหาหน้าจอหรือเครื่อง เช่น MC-012" : "ค้นหาหน้าจอ"}
+            aria-label="ค้นหา"
             aria-controls={listId}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -224,7 +254,7 @@ function Command({ entries, onClose }: { entries: SearchEntry[]; onClose: () => 
         </div>
         <ul id={listId} className="v3-command-list">
           {shown.length === 0 ? (
-            <li className="v3-command-none">ไม่พบหน้าจอหรือเครื่องที่ตรงกับ “{query}”</li>
+            <li className="v3-command-none">ไม่พบสิ่งที่ตรงกับ “{query}”</li>
           ) : (
             shown.map((entry) => (
               <li key={entry.href}>

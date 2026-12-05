@@ -1,19 +1,18 @@
 import { CircleAlert, CircleCheck, Undo2, WifiOff } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { signOut } from "@/app/actions";
 import { Answers, Drawer, Grab, cars, place, what } from "@/app/board/parts";
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { NotYours, Shell } from "@/app/ui/shell";
-import { Legend, Prio, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { DeskShell } from "@/app/ui/v3/desk";
+import { Legend, Prio, Th } from "@/app/ui/v2/frame";
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { OfflineWatch } from "@/app/ui/v2/offline";
 import { SheetFocus } from "@/app/ui/v2/sheet-focus";
 import { bannerFor, type Pressed } from "@/lib/banners";
 import { bandFor, plantTime } from "@/lib/display";
-import { tabsFor, homeFor } from "@/lib/screens";
-import { ROLE_NAMES, requireAccount } from "@/lib/session";
+import { homeFor } from "@/lib/screens";
+import { requireAccount } from "@/lib/session";
 import {
   activeWork,
   currentRound,
@@ -224,18 +223,13 @@ export default async function BoardPage({
   );
 
   return (
+    <DeskShell account={account} current="/board">
     <div className="v2 bd">
       <OfflineWatch />
       <SheetFocus />
       <KeepFresh />
-      {signalsAreSynthetic() && (
-        <div className="synthetic" role="note">
-          <span>
-            <b>ข้อมูลจำลอง</b> · ไม่ใช่สัญญาณจริง
-          </span>
-        </div>
-      )}
       <div className="app">
+        {/* Navigation, the synthetic-data label and who is signed in moved to the sidebar (ADR-147). */}
         <header className="bhdr">
           <div className="ttl">
             <h1>กระดานงาน</h1>
@@ -243,27 +237,9 @@ export default async function BoardPage({
               {round.shift_id ? (SHIFT[round.shift_id] ?? round.shift_id) : "นอกเวลากะ"}
             </span>
           </div>
-          <nav aria-label="หน้าหลัก">
-            {tabsFor(account.role).map((tab) => (
-              <Link key={tab.href} href={tab.href} aria-current={tab.href === "/board" ? "page" : undefined}>
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
           <span className="sp" />
           <div className="clk" role="group" aria-label="เวลาโรงงาน">
             <b>{plantTime(round.at, tz)}</b>
-          </div>
-          <div className="me">
-            <span>
-              {account.display_name}
-              <small>{ROLE_NAMES[account.role]}</small>
-            </span>
-            <form action={signOut}>
-              <button type="submit" className="b">
-                ออก
-              </button>
-            </form>
           </div>
         </header>
         <p className="stale offline-only" role="status">
@@ -557,5 +533,6 @@ export default async function BoardPage({
         </nav>
       </div>
     </div>
+    </DeskShell>
   );
 }
