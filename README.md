@@ -16,6 +16,10 @@ synthetic and manufacturer manuals; see [limitations](#limitations).
   <a href="#why">Why</a> · <a href="#quick-start">Quick start</a> · <a href="#screens">Screens</a> · <a href="#architecture">Architecture</a> · <a href="#results">Results</a> · <a href="#how-this-was-built">How this was built</a> · <a href="#documentation">Docs</a>
 </p>
 
+<img src="docs/images/demo.gif" width="720" alt="The core flow in nine captioned frames: an operator reports a fault, the shift lead confirms the technician the dispatch round proposed, and the technician opens repair steps that cite a manual page, then the cited page">
+
+<sub>The core flow on the seeded demo stack (`scripts/rehearse.py`), recorded from the running system. **Synthetic data**: no plant data, and the machines do not exist. The operator's report and the confirmed job are different tickets: a report records what was seen, not a diagnosis, so it carries no steps until someone diagnoses it.</sub>
+
 <img src="docs/images/board.png" alt="The shift lead's board: five decisions waiting, the critical one on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
 
 <sub>The shift lead's board, as the system draws it, with numbered callouts added for this README. Every screenshot in this README is the running system on seeded synthetic data - hence the "ข้อมูลจำลอง" banner on every screen. A first visit to the board, the technician's job and the report screen also shows a three-line guide that can be dismissed ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)).</sub>
