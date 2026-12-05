@@ -1,4 +1,5 @@
 import { NotYours, Shell } from "@/app/ui/shell";
+import { DeskShell } from "@/app/ui/v3/desk";
 import { plantTime } from "@/lib/display";
 import { gaps } from "@/lib/overview";
 import { homeFor } from "@/lib/screens";
@@ -36,7 +37,8 @@ export default async function GapsPage({
   const notFound = unanswered.awaiting_review.rows.filter((row) => (row.not_found ?? 0) > 0);
 
   return (
-    <Shell account={account} current="/gaps">
+    <DeskShell account={account} current="/gaps">
+      <div className="v3-legacy">
       <h1>อาการที่ยังไม่มีขั้นตอนซ่อม</h1>
       <p className="muted">
         ใบงานของอาการเหล่านี้ถึงมือช่างโดยไม่มีขั้นตอน ระบบร่างขั้นตอนจากคู่มือให้เองเมื่ออาการเกิดครั้งแรก
@@ -156,7 +158,8 @@ export default async function GapsPage({
           ))}
         </ul>
       )}
-    </Shell>
+    </div>
+    </DeskShell>
   );
 }
 

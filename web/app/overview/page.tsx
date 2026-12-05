@@ -1,5 +1,6 @@
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { NotYours, Shell } from "@/app/ui/shell";
+import { DeskShell } from "@/app/ui/v3/desk";
 
 import { LineDiagram, LineFaults } from "@/app/overview/line-diagram";
 import { SEVERITY, plantDateTime, plantTime } from "@/lib/display";
@@ -42,7 +43,8 @@ export default async function OverviewPage() {
     shift.load_ratio === null ? null : Math.round(shift.load_ratio * 100);
 
   return (
-    <Shell account={account} current="/overview">
+    <DeskShell account={account} current="/overview">
+      <div className="v3-legacy">
       <KeepFresh seconds={60} />
       <div className="who">
         <h1 style={{ margin: 0 }}>สายการผลิต</h1>
@@ -182,6 +184,7 @@ export default async function OverviewPage() {
           </p>
         )}
       </section>
-    </Shell>
+    </div>
+    </DeskShell>
   );
 }

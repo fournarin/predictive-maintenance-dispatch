@@ -1041,3 +1041,23 @@
     transition: none;
   }
 }
+
+/* The desk's main area takes the whole width beside the sidebar; globals.css's
+   phone-width `main` rule is for the screens that have not moved (ADR-147). */
+.v3-desk > main.v3-content {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.v3-content > * {
+  min-width: 0;
+}
+
+/* A first- or second-generation page inside the new frame until its own
+   milestone restyles it (PLAN M3): the old column width, the new frame. */
+.v3-legacy {
+  width: 100%;
+  max-width: 76rem;
+  padding: var(--s5) var(--s6) var(--s8);
+}
