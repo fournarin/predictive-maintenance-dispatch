@@ -1,0 +1,472 @@
+/*
+ * The phone screens in the third-generation look (ADR-147, PLAN M5): the
+ * technician's job, steps, manual page, close and handover, and the operator's
+ * report. The structure and class names are the ones the second generation
+ * built and the trials tuned (ADR-133 to ADR-146); what changes is the frame
+ * and the tokens (DESIGN-SYSTEM 1-3): page grey, white surfaces, 6 px cards,
+ * blue for the one primary action, red only for danger and isolation, amber
+ * only for a crossing or a forecast. Phone text never goes under 18 px
+ * (REQ-G-06) and every target is at least 56 px (REQ-T-02).
+ *
+ * The element resets skip the third-generation components (class "v3-..."),
+ * which carry their own styles from components.css.
+ */
+.v3.phone {
+  --lamp-off: #2a2f36; --on-andon: #ffffff; --on-andon-2: #c3c9d1;
+  --iso-yellow: #f9a800;
+  --lift: 0 12px 32px rgba(17, 24, 39, 0.18), 0 1px 0 rgba(17, 24, 39, 0.06);
+  --dur: var(--motion); --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t1: 18px; --t2: 18px; --t3: 22px; --t4: 32px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-page);
+  color: var(--ink);
+  font-size: var(--t2);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.v3.phone *, .v3.phone *::before, .v3.phone *::after { box-sizing: border-box; }
+.v3.phone h1, .v3.phone h2, .v3.phone h3, .v3.phone p, .v3.phone ol, .v3.phone ul, .v3.phone dl, .v3.phone dd { margin: 0; }
+/* globals.css styles bare elements for the screens not rebuilt yet; inside .v3.phone they start from nothing */
+.v3.phone h1, .v3.phone h2, .v3.phone h3 { font-size: inherit; line-height: inherit; color: inherit; letter-spacing: normal; }
+.v3.phone main { max-width: none; margin: 0; }
+.v3.phone summary { color: inherit; }
+.v3.phone button:not([class*="v3-"]) { background: none; border: 0; border-radius: 0; padding: 0; min-height: 0; box-shadow: none; }
+.v3.phone input[type=radio] { min-height: 0; }
+.v3.phone ol:not([class*="v3-"]), .v3.phone ul:not([class*="v3-"]) { padding: 0; list-style: none; }
+.v3.phone a:not([class*="v3-"]) { color: inherit; }
+.v3.phone b, .v3.phone strong, .v3.phone h1, .v3.phone h2, .v3.phone h3 { font-weight: 600; }
+.v3.phone button:not([class*="v3-"]) { font: inherit; color: inherit; cursor: pointer; }
+.v3.phone .w { white-space: nowrap; }
+.v3.phone small { font-size: var(--t1); }
+.v3.phone h1, .v3.phone h2 { text-wrap: balance; }
+.v3.phone p, .v3.phone li { text-wrap: pretty; }
+.v3.phone .code { font-family: var(--font-code); font-weight: 400; white-space: nowrap; }
+.v3.phone .muted { color: var(--ink-3); font-size: inherit; }
+.v3.phone :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.v3.phone svg.ic { flex: none; display: block; }
+
+/* the frame */
+.v3.phone .synthetic { display: flex; justify-content: center; padding: 4px 16px; background: var(--bg-subtle); color: var(--ink-3); line-height: 1.4; }
+.v3.phone .synthetic b { color: var(--ink); }
+.v3.phone .top { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 4px 16px; }
+.v3.phone .top .v-who { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
+.v3.phone .top .v-who small { display: block; font-size: var(--t1); font-weight: 400; color: var(--ink-3); }
+.v3.phone .clock { text-align: right; white-space: nowrap; line-height: 1.2; }
+.v3.phone .clock b { display: block; font-size: var(--t3); }
+.v3.phone .clock span { color: var(--ink-3); }
+.v3.phone .back { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 12px 0 8px; border-radius: var(--r-card);
+  background: var(--bg-surface); font-weight: 600; line-height: 1.3; text-decoration: none; }
+.v3.phone .stile { flex: none; width: 40px; height: 48px; display: flex; align-items: center; justify-content: center; background: var(--ink);
+  color: var(--on-andon); font-size: var(--t3); font-weight: 600; line-height: 1; }
+.v3.phone .anc { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
+.v3.phone .anc small { display: block; font-weight: 400; color: var(--ink-3); }
+.v3.phone .wrap { padding: 0 16px 48px; }
+.v3.phone .out { margin: 0; }
+.v3.phone .out button { min-height: 56px; padding: 0 12px; border: 0; border-radius: var(--r-card); background: var(--bg-surface); font-weight: 600; }
+@media (min-width: 900px) { .v3.phone .top, .v3.phone .wrap { max-width: 600px; margin-left: auto; margin-right: auto; } }
+
+/* the andon plate: the sign over the station */
+.v3.phone .aplate { margin: 0 -16px; padding: 16px; background: var(--ink); color: var(--on-andon); }
+.v3.phone .pl { display: flex; align-items: center; gap: 16px; }
+.v3.phone .pl .no { flex: none; width: 72px; height: 72px; background: var(--bg-surface); color: var(--ink); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1; }
+.v3.phone .pl .no small { font-weight: 600; line-height: 1.2; }
+.v3.phone .pl .no b { font-size: var(--t4); line-height: 1; }
+.v3.phone .pl .nm { flex: 1; min-width: 0; }
+.v3.phone .pl .st { display: block; font-size: var(--t3); font-weight: 600; line-height: 1.3; }
+.v3.phone .pl .mc { display: block; line-height: 1.5; color: var(--on-andon-2); }
+.v3.phone .pl .mc .code { color: var(--on-andon); }
+/* the line as lamps under the sign, this station lit (ADR-134); amber only for a forecast (outline) or a crossing (solid) */
+.v3.phone .pos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 12px; }
+.v3.phone .pos li { height: 24px; display: flex; align-items: center; justify-content: center; background: var(--lamp-off); color: var(--on-andon-2);
+  font-weight: 600; line-height: 1; }
+.v3.phone .pos li.me { background: var(--bg-surface); color: var(--ink); }
+.v3.phone .pos li.fc { box-shadow: inset 0 0 0 2px var(--warn-mark); }
+.v3.phone .pos li.ov { background: var(--warn-mark); color: var(--ink); }
+/* no connection: the clock's place in the top bar, in the plate's andon voice; nothing else moves */
+.v3.phone .offline-tag { display: none; flex: none; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px; border-radius: var(--r-card);
+  background: var(--ink); color: var(--on-andon); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.v3.phone .offline-tag svg { flex: none; }
+html[data-offline] .v3.phone .offline-tag { display: inline-flex; }
+html[data-offline] .v3.phone .top .clock { display: none; }
+.v3.phone .offline-only, .v3.phone .callout.offline-only { display: none; }
+html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callout.offline-only { display: flex; }
+.v3.phone .page-text .ph { font-size: var(--t2); font-weight: 600; line-height: 1.45; margin-bottom: 8px; }
+
+/* surfaces, buttons, lists */
+.v3.phone .v-card { background: var(--bg-surface); border-radius: var(--r-card); padding: 16px; }
+.v3.phone .btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0;
+  border-radius: var(--r-card); background: var(--bg-surface); font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; }
+.v3.phone .btn.pri { background: var(--ink); color: var(--bg-surface); min-height: 64px; }
+.v3.phone .btn.off { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--bg-subtle); cursor: not-allowed; }
+.v3.phone .rows { background: var(--bg-surface); border-radius: var(--r-card); padding: 4px 0; }
+.v3.phone .rw { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px; text-decoration: none; color: var(--ink); }
+.v3.phone .rw + .rw { margin-top: 8px; }
+.v3.phone .rw + .rw::before { content: ""; position: absolute; left: 16px; right: 0; top: -4px; height: 1px; background: var(--line); }
+.v3.phone .rw .t { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
+.v3.phone .rw .t small { display: block; font-weight: 400; line-height: 1.45; color: var(--ink-3); }
+.v3.phone .sec { margin-top: 32px; }
+.v3.phone .sec > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t1); font-weight: 600; line-height: 1.35; color: var(--ink-3);
+  margin-bottom: 8px; }
+.v3.phone .sec > h2 .r { margin-left: auto; color: var(--ink); }
+.v3.phone .unap { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--bg-subtle); color: var(--ink); font-weight: 600; line-height: 1.35; }
+.v3.phone .v-chip { display: inline-block; padding: 2px 8px; border-radius: 4px; background: var(--bg-subtle); font-weight: 600; line-height: 1.35; }
+
+/* the one callout: white surface, a leading icon whose colour carries the meaning, the key word in bold */
+.v3.phone .callout { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--r-card); background: var(--bg-surface); line-height: 1.5; }
+.v3.phone .callout > svg { flex: none; margin-top: 4px; color: var(--ink-3); }
+.v3.phone .callout.is-bad > svg { color: var(--danger-mark); } .v3.phone .callout.is-ok > svg { color: var(--ok); } .v3.phone .callout.is-lock > svg { color: var(--ink); }
+.v3.phone .callout > div { flex: 1; min-width: 0; }
+
+/* the job */
+.v3.phone .v-job { margin-top: 24px; }
+.v3.phone .sym { font-size: var(--t3); font-weight: 600; line-height: 1.35; }
+.v3.phone .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; line-height: 1.4; }
+.v3.phone .meta .prog1 { margin-left: -4px; white-space: nowrap; }
+/* priority: shape + word, the same on every screen (design/system) */
+.v3.phone .prio { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 600; line-height: 1.3; }
+.v3.phone .prio svg { flex: none; display: block; }
+/* the band as a swatch beside its words: outline = forecast, solid = over the line */
+.v3.phone .sw { display: inline-flex; align-items: center; gap: 8px; }
+.v3.phone .sw i { flex: none; width: 16px; height: 12px; border: 2px solid var(--warn-mark); box-shadow: inset 0 0 0 1px var(--ink); }
+.v3.phone .sw.ov i { background: var(--warn-mark); }
+.v3.phone .upd { margin-top: 8px; line-height: 1.4; color: var(--ink-3); }
+.v3.phone .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); background: var(--bg-surface); border-radius: var(--r-card); }
+.v3.phone .stats > div { padding: 12px 16px; }
+.v3.phone .stats > div + div { box-shadow: inset 1px 0 0 var(--line); }
+.v3.phone .stats dt { line-height: 1.35; color: var(--ink-3); }
+.v3.phone .stats dd { font-size: var(--t3); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.v3.phone .stats dd small { font-weight: 400; margin-left: 2px; }
+.v3.phone .hist { background: var(--bg-surface); border-radius: var(--r-card); padding: 0 16px; }
+.v3.phone .hist li { padding: 12px 0; line-height: 1.5; }
+.v3.phone .hist li + li { box-shadow: inset 0 1px 0 var(--line); }
+.v3.phone .hist .h1 { color: var(--ink); }
+.v3.phone .hist .h1 .m { float: right; margin-left: 8px; color: var(--ink-3); }
+.v3.phone .hist p + p { margin-top: 4px; color: var(--ink-3); }
+.v3.phone .hist q { color: var(--ink); }
+.v3.phone .qrow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-surface); border-radius: var(--r-card); }
+.v3.phone .qrow + .qrow { margin-top: 8px; }
+.v3.phone .qrow .t { flex: 1; min-width: 0; line-height: 1.45; font-weight: 600; }
+.v3.phone .qrow .t small { display: block; font-weight: 400; color: var(--ink-3); }
+.v3.phone .when { margin-top: 12px; font-weight: 600; line-height: 1.55; }
+.v3.phone .v-why { margin-top: 4px; line-height: 1.6; }
+.v3.phone .go { margin-top: 20px; }
+.v3.phone .nxt { display: flex; align-items: center; gap: 12px; margin-top: 8px; min-height: 56px; padding: 8px 16px; border-radius: var(--r-card);
+  background: var(--bg-surface); text-decoration: none; line-height: 1.4; }
+.v3.phone .nxt .t { flex: 1; min-width: 0; }
+.v3.phone .v-facts { background: var(--bg-surface); border-radius: var(--r-card); padding: 0 16px; }
+.v3.phone .v-facts > div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px 0; line-height: 1.5; }
+.v3.phone .v-facts > div + div { box-shadow: inset 0 1px 0 var(--line); }
+.v3.phone .v-facts dt { color: var(--ink-3); }
+.v3.phone .queue li { padding: 12px 16px; background: var(--bg-surface); border-radius: var(--r-card); line-height: 1.45; }
+.v3.phone .queue li + li { margin-top: 8px; }
+.v3.phone .queue li .muted { display: block; }
+.v3.phone .v-note { margin-top: 12px; }
+.v3.phone .callout h1.nop { font-size: var(--t3); line-height: 1.35; margin-bottom: 8px; }
+
+/* steps */
+.v3.phone .v-progress { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.v3.phone .v-big { flex: none; display: flex; align-items: baseline; gap: 4px; line-height: 1; }
+.v3.phone .v-big b { font-size: var(--t4); }
+.v3.phone .v-big small { font-size: var(--t1); color: var(--ink-3); }
+.v3.phone .rail { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.v3.phone .rail > span { height: 8px; display: block; border-radius: 4px; background: var(--bg-subtle);
+  color: var(--ink-3); font-weight: 600; text-decoration: none; }
+.v3.phone .rail > span.is-done { background: var(--ink); color: var(--bg-surface); }
+.v3.phone .rail > span.cur { background: var(--bg-surface); box-shadow: inset 0 0 0 2px var(--ink); height: 12px; border-radius: 6px; }
+.v3.phone .step { margin-top: 12px; }
+.v3.phone .step .th { font-size: var(--t3); line-height: 1.5; }
+.v3.phone .step .en { margin-top: 8px; padding-top: 8px; box-shadow: inset 0 1px 0 var(--line); line-height: 1.55; }
+.v3.phone .step .en .lbl { display: block; color: var(--ink-3); }
+.v3.phone .mref { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 12px; padding: 4px 8px; border-radius: var(--r-card);
+  background: var(--bg-page); text-decoration: none; color: var(--ink); }
+.v3.phone .mref .thumb { flex: none; width: 48px; height: 48px; border-radius: 4px; background: var(--bg-surface); color: var(--ink-3);
+  display: flex; align-items: center; justify-content: center; }
+.v3.phone .mref .t { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; }
+.v3.phone .mref .t small { display: block; font-weight: 400; color: var(--ink-3); }
+.v3.phone .done-btn { margin-top: 12px; }
+.v3.phone .after { margin-top: 24px; }
+.v3.phone .prov { margin-top: 24px; line-height: 1.6; color: var(--ink-3); }
+.v3.phone .prov b { color: var(--ink); }
+
+/* the manual page, read inside the job */
+.v3.phone .mhead { margin-top: 8px; margin-bottom: 4px; line-height: 1.5; color: var(--ink-3); }
+.v3.phone .mhead b { display: block; color: var(--ink); }
+.v3.phone .page-text p + p { margin-top: 8px; }
+
+/* forms */
+/* sheets (Q13): a row that opens its detail - a bottom sheet on a phone, a drawer from the right on a desk.
+   The summary becomes the dimmed backdrop when open, so a tap outside closes it without a script. */
+.v3.phone .sheet { margin-top: 12px; background: var(--bg-surface); border-radius: var(--r-card); padding: 0 16px; }
+.v3.phone .sheet > summary .t { flex: 1; min-width: 0; line-height: 1.3; }
+.v3.phone .sheet > summary .t small { display: block; font-weight: 400; line-height: 1.45; color: var(--ink-3); }
+.v3.phone .sheet > .panel { display: none; }
+.v3.phone .sheet[open] > summary { position: fixed; inset: 0; z-index: 40; min-height: 0; background: rgba(11, 13, 16, 0.45); animation: v3pfade var(--dur) var(--ease); }
+.v3.phone .sheet[open] > summary > * { visibility: hidden; }
+.v3.phone .sheet[open] > .panel { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 86vh; overflow: auto;
+  padding: 8px 16px 24px; background: var(--bg-surface); border-radius: 16px 16px 0 0; box-shadow: var(--lift); animation: v3prise var(--dur) var(--ease); }
+.v3.phone .sheet .panel .grab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.v3.phone .sheet .panel .grab b { font-size: var(--t2); line-height: 1.35; }
+.v3.phone .sheet .panel .grab button { min-height: 56px; min-width: 56px; padding: 0 12px; border-radius: var(--r-control); background: var(--bg-subtle); font-weight: 600; }
+@media (min-width: 900px) {
+  .v3.phone .sheet[open] > .panel { left: auto; top: 0; width: min(480px, 92vw); max-height: none; border-radius: 0; padding: 24px; animation-name: v3pslide; }
+}
+@keyframes v3pfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v3prise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v3pslide { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .v3.phone *, .v3.phone *::before, .v3.phone *::after { animation: none !important; transition: none !important; } }
+.v3.phone .rows .sheet { margin: 0; padding: 0 16px; border-radius: 0; background: none; }
+.v3.phone .rows > * + .sheet, .v3.phone .rows > .sheet + * { margin-top: 8px; position: relative; }
+.v3.phone .rows > * + .sheet::before, .v3.phone .rows > .sheet + *::before { content: ""; position: absolute; left: 16px; right: 0; top: -4px; height: 1px; background: var(--line); }
+.v3.phone .rw.info { cursor: default; }
+.v3.phone .sheet h3 { font-size: var(--t2); line-height: 1.4; margin-bottom: 12px; }
+.v3.phone .choices { display: grid; gap: 8px; }
+.v3.phone .v-choice { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border-radius: var(--r-card); background: var(--bg-page); cursor: pointer; }
+.v3.phone .v-choice .mk { flex: none; width: 24px; height: 24px; border: 2px solid var(--ink-3); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.v3.phone .v-choice[data-selected] { box-shadow: inset 0 0 0 2px var(--ink); background: var(--bg-surface); font-weight: 600; }
+.v3.phone .v-choice[data-selected] .mk { border-color: var(--ink); }
+.v3.phone .v-choice[data-selected] .mk::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.v3.phone .v-choice[data-focus-visible] { outline: 3px solid var(--ink); outline-offset: 3px; }
+.v3.phone textarea { display: block; width: 100%; min-height: 104px; margin-top: 8px; padding: 12px 16px; border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-card); font: inherit; line-height: 1.6; resize: none; background: var(--bg-surface); color: var(--ink); }
+.v3.phone .sheet .btn { margin-top: 16px; }
+.v3.phone .sheet summary { min-height: 64px; display: flex; align-items: center; gap: 16px; padding: 8px 0; cursor: pointer; font-weight: 600; list-style: none; }
+.v3.phone .sheet summary::-webkit-details-marker { display: none; }
+.v3.phone .err { color: var(--ink); }
+
+/* every step, one tap each (the rail above is the picture of where you are) */
+.v3.phone .allsteps li a { display: flex; gap: 12px; align-items: flex-start; min-height: 56px; padding: 12px 0; text-decoration: none; line-height: 1.45; }
+/* 8 px between two taps, the hairline in the gap (REQ-T-02) */
+.v3.phone .allsteps li + li { position: relative; margin-top: 8px; }
+.v3.phone .allsteps li + li::before { content: ""; position: absolute; left: 40px; right: 0; top: -4px; height: 1px; background: var(--line); }
+.v3.phone .allsteps .n { flex: none; width: 28px; height: 28px; border-radius: 4px; background: var(--bg-subtle); display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.v3.phone .allsteps .is-done .n { background: var(--ink); color: var(--bg-surface); }
+.v3.phone .allsteps .cur .n { box-shadow: inset 0 0 0 2px var(--ink); background: var(--bg-surface); }
+
+/* set 2: energy steps (ADR-135). ISO 3864 safety colours appear only on signs and signal words. */
+.v3.phone .kindh { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding-bottom: 12px; margin-bottom: 12px;
+  box-shadow: inset 0 -1px 0 var(--line); }
+.v3.phone .kindh.nosign { grid-template-columns: 1fr; }
+.v3.phone .kindh .signs { display: grid; gap: 8px; }
+.v3.phone .kindh p { font-weight: 600; line-height: 1.35; }
+.v3.phone .kindh p small { display: block; font-weight: 400; color: var(--ink-3); }
+.v3.phone .sig { display: inline-block; margin-bottom: 4px; padding: 2px 12px; border-radius: 4px; font-weight: 600; line-height: 1.35; }
+.v3.phone .sig-danger { background: var(--danger-mark); color: #fff; }
+.v3.phone .sig-caution { background: var(--iso-yellow); color: var(--ink); }
+.v3.phone .lockbar { display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: 4px 16px; background: var(--ink); color: var(--on-andon);
+  line-height: 1.45; }
+.v3.phone .lockbar svg { flex: none; }
+.v3.phone .lockbar b { font-weight: 600; }
+.v3.phone .pts { margin-top: 24px; }
+.v3.phone .pts .ptsh { font-weight: 600; line-height: 1.35; color: var(--ink-3); margin-bottom: 8px; }
+.v3.phone .pt + .pt { margin-top: 8px; }
+.v3.phone .pt h3 { font-weight: 600; line-height: 1.4; margin-bottom: 8px; }
+.v3.phone .pt h3 small { display: block; font-weight: 400; color: var(--ink-3); }
+.v3.phone .seqn { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+.v3.phone .seqn + .seqn { margin-top: 8px; }
+.v3.phone .seqn .k { width: 28px; height: 28px; margin-top: 16px; border-radius: 50%; background: var(--bg-subtle); display: flex; align-items: center;
+  justify-content: center; font-weight: 600; }
+.v3.phone .seqn .k.ok { background: var(--ink); color: var(--bg-surface); }
+/* choice tiles on native inputs: one selection style, a 2 px ink ring and a filled mark */
+.v3.phone .ch { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px; text-align: left;
+  border-radius: var(--r-card); background: var(--bg-page); line-height: 1.35; cursor: pointer; }
+.v3.phone .q .ch { background: var(--bg-surface); }
+.v3.phone .ch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.v3.phone .ch .mk { flex: none; width: 24px; height: 24px; border: 2px solid var(--ink-3); border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; }
+.v3.phone .ch.box .mk { border-radius: 4px; }
+.v3.phone .ch small { display: block; font-weight: 400; line-height: 1.45; color: var(--ink-3); }
+.v3.phone .ch:has(input:checked), .v3.phone .ch.is-on { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; background: var(--bg-surface); }
+.v3.phone .ch:has(input:checked) .mk, .v3.phone .ch.is-on .mk { border-color: var(--ink); }
+.v3.phone .ch:not(.box):has(input:checked) .mk::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.v3.phone .ch.box.is-on .mk, .v3.phone .ch.box:has(input:checked) .mk { background: var(--ink); color: var(--bg-surface); }
+.v3.phone .ch.box .mk svg { display: none; }
+.v3.phone .ch.box.is-on .mk svg, .v3.phone .ch.box:has(input:checked) .mk svg { display: block; }
+.v3.phone fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.v3.phone legend { display: flex; width: 100%; margin-inline: 0; padding: 0; }
+/* the reason a lock stays on is asked only once "still locked" is the answer */
+.v3.phone .lockq:not(:has(input[value=still_locked]:checked)) .sub-q { display: none; }
+.v3.phone .ch:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.v3.phone .ch.off, .v3.phone .ch:has(input:disabled) { background: var(--bg-subtle); color: var(--ink-3); cursor: not-allowed; }
+.v3.phone .ch.off .mk, .v3.phone .ch:has(input:disabled) .mk { border-color: var(--line-strong); }
+.v3.phone .lockpick { display: grid; gap: 8px; }
+.v3.phone .lbl { color: var(--ink-3); line-height: 1.45; }
+.v3.phone .field { display: grid; gap: 4px; }
+.v3.phone input[type=text], .v3.phone input[type=number], .v3.phone input[type=password] { display: block; width: 100%; min-height: 56px; padding: 8px 16px; border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-card); font: inherit; background: var(--bg-surface); color: var(--ink); }
+.v3.phone .g1 { display: grid; gap: 8px; }
+.v3.phone .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.v3.phone .waits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 599px) { .v3.phone .waits { grid-template-columns: 1fr 1fr; } }
+.v3.phone .waits .ch { gap: 8px; padding: 8px 12px; font-weight: 600; }
+.v3.phone .timer { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 12px 16px; background: var(--bg-surface); border-radius: var(--r-card);
+  line-height: 1.35; }
+.v3.phone .timer > b { font-size: var(--t4); line-height: 1; white-space: nowrap; }
+.v3.phone .timer > b small { display: inline; font-size: var(--t1); margin-left: 4px; color: var(--ink); }
+.v3.phone .timer small { display: block; color: var(--ink-3); }
+.v3.phone .timer small b { color: var(--ink); }
+.v3.phone .wait { margin-top: 16px; }
+.v3.phone .miss { margin-top: 8px; line-height: 1.5; font-weight: 600; }
+/* questions on the close and handover screens */
+.v3.phone .q { margin-top: 24px; }
+.v3.phone .qh { display: flex; align-items: baseline; gap: 12px; font-weight: 600; line-height: 1.35; margin-bottom: 8px; }
+.v3.phone .qh .n { flex: none; color: var(--ink-3); }
+.v3.phone .qh .tag { margin-left: auto; font-weight: 400; color: var(--ink-3); white-space: nowrap; }
+.v3.phone .qh .tag.req { font-weight: 600; color: var(--ink); }
+.v3.phone .where { margin-top: 8px; line-height: 1.55; color: var(--ink-3); }
+.v3.phone .where b { color: var(--ink); }
+.v3.phone .sub-q { margin-top: 12px; }
+.v3.phone .submit { margin-top: 32px; }
+/* the last decision on a long form stays under the thumb */
+.v3.phone .submit.sticky { position: sticky; bottom: 0; z-index: 1; padding: 8px 0; background: var(--bg-page); }
+.v3.phone .saved { margin-top: 8px; line-height: 1.45; color: var(--ink-3); }
+.v3.phone .gapfree li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px 0; line-height: 1.45; }
+.v3.phone .gapfree li + li { box-shadow: inset 0 1px 0 var(--line); }
+.v3.phone .gapfree .k { width: 28px; height: 28px; border-radius: 50%; background: var(--bg-subtle); display: flex; align-items: center; justify-content: center;
+  font-weight: 600; }
+.v3.phone .gapfree small { display: block; color: var(--ink-3); }
+.v3.phone .sumlist > div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px 0; line-height: 1.5; }
+.v3.phone .sumlist > div + div { box-shadow: inset 0 1px 0 var(--line); }
+.v3.phone .sumlist dt { color: var(--ink-3); }
+.v3.phone .sumlist dd b { font-weight: 600; }
+.v3.phone .sumlist dd small { display: block; color: var(--ink-3); }
+/* the lock question's one line, its reason behind "ทำไม" (round 3 item 2) */
+.v3.phone .lockline { align-items: center; }
+.v3.phone .lockline .t { flex: 1; min-width: 0; line-height: 1.45; }
+.v3.phone .lockline .lockwhy { flex: none; margin: 0; padding: 0; background: none; }
+.v3.phone .lockline .lockwhy > summary { min-height: 56px; padding: 0 16px; border-radius: var(--r-control); background: var(--bg-subtle); font-weight: 600; }
+/* the energy step's next action, held at the bottom of the first screen until the points are reached */
+.v3.phone .jump { position: sticky; bottom: 0; z-index: 1; margin-top: 16px; padding: 8px 0; background: var(--bg-page); }
+.v3.phone .jump .btn.pri { min-height: 56px; }
+.v3.phone .pts { scroll-margin-top: 16px; }
+@media (min-width: 900px) { .v3.phone .jump { position: static; } }
+/* the operator's report (set 4, REQ-P-01): taps, not typing; the track of four stages (REQ-P-05) */
+.v3.phone .rp-open { margin-top: 12px; line-height: 1.5; }
+.v3.phone .rp-urg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.v3.phone .rp-urg .ch { justify-content: center; text-align: center; padding: 8px 4px; }
+.v3.phone .rp-type { margin-top: 8px; }
+.v3.phone .rp-type > summary { list-style: none; }
+.v3.phone .rp-type > summary::-webkit-details-marker { display: none; }
+.v3.phone .rp-cam { position: relative; cursor: pointer; }
+.v3.phone .rp-cam.is-hidden { display: none; }
+.v3.phone .rp-cam input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.v3.phone .rp-photo { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.v3.phone .rp-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--r-control); display: block; }
+.v3.phone .rp .where { margin-top: 8px; }
+.v3.phone .rp .submit { margin-top: 24px; }
+.v3.phone .rp-sent { display: grid; gap: 8px; margin-top: 16px; }
+.v3.phone .rp-note { margin-top: 24px; line-height: 1.55; color: var(--ink-3); }
+.v3.phone .rp-note b { color: var(--ink); }
+.v3.phone .rp-stns { display: grid; gap: 8px; }
+.v3.phone .rp-go { text-decoration: none; color: var(--ink); background: var(--bg-surface); }
+.v3.phone .rp-go .t { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; }
+.v3.phone .rp-go .t small { font-weight: 400; }
+.v3.phone .rp-no { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--ink);
+  color: var(--on-andon); font-weight: 600; }
+.v3.phone .rp-rep + .rp-rep { margin-top: 0; }
+.v3.phone .rp-what { font-weight: 600; line-height: 1.5; }
+.v3.phone .rp-ph { display: inline-flex; align-items: center; gap: 4px; min-height: 56px; vertical-align: middle; font-weight: 600; }
+.v3.phone .rp-track { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; }
+.v3.phone .rp-track::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 7px; height: 2px; background: var(--bg-subtle); }
+.v3.phone .rp-track li { position: relative; padding: 0 4px; text-align: center; line-height: 1.35; color: var(--ink-3); }
+.v3.phone .rp-track li i { display: block; width: 16px; height: 16px; margin: 0 auto 8px; border-radius: 50%; background: var(--bg-subtle); }
+.v3.phone .rp-track li.is-done i { background: var(--ink); }
+.v3.phone .rp-track li.cur { color: var(--ink); font-weight: 600; }
+.v3.phone .rp-track li.cur i { background: var(--ink); box-shadow: 0 0 0 4px var(--bg-surface), 0 0 0 6px var(--ink); }
+.v3.phone .mref img.thumb { object-fit: cover; }
+@media (min-width: 900px) { .v3.phone .rp .submit.sticky { position: static; } }
+
+/* sign-in (Phase 1 E): the one screen a visitor meets first, in the same tokens */
+.v3.phone.si { display: flex; justify-content: center; }
+.v3.phone .si-col { width: 100%; max-width: 440px; padding: 12vh 16px 48px; display: grid; gap: 16px; align-content: start; }
+.v3.phone .si-plate { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: var(--r-card); background: var(--ink); color: var(--on-andon); }
+.v3.phone .si-plate h1 { font-size: var(--t3); line-height: 1.3; }
+.v3.phone .si-plate p { color: var(--on-andon-2); line-height: 1.4; }
+.v3.phone .si-mark { flex: none; width: 56px; height: 56px; border-radius: var(--r-control); background: var(--bg-surface); color: var(--ink);
+  display: flex; align-items: center; justify-content: center; }
+.v3.phone .si-lead { color: var(--ink-3); line-height: 1.5; }
+.v3.phone .si-form { display: grid; gap: 16px; }
+.v3.phone .si-field { display: grid; gap: 4px; font-weight: 600; }
+.v3.phone .si-field input { display: block; width: 100%; min-height: 56px; padding: 8px 16px; border: 1.5px solid var(--line-strong); border-radius: var(--r-card);
+  font: inherit; font-weight: 400; background: var(--bg-surface); color: var(--ink); }
+.v3.phone .si-form .btn.pri { margin-top: 8px; }
+.v3.phone .si-form .btn.pri:disabled { opacity: 0.7; cursor: progress; }
+
+/* ADR-145: the legend behind one tap, and a first visit's three lines */
+.v3.phone .legend { margin-top: 8px; }
+.v3.phone .legend > summary { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: var(--r-control);
+  background: var(--bg-subtle); color: var(--ink); font-size: var(--t2); font-weight: 600; cursor: pointer; list-style: none; }
+.v3.phone .legend > summary::-webkit-details-marker { display: none; }
+.v3.phone .legend dl { display: grid; gap: 8px; margin-top: 4px; padding: 12px 16px; border-radius: var(--r-card); background: var(--bg-surface); }
+.v3.phone .legend dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; line-height: 1.45; }
+.v3.phone .lamp-key { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 32px; border-radius: var(--r-control);
+  background: var(--bg-subtle); font-weight: 600; }
+.v3.phone .lamp-key.over { background: var(--warn-mark); }
+.v3.phone .lamp-key.fc { background: var(--bg-surface); box-shadow: inset 0 0 0 2px var(--warn-mark); }
+.v3.phone .guide { margin-top: 12px; outline: 2px solid var(--ink); outline-offset: -2px; }
+.v3.phone .guide h2 { font-weight: 600; line-height: 1.35; }
+.v3.phone .guide ol { margin: 4px 0 0; padding-left: 24px; list-style: decimal; line-height: 1.5; }
+.v3.phone .guide .guide-ok { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: var(--r-control); background: var(--bg-subtle);
+  color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.v3.phone .why1 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink-3); }
+.v3.phone .v-nosteps { margin-top: 8px; font-weight: 600; line-height: 1.45; }
+.v3.phone .hint { display: block; font-size: var(--t1); font-weight: 400; color: var(--ink-3); line-height: 1.4; }
+
+/* --- the third-generation frame and the parts that changed (PLAN M5) --- */
+.v3.phone .top { position: sticky; top: 0; z-index: 30; gap: var(--s2); min-height: 56px; padding: 4px 12px; background: var(--bg-surface);
+  border-bottom: 1px solid var(--line); }
+.v3.phone .top .v3-sim { flex: none; }
+.v3.phone .back { min-height: 56px; padding: 0 8px 0 0; background: none; color: var(--ink); }
+.v3.phone .v-card, .v3.phone .rows, .v3.phone .callout, .v3.phone .stats, .v3.phone .hist, .v3.phone .qrow, .v3.phone .nxt,
+.v3.phone .v-facts, .v3.phone .queue li, .v3.phone .sheet:not(.rows .sheet), .v3.phone .timer, .v3.phone .legend dl {
+  border: 1px solid var(--line); }
+.v3.phone .btn { border: 1px solid var(--line-strong); }
+.v3.phone .btn.pri { border: 0; background: var(--primary); color: #fff; }
+.v3.phone .btn.pri:hover { background: var(--primary-hover); }
+.v3.phone .btn.pri.stop { background: var(--danger); }
+.v3.phone .callout.is-bad { background: var(--danger-tint); border-color: transparent; color: var(--danger); }
+.v3.phone .callout.is-bad b { color: var(--danger); }
+.v3.phone .callout.is-ok { background: var(--ok-tint); border-color: transparent; }
+.v3.phone .callout.is-ok > svg { color: var(--ok); }
+.v3.phone .callout.is-lock { background: var(--bg-subtle); border-color: transparent; }
+.v3.phone :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.v3.phone .sec > h2 { color: var(--ink-3); }
+.v3.phone .sym { font-family: var(--font-head); }
+.v3.phone .aplate { margin: 0 -16px; }
+.v3.phone .wrap { padding-top: 12px; }
+.v3.phone textarea, .v3.phone input[type=text], .v3.phone input[type=number], .v3.phone input[type=password] { border-radius: var(--r-control); }
+.v3.phone textarea:focus, .v3.phone input:focus { border-color: var(--primary); outline: 2px solid var(--primary-tint); }
+.v3.phone .top .v3-sim-tag { flex: none; padding: 0 6px; border: 1px solid var(--sim-line); border-radius: var(--r-badge); background: var(--sim-tint);
+  color: var(--sim); font-size: var(--text-label); line-height: 1.6; white-space: nowrap; }
+
+/* the plate, light: the station tile stays dark so the number reads from a step away */
+.v3.phone .aplate { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg-surface); color: var(--ink); }
+.v3.phone .pl { gap: 12px; }
+.v3.phone .pl .no { width: 56px; height: 56px; background: var(--ink); color: #fff; border-radius: var(--r-control); }
+.v3.phone .pl .no b { font-size: 26px; }
+.v3.phone .pl .st { font-size: var(--t2); }
+.v3.phone .pl .mc { color: var(--ink-3); }
+.v3.phone .pl .mc .code { color: var(--ink); }
+.v3.phone .pos li { background: var(--bg-subtle); color: var(--ink-3); border-radius: 2px; }
+.v3.phone .pos li.me { background: var(--ink); color: #fff; }
+.v3.phone .pos li.ov { background: var(--warn-mark); color: var(--ink); }
+.v3.phone .v3-status { margin-top: 16px; }
+.v3.phone .v3-statusbtn { font-size: 16px; }
+.v3.phone .v3-tabs { margin-top: 16px; gap: 20px; }
+.v3.phone .v3-tab { min-height: 48px; font-size: 16px; }
+
+/* every step as a card (PLAN M5); isolation and the other energy steps keep red */
+.v3.phone .v3-stepcards { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.v3.phone .v3-stepcard { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg-surface); }
+.v3.phone .v3-stepcard.current { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.v3.phone .v3-stepcard.energy { border: 2px solid var(--danger-mark); background: var(--danger-tint); }
+.v3.phone .v3-stepcard-h { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; }
+.v3.phone .v3-stepcard-n { color: var(--ink-3); font-family: var(--font-code); }
+.v3.phone .v3-stepcard-t { line-height: 1.5; }
+.v3.phone .v3-stepcard-t .sig { margin-right: 6px; }
+.v3.phone .v3-stepcard-p { display: inline-flex; align-items: center; min-height: 48px; padding: 0 4px; color: var(--primary); font-size: 16px; white-space: nowrap; }
+.v3.phone .v3-stepcard-s { margin-top: 8px; padding-left: 32px; }
+.v3.phone .v3-stepcard-s .btn.pri { min-height: 56px; }
+.v3.phone .v3-stepcard-done { display: inline-flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 600; }
