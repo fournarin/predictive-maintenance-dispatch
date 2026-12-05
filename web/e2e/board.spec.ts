@@ -22,7 +22,7 @@ test("the lead confirms the top job, and sets the next aside with a reason", asy
   await page.waitForURL(/confirmed=/);
   expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${top}'`)).toBe("assigned");
   await expect(page.locator(".bd3-callout.ok")).toContainText("ยืนยัน");
-  await expect(page.locator(".bd3-acts form input[name=ref]")).not.toHaveValue(top);
+  await expect(page.locator(".bd3-acts form:has(button.bd3-confirm) input[name=ref]")).not.toHaveValue(top);
 
   const next = await page.locator(".bd3-acts form:has(button.bd3-confirm) input[name=ref]").inputValue();
   const reason = `e2e: รอหยุดสายตอนพักเที่ยง ${Date.now()}`;
