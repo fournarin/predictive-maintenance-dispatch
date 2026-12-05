@@ -68,6 +68,9 @@ const ORIGIN: Readonly<Record<Ticket["origin"], string>> = {
   manual: "มีคนแจ้งซ่อม",
 };
 
+/** The energy steps' signal words, as the technician's screen names them (ADR-135). */
+const ENERGY: Readonly<Record<string, string>> = { isolation: "ตัดพลังงาน", verify: "ตรวจพลังงานเป็นศูนย์", restore: "คืนพลังงาน" };
+
 const GROUP: Readonly<Record<Kind, string>> = {
   proposal: "รอคุณตัดสินใจ",
   unassigned: "รอช่างว่าง",
@@ -171,7 +174,12 @@ export default async function BoardPage({
 
   const inTab = (t: BoardTab) => rows.filter((row) => TAB_OF[row.kind] === t);
   const shown = inTab(tab).filter((row) => matches(filter, row.job));
-  const listed = paginate(shown, Number(params.page ?? 1));
+  // Held and set-aside work is always listed in full, under the paged piles:
+  // a page break must never hide what the system is holding back (ADR-093).
+  const always = shown.filter((row) => row.kind === "held" || row.kind === "aside");
+  const pagedRows = shown.filter((row) => row.kind !== "held" && row.kind !== "aside");
+  const paged = paginate(pagedRows, Number(params.page ?? 1));
+  const listed = { ...paged, rows: [...paged.rows, ...always] };
   const selected = shown.find((row) => row.ref === params.wo) ?? (params.wo ? rows.find((row) => row.ref === params.wo) : undefined) ?? listed.rows[0];
 
   const href = (change: Record<string, string | null>) => {
@@ -216,6 +224,9 @@ export default async function BoardPage({
     <DeskShell account={account} current="/board" counts={{ "/board": waiting.length }}>
       <OfflineWatch />
       <KeepFresh />
+      <p className="bd3-offline" role="status">
+        {`ข้อมูลเมื่อ ${plantTime(round.at, tz)} · ระบบไม่ตอบ · ยังยืนยันงานไม่ได้จนกว่าจะเชื่อมต่อได้`}
+      </p>
       <div className="bd3">
         <PageHeader
           title="ใบงาน"
@@ -244,7 +255,7 @@ export default async function BoardPage({
             </div>
           }
         >
-          <Link className="btn primary" href="/report">
+          <Link className="btn" href="/report">
             <Plus size={16} aria-hidden="true" />
             เพิ่มงานเอง
           </Link>
@@ -280,7 +291,7 @@ export default async function BoardPage({
         {view === "crew" ? (
           <Crew rows={rows} waiting={waiting} active={active} summary={round.summary} tz={tz} titleOf={titleOf} />
         ) : (
-          <div className={selected && params.wo ? "bd3-split has-detail" : "bd3-split"}>
+          <div className={selected && params.wo ? "bd3-split has-detail" : "bd3-split no-pick"}>
             <section className="bd3-list" aria-label="รายการใบงาน">
               <Tabs
                 label="กองงาน"
@@ -297,20 +308,35 @@ export default async function BoardPage({
                   current: tab === key,
                 }))}
               />
-              <List rows={listed.rows} tab={tab} selected={selected?.ref} href={href} floor={floor} tz={tz} now={now} titleOf={titleOf} />
-              {listed.total > 0 && (
+              <List
+                rows={listed.rows}
+                tab={tab}
+                waiting={queue.length}
+                filtered={filter !== "all" && inTab(tab).length > 0}
+                selected={selected?.ref}
+                href={href}
+                floor={floor}
+                tz={tz}
+                now={now}
+                titleOf={titleOf}
+              />
+              {tab === "todo" && round.placed.length > 0 && (
+                <p className="label">{`รอบถัดไป (ไม่เกิน 5 นาที) ระบบจะเสนออีก ${round.placed.length} งาน`}</p>
+              )}
+              {tab === "todo" && queue.length === 0 && <p className="label">{round.summary}</p>}
+              {paged.total > paged.rows.length && (
                 <p className="meta bd3-count">
-                  {`${listed.from}–${listed.to} จาก ${listed.total}`}
-                  {listed.page > 1 && (
+                  {`${paged.from}–${paged.to} จาก ${paged.total}`}
+                  {paged.page > 1 && (
                     <>
                       {" · "}
-                      <Link href={href({ page: String(listed.page - 1), wo: null })}>ก่อนหน้า</Link>
+                      <Link className="bd3-pager" href={href({ page: String(paged.page - 1), wo: null })}>ก่อนหน้า</Link>
                     </>
                   )}
-                  {listed.page < listed.pages && (
+                  {paged.page < paged.pages && (
                     <>
                       {" · "}
-                      <Link href={href({ page: String(listed.page + 1), wo: null })}>หน้าถัดไป</Link>
+                      <Link className="bd3-pager" href={href({ page: String(paged.page + 1), wo: null })}>หน้าถัดไป</Link>
                     </>
                   )}
                   {` · รอบเสนอ ${plantTime(round.at, tz)} น.`}
@@ -341,6 +367,8 @@ export default async function BoardPage({
 function List({
   rows,
   tab,
+  waiting,
+  filtered,
   selected,
   href,
   floor,
@@ -350,6 +378,10 @@ function List({
 }: {
   rows: Row[];
   tab: BoardTab;
+  /** Proposals waiting in all, whatever page or filter is showing. */
+  waiting: number;
+  /** A filter is hiding rows this tab has. */
+  filtered: boolean;
   selected: string | undefined;
   href: (change: Record<string, string | null>) => string;
   floor: Map<string, Machine>;
@@ -360,7 +392,9 @@ function List({
   if (rows.length === 0) {
     return (
       <EmptyState>
-        {tab === "todo"
+        {filtered
+          ? "ไม่มีงานที่ตรงกับตัวกรองนี้ ลองกด \u201cทั้งหมด\u201d"
+          : tab === "todo"
           ? "ไม่มีงานรอยืนยัน ระบบเสนองานใหม่ทุก 5 นาที เมื่อมีงานจะขึ้นที่นี่"
           : tab === "active"
             ? "ไม่มีงานที่กำลังซ่อมอยู่ตอนนี้"
@@ -371,7 +405,7 @@ function List({
   const groups: Kind[] = tab === "todo" ? ["proposal", "unassigned", "held", "aside"] : tab === "active" ? ["active"] : ["finished"];
   return (
     <div className="bd3-groups">
-      {tab === "todo" && !rows.some((row) => row.kind === "proposal") && <p className="label bd3-none">ไม่มีงานรอยืนยัน</p>}
+      {tab === "todo" && waiting === 0 && <p className="label bd3-none">ไม่มีงานรอยืนยัน</p>}
       {groups.map((kind) => {
         const mine = rows.filter((row) => row.kind === kind);
         if (mine.length === 0) return null;
@@ -540,6 +574,12 @@ function Detail({
             </form>
           )}
           {row.kind === "unassigned" && row.why && <p className="bd3-note">{row.why}</p>}
+          {row.finished && (
+            <p className="bd3-note">
+              {`ผล: ${OUTCOME[row.finished.outcome] ?? row.finished.outcome} · ปิด ${row.finished.closed_when}`}
+              {row.finished.note && <span className="label">{` · บันทึกของช่าง: ${row.finished.note}`}</span>}
+            </p>
+          )}
 
           {job ? (
             <FieldGrid
@@ -568,7 +608,6 @@ function Detail({
                     <>
                       {ORIGIN[job.origin]}
                       {job.reading?.measured_at && <span className="label">{` · ${when(job.reading.measured_at, tz, now)}`}</span>}
-                      {job.origin === "condition" && <span className="label"> · rules.yaml</span>}
                     </>
                   ),
                 },
@@ -775,10 +814,12 @@ function Playbook({ job, tz }: { job: Ticket; tz: string }) {
       ) : (
         <ol className="bd3-steps">
           {job.steps.map((step, index) => (
-            <li key={index} className={step.kind === "isolation" ? "isolation" : undefined}>
+            <li key={index} className={(step.kind ?? "normal") !== "normal" ? "isolation" : undefined}>
               <span className="mono bd3-n">{index + 1}</span>
               <span className="bd3-step-text">
-                {step.kind === "isolation" && <Pill tone="danger">ตัดพลังงาน</Pill>} {step.text_th ?? step.text}
+                {(step.kind ?? "normal") !== "normal" && (
+                  <Pill tone="danger">{ENERGY[step.kind ?? ""] ?? "พลังงาน"}</Pill>
+                )} {step.text_th ?? step.text}
                 {(step.isolation_points ?? []).length > 0 && (
                   <span className="label">{` · จุดตัด ${(step.isolation_points ?? []).map((p) => p.label).join(", ")}`}</span>
                 )}
@@ -875,10 +916,10 @@ async function Crew({
   tz: string;
   titleOf: (row: Row) => string;
 }) {
-  type Person = { name: string; jobs: Row[]; proposed: number };
+  type Person = { user: string; name: string; jobs: Row[]; proposed: number };
   const people = new Map<string, Person>();
   const person = (user: string, name: string) => {
-    if (!people.has(user)) people.set(user, { name, jobs: [], proposed: 0 });
+    if (!people.has(user)) people.set(user, { user, name, jobs: [], proposed: 0 });
     return people.get(user)!;
   };
   for (const one of active) {
@@ -911,7 +952,7 @@ async function Crew({
             </thead>
             <tbody>
               {crew.map((one) => (
-                <tr key={one.name}>
+                <tr key={one.user}>
                   <td>
                     <span className="bd3-person">
                       <Avatar name={one.name} size={28} />

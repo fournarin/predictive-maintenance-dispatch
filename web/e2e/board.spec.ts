@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { as, one } from "./world";
+import { as, one, workingJob } from "./world";
 
 /**
  * The shift lead's board (ADR-141, third-generation look ADR-147): confirm the
@@ -52,14 +52,13 @@ test("the technician's transitions are not the lead's to press, and say why", as
 });
 
 test("the playbook tab shows the steps the technician will get, with their pages", async ({ browser }) => {
+  // The seeded job with isolation points (world.ts), so the red emphasis is asserted, not hoped for.
+  const { ref } = workingJob();
   const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
-  await page.goto("/board?tab=active");
-  await page.getByRole("link", { name: "Playbook ที่จะส่งให้ช่าง" }).click();
+  await page.goto(`/board?tab=active&wo=${ref}&pane=playbook`);
   await expect(page.locator(".bd3-steps li").first()).toBeVisible();
   await expect(page.locator(".bd3-steps a.bd3-page").first()).toContainText("หน้า");
-  // An isolation step keeps its red emphasis (PLAN rule 12).
-  if ((await page.locator(".bd3-steps li.isolation").count()) > 0) {
-    await expect(page.locator(".bd3-steps li.isolation").first()).toContainText("ตัดพลังงาน");
-  }
+  // Energy steps keep their red emphasis (PLAN rule 12).
+  await expect(page.locator(".bd3-steps li.isolation").first()).toContainText("ตัดพลังงาน");
   await context.close();
 });

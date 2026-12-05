@@ -215,7 +215,7 @@
 .v3-chip {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--target-desk);
   padding: 0 var(--s3);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-pill);
@@ -1068,4 +1068,10 @@
 .v3-legacy h1,
 .v3-legacy h2 {
   margin-top: var(--s3);
+}
+
+@media (max-width: 1023px) {
+  .v3 .v3-chip {
+    min-height: var(--target-tablet);
+  }
 }
