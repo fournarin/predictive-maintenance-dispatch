@@ -116,6 +116,7 @@
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  gap: var(--s2);
 }
 
 .v3 .btn:hover {
@@ -149,6 +150,7 @@
 
 .v3 .btn:disabled,
 .v3 .btn[aria-disabled="true"] {
+  opacity: 1; /* globals.css dims every disabled button; the colours below already say it */
   border-color: var(--line);
   background: var(--bg-subtle);
   color: var(--ink-4);
