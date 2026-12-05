@@ -178,3 +178,4 @@ Three decisions carry most of the system's shape, and the rest follow from them:
 - **[011](0011-load-ratio-switches-dispatch-behaviour.md)** - why scheduling has
   a gate and a score rather than one formula, which is what lets it explain
   itself in a sentence.
+| [147](0147-the-third-generation-look.md) | The third-generation look: tokens, a sidebar on desks, photos as plant data, and the mockup conflicts resolved in favour of tested requirements | |

@@ -3,6 +3,10 @@ import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, IBM_Plex_Sans_Thai_Looped } from "ne
 import type { ReactNode } from "react";
 
 import "./globals.css";
+// The third-generation tokens and element defaults, scoped under `.v3` so the
+// screens that have not moved yet keep reading globals.css (ADR-147).
+import "./ui/v3/tokens.css";
+import "./ui/v3/base.css";
 
 // Self-hosted at build time by Next, so a plant network with no internet still
 // serves it: nothing is fetched from Google when a page loads.

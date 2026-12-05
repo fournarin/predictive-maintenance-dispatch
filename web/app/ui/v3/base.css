@@ -1,0 +1,190 @@
+/*
+ * Element defaults inside a third-generation screen (ADR-147). Only what every
+ * v3 screen shares; a component's own rules live with it in components.css.
+ */
+.v3 {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-page);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  /* A run with no break in it - a part number, a URL - must not widen a grid
+     track (app/long-words.test.ts, kept from globals.css). */
+  overflow-wrap: anywhere;
+  /* No letter-spacing on Thai (REQUIREMENTS REQ-G-06, REFERENCES). */
+  letter-spacing: normal;
+}
+
+.v3 h1,
+.v3 h2,
+.v3 h3 {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Loopless Thai only for titles of 18 px and above (ADR-147, conflicts table). */
+.v3 h1 {
+  font-family: var(--font-head);
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+}
+
+.v3 h2,
+.v3 h3 {
+  font-size: var(--text-section);
+  line-height: 22px;
+}
+
+.v3 p {
+  margin: 0;
+}
+
+.v3 a {
+  color: var(--primary);
+  text-underline-offset: 2px;
+}
+
+.v3 a:hover {
+  color: var(--primary-hover);
+}
+
+.v3 :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.v3 button,
+.v3 input,
+.v3 select,
+.v3 textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.v3 code,
+.v3 .code,
+.v3 .mono {
+  font-family: var(--font-code);
+  font-size: 0.93em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text that only a screen reader needs. */
+.v3 .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Thai that breaks only between words (lib/thai.ts). */
+.v3 .w {
+  white-space: nowrap;
+}
+
+/* Labels and metadata: 14 px is REQ-G-06's floor. */
+.v3 .label {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+}
+
+.v3 .meta {
+  color: var(--ink-4);
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+}
+
+/* Buttons: one filled primary per view (DESIGN-SYSTEM 1.2). */
+.v3 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--target-desk);
+  padding: 0 var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg-surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.v3 .btn:hover {
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.v3 .btn.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.v3 .btn.primary:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  color: #fff;
+}
+
+.v3 .btn.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.v3 .btn.text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary);
+}
+
+.v3 .btn:disabled,
+.v3 .btn[aria-disabled="true"] {
+  border-color: var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-4);
+  cursor: not-allowed;
+}
+
+/* Inputs: their edge must be visible (WCAG 1.4.11). */
+.v3 .input,
+.v3 textarea.input,
+.v3 select.input {
+  width: 100%;
+  min-height: var(--target-desk);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg-surface);
+}
+
+.v3 .input::placeholder {
+  color: var(--ink-4);
+}
+
+/* A surface: borders, not shadows (DESIGN-SYSTEM 3). */
+.v3 .panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+/* Phone screens: larger type and targets (REQ-G-06, REQ-T-02). */
+.v3.phone {
+  font-size: var(--text-phone);
+  line-height: var(--lh-phone);
+}
+
+.v3.phone .btn,
+.v3.phone .input {
+  min-height: var(--target-phone);
+}

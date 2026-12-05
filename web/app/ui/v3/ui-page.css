@@ -1,0 +1,151 @@
+/* The /ui catalogue page only (ADR-147). */
+.ui-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--s6);
+  display: grid;
+  gap: var(--s8);
+}
+
+.ui-head {
+  display: grid;
+  gap: var(--s2);
+}
+
+.ui-main > section {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+.ui-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s3);
+}
+
+.ui-swatch {
+  display: flex;
+  gap: var(--s3);
+  margin: 0;
+  align-items: flex-start;
+}
+
+.ui-swatch figcaption {
+  display: grid;
+}
+
+.ui-chip {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+}
+
+.ui-states,
+.ui-space {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-states li,
+.ui-space li {
+  display: grid;
+  gap: var(--s1);
+  justify-items: start;
+}
+
+.ui-state {
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.ui-state.tone-danger {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.ui-state.tone-warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.ui-state.tone-primary {
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+
+.ui-state.tone-ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+
+.ui-state.tone-pm {
+  background: var(--pm-tint);
+  color: var(--pm);
+}
+
+.ui-state.tone-sim {
+  background: var(--sim-tint);
+  color: var(--sim);
+}
+
+.ui-type {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+}
+
+.ui-type div {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--s4);
+  align-items: baseline;
+}
+
+.ui-type dd {
+  margin: 0;
+}
+
+.type-title {
+  font-family: var(--font-head);
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+}
+
+.type-section {
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+
+.type-phone {
+  font-size: var(--text-phone);
+  line-height: var(--lh-phone);
+}
+
+.type-label {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.type-mono {
+  font-family: var(--font-code);
+  font-size: 14px;
+}
+
+.ui-bar {
+  display: block;
+  height: 12px;
+  background: var(--primary-mark);
+}
