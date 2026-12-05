@@ -2,76 +2,88 @@
 
 [![ci](https://github.com/fournarin/predictive-maintenance-dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/fournarin/predictive-maintenance-dispatch/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/Python-FastAPI-3776AB) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-plain%20SQL-336791) ![OR-Tools](https://img.shields.io/badge/OR--Tools-CP--SAT-4285F4) ![Next.js](https://img.shields.io/badge/Next.js-web-000000)
 
-A maintenance system for a vehicle assembly plant moving towards full automation.
-It watches machine signals for faults that have happened and for trends heading
-towards one, builds a work order whose repair steps come from the machine's manual
-with a page citation on every step, ranks the queue against what the shift can
-absorb, and hands each placement to a shift lead to release.
+**Turns machine signals into repair tickets a technician can work from: cited
+steps from the manual, ranked against what the shift can handle, released by a
+person.**
 
-Individual Study project at Chulalongkorn University (one student, one term).
-**No plant data has been seen** - every figure below is on generated signals and
-synthetic and manufacturer manuals; see [limitations](#limitations).
+Individual Study project at Chulalongkorn University, one student, one term, for
+a vehicle assembly plant moving towards full automation. **It has not run on
+plant data** - every screen and figure here uses generated signals and synthetic
+or manufacturer manuals ([limitations](#limitations)).
 
 <p align="center">
-  <a href="#why">Why</a> · <a href="#quick-start">Quick start</a> · <a href="#screens">Screens</a> · <a href="#architecture">Architecture</a> · <a href="#results">Results</a> · <a href="#how-this-was-built">How this was built</a> · <a href="#documentation">Docs</a>
+  <a href="#the-problem">Problem</a> · <a href="#what-it-does">What it does</a> · <a href="#results">Results</a> · <a href="#screens">Screens</a> · <a href="#architecture">Architecture</a> · <a href="#quick-start">Quick start</a> · <a href="#how-this-was-built">How this was built</a>
 </p>
 
+<p align="center">
 <img src="docs/images/demo.gif" width="720" alt="The core flow in nine captioned frames: an operator reports a fault, the shift lead confirms the technician the dispatch round proposed, and the technician opens repair steps that cite a manual page, then the cited page">
+</p>
 
-<sub>The core flow on the seeded demo stack (`scripts/rehearse.py`), recorded from the running system. **Synthetic data**: no plant data, and the machines do not exist. The operator's report and the confirmed job are different tickets: a report records what was seen, not a diagnosis, so it carries no steps until someone diagnoses it.</sub>
+<p align="center"><sub>The core flow, recorded from the running system on the seeded demo (<code>scripts/rehearse.py</code>). The screens are in Thai, for the plant's technicians; captions are added.</sub></p>
 
-<img src="docs/images/board.png" alt="The shift lead's board: five decisions waiting, the critical one on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
+## The problem
 
-<sub>The shift lead's board, as the system draws it, with numbered callouts added for this README. Every screenshot in this README is the running system on seeded synthetic data - hence the "ข้อมูลจำลอง" banner on every screen. A first visit to the board, the technician's job and the report screen also shows a three-line guide that can be dismissed ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)).</sub>
+The advisor's brief: *monitor and predict maintenance, say where a technician
+should repair and how, issue tickets automatically, and rank them against the
+technicians' load - important work first when the shift is busy, lower-priority
+work released when it is quiet.*
 
-## Why
+Two things make this harder than it sounds. A repair instruction that is
+plausible but wrong is worse than none, so an AI cannot simply write the steps.
+And the plant's sensor data never arrived this term, so the system had to be
+usable without it - and able to load it later without code changes.
 
-| Cited, approved steps | Every ticket explains itself | Says when it doesn't know |
-|---|---|---|
-| Repair steps come from the manual with a page on every step, approved by an engineer. No LLM writes instructions at run time. | Why this job, why now, why ranked here - and the shift lead confirms every placement. | "Not found - see manual page X or ask an engineer" instead of a plausible guess. |
+## What it does
 
-## Highlights
-
-- **Forecasting** - time to a threshold within **5.4 min** (MAE) up to an hour
-  ahead, against 13.5 for a two-point baseline, over 21 seeds.
-- **Dispatch** - four policies compared over **7,800 simulated shifts** with a
-  Holm correction. The headline is mostly negative and stated as such.
-- **Repair steps** - drafted from manuals at build time and approved by a person;
-  no language model writes instructions while a technician waits
-  ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md)).
-- **Engineering** - 140 decision records, 1,763 Python tests, CI gates for
-  format, types, import boundaries and real-PostgreSQL tests.
-
-## Quick start
-
-On a machine with Docker and about 10 GB free:
-
-```bash
-cp .env.example .env     # then change POSTGRES_PASSWORD
-uv run python scripts/rehearse.py --fresh
-```
-
-This brings up the stack, seeds it, checks the screens and waits until there is
-work to show.
-
-| Service | URL |
+| | |
 |---|---|
-| Web | http://localhost:3000 |
-| API | http://localhost:8000 (loopback only) |
+| **Detects and predicts** | Rules catch faults that have happened; a trend forecast estimates when a reading will cross its limit, so work can be planned before the line stops. |
+| **Writes the ticket from approved steps** | Steps come from the machine's manual, with the page cited on every step and an engineer's approval behind each playbook. An LLM may draft at build time; **none writes instructions while a technician waits** ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md)). |
+| **Says when it doesn't know** | A symptom with no approved steps gets "not found - see the manual or ask an engineer", never a guess. |
+| **Ranks against the shift's load** | A dispatch round (OR-Tools CP-SAT) proposes who does what; the shift lead confirms each placement with one tap, and every ticket says why this job, why now and why this technician. |
+| **Fits the plant's systems** | Signals, technicians and shifts load from files; tickets go to the system's own screens, a CMMS adapter or a file. |
 
-Full guides: [install](docs/install.md) · [demo walkthrough](docs/demo.md).
-Development:
+## Results
 
-```bash
-uv sync
-uv run pytest -m "not db"                          # no database needed
-DATABASE_URL=postgresql://... uv run pytest -m db  # real PostgreSQL
-uv run ruff check . && uv run mypy && uv run lint-imports
-```
+Every figure is produced by a script in this repository on synthetic data.
+
+- **Forecasting:** predicts when a reading crosses its limit with an average
+  error of **5.4 minutes** up to an hour ahead, against 13.5 for a simple
+  two-point baseline (21 seeds).
+- **Dispatch - a mostly negative result, reported as one:** over **7,800
+  simulated shifts**, with three technicians every policy lands within about 3%
+  of a scheduler that knows every future failure, so CP-SAT barely beats a
+  greedy rule. It only clearly helps when one technician is on shift
+  ([why](docs/results/diagnosis.md)).
+- **Drafting from five real manuals:** 30 of 54 test questions drafted correctly
+  (56%) and 2 unsafe drafts - the reason every playbook needs a person's approval before use.
+- **Engineering:** 1,763 Python and 60 web tests, real-PostgreSQL tests in CI,
+  import boundaries enforced, 140 decision records.
+
+<details>
+<summary>All measurements</summary>
+
+| What | Result | Details |
+|---|---|---|
+| ETA accuracy | MAE 5.4 min within 1 h, 15.2 at 1-3 h (baseline 13.5 / 41.4) | [prediction-baseline](docs/prediction-baseline.md) |
+| Dispatch policies | four policies, Holm-corrected; with three technicians all within ~3% of the oracle; with one, CP-SAT loses significantly less than greedy | [results](docs/results/README.md) · [why](docs/results/diagnosis.md) |
+| Drafting, held-out set | 12/12 EN, 10/12 TH; unknown symptoms return "not found" | [rag-evaluation](docs/results/rag-evaluation.md) |
+| Drafting, five real manuals | 30/54 (56%), 2 unsafe drafts (4%), measured as shipped | [realdocs2](docs/results/realdocs2.md) |
+| Machine health ranking | degraded machines ranked first in 39 of 40 draws | [health](docs/results/health.md) |
+| End-to-end and accessibility | 7/7 Playwright flows, 0 axe violations on 11 screens | [e2e](docs/results/e2e.md) |
+| Second-generation screens | 78% fewer words on the shift lead's board (a UI count, not a usability result) | [before-after](docs/results/before-after.md) |
+| Whole system at one commit | every gate green; 1,763 Python + 60 web tests | [final-check](docs/results/final-check.md) |
+| Shift lead vs scheduler agreement | no figures yet - needs a trial with a person | [confirmations](docs/results/confirmations.md) |
+
+</details>
 
 ## Screens
 
-Each role lands on its own work, not on a menu.
+Each role lands on its own work, not on a menu. The shift lead's board:
+
+<img src="docs/images/board.png" alt="The shift lead's board: four decisions waiting, the most important on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
+
+The technician's phone and the operator's report:
 
 <table>
 <tr>
@@ -82,7 +94,7 @@ Each role lands on its own work, not on a menu.
 <td><img src="docs/images/report.png" width="200" alt="An operator reporting a fault from the station: machine still running, leak, how urgent"></td>
 </tr>
 <tr>
-<td><sub>A job - why now, and the trend behind it</sub></td>
+<td><sub>A job: why now, and the trend behind it</sub></td>
 <td><sub>An isolation step, cited to the manual page</sub></td>
 <td><sub>The cited page itself</sub></td>
 <td><sub>No approved steps: it says so</sub></td>
@@ -90,8 +102,10 @@ Each role lands on its own work, not on a menu.
 </tr>
 </table>
 
-The engineer's screens (`/review`, `/gaps`, `/loops`, `/notes`) and `/overview` still have the
-first-generation look; they work, but were not redrawn this term.
+<sub>All screenshots are the running system on seeded synthetic data, hence the "ข้อมูลจำลอง" (simulated data) banner. A first visit shows a short guide and a legend ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)). The engineer's screens still have the first-generation look.</sub>
+
+<details>
+<summary>Every screen, by role</summary>
 
 | Route | Who | What |
 |---|---|---|
@@ -103,6 +117,8 @@ first-generation look; they work, but were not redrawn this term.
 | `/gaps` | engineer | Symptoms that reached a ticket with no approved steps |
 | `/loops` | engineer | What closed jobs and false alarms propose - shown, never applied automatically |
 | `/notes` | engineer | Technicians' closing notes, by symptom |
+
+</details>
 
 ## Architecture
 
@@ -142,68 +158,105 @@ flowchart LR
 
 <sub>🟦 browser · 🟩 web and API · 🟧 workers · 🟪 data stores · ⬜ data in and out · 🟥 language model, isolated</sub>
 
-Eight Compose services, on-premise only. The **web** app is the only thing a browser reaches;
-the **api** listens on loopback. **worker-runtime** turns signals and the PM
-schedule into work orders and runs the dispatch rounds; **worker-authoring**
-indexes manuals and drafts playbooks for an engineer to approve. Only
-worker-authoring can reach the language model, on its own network - that is how
-"no LLM at run time" is enforced rather than promised
-([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md),
-[ADR-029](docs/adr/0029-where-the-models-run.md)). The job queue is a PostgreSQL
-table, so a job and its result commit together. The current drafter is
-extractive, so `llm-server` is deployed but unused.
+- **"No LLM at run time" is enforced, not promised.** Only `worker-authoring`
+  can reach the language model, on its own network, and an import-lint rule
+  keeps `llm/` out of everything else
+  ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md),
+  [ADR-029](docs/adr/0029-where-the-models-run.md)). The current drafter is
+  extractive, so `llm-server` is deployed but unused.
+- **Retrieval** fuses Qdrant vectors and PostgreSQL full-text on rank.
+- **The job queue is a PostgreSQL table** (`SKIP LOCKED`), so a job and its
+  result commit together.
+- Eight Compose services, on-premise only; the browser reaches only `web`, and
+  `api` listens on loopback.
 
-**Stack:** Python · FastAPI · PostgreSQL (plain SQL, no ORM) · Qdrant + PostgreSQL
-full-text fused on ranks · OR-Tools CP-SAT · Next.js · Docker
-([ADR-008](docs/adr/0008-technology-stack.md)).
+**Stack:** Python · FastAPI · PostgreSQL (plain SQL, no ORM) · Qdrant ·
+OR-Tools CP-SAT · Next.js · Docker ([ADR-008](docs/adr/0008-technology-stack.md)).
 
-## Results
+## Quick start
 
-All produced by scripts in this repository and reproducible from a clean checkout.
+On a machine with Docker and about 10 GB free:
 
-| What | Result | Details |
-|---|---|---|
-| ETA accuracy | MAE 5.4 min within 1 h, 15.2 at 1-3 h (baseline 13.5 / 41.4) | [prediction-baseline](docs/prediction-baseline.md) |
-| Dispatch policies | with three technicians all within ~3% of the oracle; with one, CP-SAT loses significantly less than greedy | [results](docs/results/README.md) · [why](docs/results/diagnosis.md) |
-| Drafting, held-out set | 12/12 EN, 10/12 TH; unknown symptoms return "not found" | [rag-evaluation](docs/results/rag-evaluation.md) |
-| Drafting, five real manuals | 30/54 (56%), 2 unsafe drafts (4%), measured as shipped | [realdocs2](docs/results/realdocs2.md) |
-| Machine health ranking | degraded machines ranked first in 39 of 40 draws | [health](docs/results/health.md) |
-| End-to-end and accessibility | 7/7 Playwright flows, 0 axe violations on 11 screens | [e2e](docs/results/e2e.md) |
-| Second-generation screens | 78% fewer words on the shift lead's board (a UI count, not a usability result) | [before-after](docs/results/before-after.md) |
-| Whole system at one commit | every gate green; 1,763 Python + 60 web tests | [final-check](docs/results/final-check.md) |
-| Shift lead vs scheduler agreement | no figures yet - needs a trial with a person | [confirmations](docs/results/confirmations.md) |
+```bash
+cp .env.example .env     # then change POSTGRES_PASSWORD
+uv run python scripts/rehearse.py --fresh
+```
+
+This brings up the stack, seeds it, checks the screens and waits until there is
+work to show. Open http://localhost:3000 and follow the
+[demo walkthrough](docs/demo.md). Installation and backup: [install](docs/install.md).
+
+Development:
+
+```bash
+uv sync
+uv run pytest -m "not db"                          # no database needed
+DATABASE_URL=postgresql://... uv run pytest -m db  # real PostgreSQL
+uv run ruff check . && uv run mypy && uv run lint-imports
+```
 
 ## Limitations
 
 - **No plant data.** `SyntheticSource` generates the demo and warns at boot;
   `ReplaySource` loads a CSV export ([plant-data](plant-data/README.md)); a live
   OPC UA source does not exist.
+- **Not yet tried by a technician.** One production-line engineer reviewed the
+  first screens, which led to the rebuild; the new screens cover 53 of 107
+  requirements ([ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
 - **Drafting is not measured on the plant's manuals**, which are under NDA. The
   two-manual figures (9/9, 8/9) came after fixes made on those same questions.
 - **The drafter is extractive** - it quotes the best page; the model server is
   deployed but unused.
 - **PM history is unknown**, so on day one every PM task is due; real dates load
   with `scripts/import_plant_data.py --pm-history`.
-- **The improvement loops only propose.** Duration and threshold changes are shown
-  to an engineer and applied by hand
+- **The improvement loops only propose.** Duration and threshold changes are
+  shown to an engineer and applied by hand
   ([ADR-087](docs/adr/0087-the-improvement-loops-get-a-screen-and-no-write-path.md)).
-- **Not yet tried by a technician.** One production-line engineer reviewed the
-  first screens, which led to the rebuild; the new screens are 53 of 107
-  requirements built ([ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
-- Backup and restore were run once, on the demo stack, not on an installation in use: the work orders, playbooks, documents, accounts and proposals matched the dump, and search was rebuilt ([install](docs/install.md#restoring)). The run found a race in the restore steps, now fixed.
+- **Backup and restore were run once**, on the demo stack, not on an
+  installation in use; the run found a race in the restore steps, now fixed
+  ([install](docs/install.md#restoring)).
 
 ## How this was built
 
-The code, tests and documents were written by an AI coding agent, Claude Code, working under rules the owner (the student) set in [`CLAUDE.md`](CLAUDE.md), [`.claude/autonomy.md`](.claude/autonomy.md) and the [decision records](docs/adr/README.md).
-[ADR-090](docs/adr/0090-the-owner-hands-the-work-to-an-agent-and-the-loop-machinery-goes.md) records the hand-over on 2026-09-27: the owner reviewed the term's work, found it had drifted into documents about process, and told the agent to decide without asking.
+The code, tests and documents were written by an AI coding agent, Claude Code,
+working under rules the owner (the student) set in [`CLAUDE.md`](CLAUDE.md),
+[`.claude/autonomy.md`](.claude/autonomy.md) and the
+[decision records](docs/adr/README.md). On 2026-09-27 the owner handed the work
+to the agent and told it to decide without asking
+([ADR-090](docs/adr/0090-the-owner-hands-the-work-to-an-agent-and-the-loop-machinery-goes.md)).
+
 What the owner decided or did, as the repository records it:
 
-- Took the problem from the advisor's brief and wrote the Thai working notes the code is built against ([`CLAUDE.md`](CLAUDE.md); three sections translated in [from-the-working-notes](docs/from-the-working-notes.md)).
-- Decided to be the first person to try the system ([ADR-092](docs/adr/0092-the-owner-tries-it-first.md)), ran the [trial protocol](docs/trial-protocol.md) on 27 and 30 September, and failed it both times; those verdicts are why every screen is in plain Thai ([owner-trial](docs/results/owner-trial.md), [ADR-093](docs/adr/0093-what-a-person-reads-is-thai-and-familiar.md)).
-- Asked two questions the records answer: whether the engineer must know more than the technician ([ADR-121](docs/adr/0121-drafting-starts-by-itself-and-must-be-about-the-symptom.md)), and whether rank fusion is still needed once a reranker exists ([ADR-104](docs/adr/0104-numbers-the-report-can-stand-on.md)).
-- Decided every gate of the screen redesign, which followed the first outside trial of the old screens (17 November 2026); its reviewers were AI agents that had not built what they reviewed ([design record](docs/design/README.md), [ADR-133](docs/adr/0133-the-screens-are-rebuilt-on-one-design-system.md)).
+- Took the problem from the advisor's brief and wrote the Thai working notes the
+  code is built against ([from-the-working-notes](docs/from-the-working-notes.md)).
+- Tried the system first himself ([ADR-092](docs/adr/0092-the-owner-tries-it-first.md)),
+  ran the [trial protocol](docs/trial-protocol.md) on 27 and 30 September and
+  failed it both times; those verdicts are why every screen is in plain Thai
+  ([owner-trial](docs/results/owner-trial.md), [ADR-093](docs/adr/0093-what-a-person-reads-is-thai-and-familiar.md)).
+- Asked two questions the records answer: whether the engineer must know more
+  than the technician ([ADR-121](docs/adr/0121-drafting-starts-by-itself-and-must-be-about-the-symptom.md)),
+  and whether rank fusion is still needed once a reranker exists
+  ([ADR-104](docs/adr/0104-numbers-the-report-can-stand-on.md)).
+- Decided every gate of the screen redesign that followed the first outside
+  review of the old screens (17 November 2026); its reviewers were AI agents
+  that had not built what they reviewed ([design record](docs/design/README.md),
+  [ADR-133](docs/adr/0133-the-screens-are-rebuilt-on-one-design-system.md)).
 
-## Repository layout
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [docs/demo.md](docs/demo.md) | What to click, in what order, as whom |
+| [docs/install.md](docs/install.md) | Installation, configuration, backup |
+| [docs/contracts.md](docs/contracts.md) | `Signal`, `Finding`, `Playbook`, `WorkOrder` and the resource contracts |
+| [docs/invariants.md](docs/invariants.md) | The fifteen invariants the principles turn into |
+| [docs/results/](docs/results/README.md) | Every measurement, with the script that produced it |
+| [docs/adr/](docs/adr/README.md) | Design decisions - start with ADR-003, [ADR-011](docs/adr/0011-load-ratio-switches-dispatch-behaviour.md), [ADR-020](docs/adr/0020-predictions-from-trend-extrapolation-measured-on-synthetic-data.md) |
+| [docs/design/](docs/design/README.md) | Requirements and review rounds behind the second-generation screens |
+| [docs/trial-protocol.md](docs/trial-protocol.md) | How a technician trial is run |
+
+<details>
+<summary>Repository layout</summary>
 
 ```
 src/pdm/contracts/       data contracts as types (imports nothing else)
@@ -220,18 +273,7 @@ fixtures/corpus/         synthetic manuals with their own answer key
 docs/adr/                decision records, append-only
 ```
 
-## Documentation
-
-| Document | Purpose |
-|---|---|
-| [docs/install.md](docs/install.md) | Installation, configuration, backup |
-| [docs/demo.md](docs/demo.md) | What to click, in what order, as whom |
-| [docs/contracts.md](docs/contracts.md) | `Signal`, `Finding`, `Playbook`, `WorkOrder` and the resource contracts |
-| [docs/invariants.md](docs/invariants.md) | The fifteen invariants the principles turn into |
-| [docs/results/](docs/results/README.md) | Every measurement, with the script that produced it |
-| [docs/adr/](docs/adr/README.md) | 140 design decisions - start with ADR-003, [ADR-011](docs/adr/0011-load-ratio-switches-dispatch-behaviour.md), [ADR-020](docs/adr/0020-predictions-from-trend-extrapolation-measured-on-synthetic-data.md) |
-| [docs/design/](docs/design/README.md) | Requirements and review rounds behind the second-generation screens |
-| [docs/trial-protocol.md](docs/trial-protocol.md) | How a technician trial is run |
+</details>
 
 ## Licence
 
