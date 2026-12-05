@@ -522,7 +522,9 @@ def main() -> None:
     after_closing = readable(get("/work"))
     expect(ref not in after_closing, "the job that was closed is gone")
     expect("MC-001" in after_closing, "and the one that was queued behind it is now on top")
-    expect("ถัดไป" not in after_closing, "with nothing left behind it")
+    # The queue's own heading ("ถัดไป 2 งาน"), not the bare word: the first-visit
+    # guide (ADR-145) says "งานถัดไปจะขึ้นเอง" on every visit.
+    expect(re.search(r"ถัดไป \d+ งาน", after_closing) is None, "with nothing left behind it")
 
     print("\n6. what the close actually wrote")
     stored = closed_order(ref)
