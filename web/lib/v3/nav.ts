@@ -1,0 +1,48 @@
+/**
+ * The desk sidebar's navigation, by role (DESIGN-SYSTEM 4.2, PLAN M3).
+ *
+ * Which screens a role is *shown* is decided here; what it may *do* is decided
+ * by each endpoint (ADR-024, ADR-036 point 5). The list follows `lib/screens.ts`
+ * - a route is offered only to the roles whose home tabs already include it -
+ * plus the read-only machine and technician pages this redesign adds, offered
+ * to the two desk roles that read the floor.
+ */
+import type { Role } from "@/lib/session";
+
+export type NavItem = { href: string; label: string };
+export type NavGroup = { heading: string | null; items: NavItem[] };
+
+const OVERVIEW = { href: "/overview", label: "ภาพรวม" };
+const BOARD = { href: "/board", label: "ใบงาน" };
+const MACHINES = { href: "/machines", label: "เครื่องจักร" };
+const TECHNICIANS = { href: "/technicians", label: "ช่าง" };
+const REPORT = { href: "/report", label: "แจ้งซ่อม" };
+const REVIEW = { href: "/review", label: "ตรวจขั้นตอน" };
+const GAPS = { href: "/gaps", label: "ยังไม่มีขั้นตอน" };
+const LOOPS = { href: "/loops", label: "ข้อเสนอปรับค่า" };
+const NOTES = { href: "/notes", label: "บันทึกจากช่าง" };
+const WORK = { href: "/work", label: "งานของฉัน" };
+
+const NAV: Readonly<Record<Role, NavGroup[]>> = {
+  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, MACHINES, TECHNICIANS, REPORT] }],
+  engineer: [
+    { heading: null, items: [OVERVIEW, MACHINES, TECHNICIANS] },
+    { heading: "วิศวกร", items: [REVIEW, GAPS, LOOPS, NOTES] },
+  ],
+  technician: [{ heading: null, items: [WORK, REPORT] }],
+  operator: [{ heading: null, items: [REPORT] }],
+};
+
+export function navFor(role: Role): NavGroup[] {
+  return NAV[role];
+}
+
+/** Whether `href` is the item for the page at `path`: the item's own route or one under it. */
+export function isCurrent(href: string, path: string): boolean {
+  return path === href || path.startsWith(`${href}/`);
+}
+
+/** May this role open this desk route at all? Used to refuse rather than to hide (REQ-G-14). */
+export function offers(role: Role, href: string): boolean {
+  return NAV[role].some((group) => group.items.some((item) => isCurrent(item.href, href)));
+}
