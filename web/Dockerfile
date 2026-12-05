@@ -41,6 +41,8 @@ RUN addgroup --system --gid 10002 web \
 # with no CSS.
 COPY --from=build --chown=web:web /app/.next/standalone ./
 COPY --from=build --chown=web:web /app/.next/static ./.next/static
+# Machine photographs named in plant.yaml (ADR-147 item 5), served as they are.
+COPY --from=build --chown=web:web /app/public ./public
 
 USER web
 EXPOSE 3000

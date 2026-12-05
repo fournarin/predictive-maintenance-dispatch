@@ -468,6 +468,21 @@ class TestTheListOfMachinesToReportAgainst:
     def test_it_needs_a_session_like_everything_else(self, client: TestClient) -> None:
         assert client.get("/machines").status_code == 401
 
+    def test_each_machine_carries_its_photo_from_plant_data(self, client: TestClient) -> None:
+        # ADR-147 item 5: served by the web app from its own folder, labelled a
+        # sample when it is equipment photographed elsewhere.
+        _signed_in(client, Role.SUPERVISOR)
+        for row in client.get("/machines").json():
+            photo = CONFIG.photo_of(row["machine_id"])
+            if photo is None:
+                assert row["photo"] is None
+            else:
+                assert row["photo"] == {
+                    "src": f"/plant/{photo.file}",
+                    "credit": photo.credit,
+                    "sample": photo.sample,
+                }
+
 
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
 
