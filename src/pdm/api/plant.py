@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 from pdm.api.deps import Plant, requires
 from pdm.contracts import MachineId, Role
 from pdm.platform.auth.domain import Account
+from pdm.platform.config import Config
 
 router = APIRouter(tags=["plant"])
 
@@ -61,7 +62,7 @@ class MachineOnTheFloor(BaseModel):
     photo: MachinePhoto | None = None
 
 
-def _photo(plant: Plant, machine_id: MachineId) -> MachinePhoto | None:
+def _photo(plant: Config, machine_id: MachineId) -> MachinePhoto | None:
     photo = plant.photo_of(machine_id)
     if photo is None:
         return None
@@ -80,17 +81,23 @@ def machines(
     """
     return sorted(
         (
-            MachineOnTheFloor(
-                machine_id=str(machine_id),
-                model=str(plant.model_of(machine_id)),
-                station_id=str(station.station_id),
-                line_id=str(station.line_id),
-                seq=station.seq,
-                station_name=station.name,
-                photo=_photo(plant, machine_id),
-            )
+            on_the_floor(plant, machine_id)
             for station in plant.stations.values()
             for machine_id in station.machine_ids
         ),
         key=lambda machine: (machine.line_id, machine.seq, machine.machine_id),
+    )
+
+
+def on_the_floor(plant: Config, machine_id: MachineId) -> MachineOnTheFloor:
+    """One machine as the floor names it; shared with the machine page (floor.py)."""
+    station = plant.station_of(machine_id)
+    return MachineOnTheFloor(
+        machine_id=str(machine_id),
+        model=str(plant.model_of(machine_id)),
+        station_id=str(station.station_id),
+        line_id=str(station.line_id),
+        seq=station.seq,
+        station_name=station.name,
+        photo=_photo(plant, machine_id),
     )

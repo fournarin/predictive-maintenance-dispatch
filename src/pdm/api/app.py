@@ -26,6 +26,7 @@ from pdm.api import (
     deps,
     dispatch,
     documents,
+    floor,
     loops,
     overview,
     plant,
@@ -203,6 +204,7 @@ def create_app(
     app.include_router(work_orders.router)
     app.include_router(overview.router)
     app.include_router(plant.router)
+    app.include_router(floor.router)
     app.include_router(loops.router)
 
     @app.get("/health", tags=["health"])
