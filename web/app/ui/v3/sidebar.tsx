@@ -17,11 +17,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { initials } from "@/lib/v3/format";
-import { isCurrent, type NavGroup } from "@/lib/v3/nav";
+import { SIDEBAR_COOKIE, isCurrent, type NavGroup } from "@/lib/v3/nav";
 
 import { Mark } from "./mark";
 
-export const SIDEBAR_COOKIE = "pdm_sidebar";
 
 const WIDE = "(min-width: 1280px)";
 function subscribeWide(changed: () => void): () => void {

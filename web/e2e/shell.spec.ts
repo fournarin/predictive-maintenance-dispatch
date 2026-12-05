@@ -24,7 +24,8 @@ test("the sidebar collapses, remembers it, and expands from the keyboard", async
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-  expect((await sidebar.boundingBox())!.width).toBeLessThan(80);
+  // The width animates for 200 ms (DESIGN-SYSTEM 3), so it is polled.
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(80);
   // Collapsed, the synthetic label shrinks to a tag; it never leaves the screen.
   await expect(sidebar.locator(".v3-sim-dot")).toBeVisible();
 
