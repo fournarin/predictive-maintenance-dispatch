@@ -177,6 +177,60 @@ export function Prio({ severity }: { severity: Ticket["severity"] }) {
   );
 }
 
+/**
+ * What the marks on a screen mean, behind one tap (ADR-145 item 2): the lit
+ * station numbers where the screen has a line strip, and the four priority
+ * marks with their words. The marks are the ones the screen draws; no new ones.
+ */
+export function Legend({ lamps = false }: { lamps?: boolean }) {
+  const order: Ticket["severity"][] = ["critical", "high", "medium", "low"];
+  return (
+    <details className="legend">
+      <summary>อ่านสัญลักษณ์บนหน้านี้</summary>
+      <dl>
+        {lamps && (
+          <>
+            <div>
+              <dt>
+                <span className="lamp-key">1</span>
+              </dt>
+              <dd>เลขสถานี เรียงตามสายการผลิต</dd>
+            </div>
+            <div>
+              <dt>
+                <span className="lamp-key over">2</span>
+              </dt>
+              <dd>สีส้มเต็ม: เครื่องที่สถานีนี้เกินเกณฑ์อยู่ตอนนี้</dd>
+            </div>
+            <div>
+              <dt>
+                <span className="lamp-key fc">3</span>
+              </dt>
+              <dd>ขอบสีส้ม: ระบบคาดว่าจะเกินเกณฑ์เร็ว ๆ นี้</dd>
+            </div>
+          </>
+        )}
+        {order.map((severity) => (
+          <div key={severity}>
+            <dt>
+              <Prio severity={severity} />
+            </dt>
+            <dd>{MEANS[severity]}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** What the load gate does with each priority (dispatch/domain.py; 80% is load.heavy_at_or_above in config/policy.yaml). */
+const MEANS: Record<Ticket["severity"], string> = {
+  critical: "ทำก่อนทุกงาน",
+  high: "ระบบปล่อยทันที แม้กะงานล้น",
+  medium: "ระบบชะลอไว้ถ้ากะใช้กำลังคนเกิน 80%",
+  low: "ระบบชะลอไว้ถ้ากะใช้กำลังคนเกิน 80%",
+};
+
 /** One row of a grouped list of other actions: an icon, a label, one quiet line. */
 export function Row({ icon, label, sub, href }: { icon: ReactNode; label: string; sub: string; href: string }) {
   return (

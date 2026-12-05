@@ -159,3 +159,11 @@
   .v2.bd .lamps li { min-height: 48px; }
   .v2.bd .brow { padding: 12px 20px; }
 }
+
+/* ADR-145: a heading over the tabs; the why-this-person line on the focal card */
+.v2.bd .btabs-h { margin-top: 32px; font-weight: 600; line-height: 1.35; }
+.v2.bd .btabs-h + .btabs { margin-top: 8px; }
+.v2.bd .focal .why1 { margin-top: 8px; font-size: var(--t1); font-weight: 400; }
+.v2.bd .focal .acts .b { white-space: nowrap; }
+.v2.bd .focal .why1 + .why1 { margin-top: 2px; }
+@media (min-width: 900px) { .v2.bd .btabs .btab { flex: 1 1 200px; } }
