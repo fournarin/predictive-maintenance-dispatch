@@ -13,7 +13,7 @@ Individual Study project at Chulalongkorn University (one student, one term).
 synthetic and manufacturer manuals; see [limitations](#limitations).
 
 <p align="center">
-  <a href="#why">Why</a> · <a href="#quick-start">Quick start</a> · <a href="#screens">Screens</a> · <a href="#architecture">Architecture</a> · <a href="#results">Results</a> · <a href="#documentation">Docs</a>
+  <a href="#why">Why</a> · <a href="#quick-start">Quick start</a> · <a href="#screens">Screens</a> · <a href="#architecture">Architecture</a> · <a href="#results">Results</a> · <a href="#how-this-was-built">How this was built</a> · <a href="#documentation">Docs</a>
 </p>
 
 <img src="docs/images/board.png" alt="The shift lead's board: five decisions waiting, the critical one on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
@@ -187,6 +187,17 @@ All produced by scripts in this repository and reproducible from a clean checkou
   first screens, which led to the rebuild; the new screens are 53 of 107
   requirements built ([ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
 - Backup and restore are documented but never run.
+
+## How this was built
+
+The code, tests and documents were written by an AI coding agent, Claude Code, working under rules the owner (the student) set in [`CLAUDE.md`](CLAUDE.md), [`.claude/autonomy.md`](.claude/autonomy.md) and the [decision records](docs/adr/README.md).
+[ADR-090](docs/adr/0090-the-owner-hands-the-work-to-an-agent-and-the-loop-machinery-goes.md) records the hand-over on 2026-09-27: the owner reviewed the term's work, found it had drifted into documents about process, and told the agent to decide without asking.
+What the owner decided or did, as the repository records it:
+
+- Took the problem from the advisor's brief and wrote the Thai working notes the code is built against ([`CLAUDE.md`](CLAUDE.md); three sections translated in [from-the-working-notes](docs/from-the-working-notes.md)).
+- Decided to be the first person to try the system ([ADR-092](docs/adr/0092-the-owner-tries-it-first.md)), ran the [trial protocol](docs/trial-protocol.md) on 27 and 30 September, and failed it both times; those verdicts are why every screen is in plain Thai ([owner-trial](docs/results/owner-trial.md), [ADR-093](docs/adr/0093-what-a-person-reads-is-thai-and-familiar.md)).
+- Asked two questions the records answer: whether the engineer must know more than the technician ([ADR-121](docs/adr/0121-drafting-starts-by-itself-and-must-be-about-the-symptom.md)), and whether rank fusion is still needed once a reranker exists ([ADR-104](docs/adr/0104-numbers-the-report-can-stand-on.md)).
+- Decided every gate of the screen redesign, which followed the first outside trial of the old screens (17 November 2026); its reviewers were AI agents that had not built what they reviewed ([design record](docs/design/README.md), [ADR-133](docs/adr/0133-the-screens-are-rebuilt-on-one-design-system.md)).
 
 ## Repository layout
 
