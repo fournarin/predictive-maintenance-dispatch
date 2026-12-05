@@ -58,7 +58,7 @@ Every figure is produced by a script in this repository on synthetic data.
 - **Drafting from five real manuals:** 30 of 54 test questions drafted correctly
   (56%) and 2 unsafe drafts - the reason every playbook needs a person's approval before use.
 - **Engineering:** 1,763 Python and 60 web tests, real-PostgreSQL tests in CI,
-  import boundaries enforced, 140 decision records.
+  import boundaries enforced, 141 decision records.
 
 <details>
 <summary>All measurements</summary>
@@ -102,7 +102,11 @@ The technician's phone and the operator's report:
 </tr>
 </table>
 
-<sub>All screenshots are the running system on seeded synthetic data, hence the "ข้อมูลจำลอง" (simulated data) banner. A first visit shows a short guide and a legend ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)). The engineer's screens still have the first-generation look.</sub>
+<sub>All screenshots are the running system on seeded synthetic data, hence the "ข้อมูลจำลอง" (simulated data) banner. A first visit shows a short guide and a legend ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)).</sub>
+
+<img src="docs/images/engineer-review.png" alt="The engineer's review screen on a desk: a drafted repair procedure, each step marked found or not found on the manual page it cites, the selected step's page on the right with the copied span highlighted, and approve, send back and dismiss below">
+
+<sub>The engineer's review screen, on synthetic data seeded by its screen check (`web/check-the-review-screen.py`): each drafted step is checked against the manual page it cites before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). The engineer's other screens (`/gaps`, `/loops`, `/notes`) and `/overview` still have the first-generation look.</sub>
 
 <details>
 <summary>Every screen, by role</summary>
@@ -201,8 +205,8 @@ uv run ruff check . && uv run mypy && uv run lint-imports
   `ReplaySource` loads a CSV export ([plant-data](plant-data/README.md)); a live
   OPC UA source does not exist.
 - **Not yet tried by a technician.** One production-line engineer reviewed the
-  first screens, which led to the rebuild; the new screens cover 53 of 107
-  requirements ([ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
+  first screens, which led to the rebuild; the new screens cover 55 of 107
+  requirements ([traceability](docs/design/TRACEABILITY.md), [ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
 - **Drafting is not measured on the plant's manuals**, which are under NDA. The
   two-manual figures (9/9, 8/9) came after fixes made on those same questions.
 - **The drafter is extractive** - it quotes the best page; the model server is
