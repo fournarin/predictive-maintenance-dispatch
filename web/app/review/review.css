@@ -72,3 +72,4 @@
 .v2.rv .rq-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
 .v2.rv .rq-what b { font-weight: 600; }
 .v2.rv .rq-empty, .v2.rv .rq-foot { margin-top: 16px; }
+.v2.rv .rq-top { margin-top: 8px; font-size: var(--t3); }
