@@ -154,6 +154,7 @@ entries replace parts of earlier ones, and both are kept.
 | [143](0143-three-more-real-manuals-measured-as-shipped.md) | Three more real manuals, measured as shipped | |
 | [144](0144-end-to-end-flows-and-an-accessibility-scan-in-the-repo.md) | End-to-end flows and an accessibility scan in the repository | |
 | [145](0145-a-first-visit-reads-without-a-guide.md) | A first visit reads without anybody explaining it | |
+| [146](0146-the-engineers-review-in-the-second-generation-look.md) | The engineer's review screen in the second-generation look | |
 
 ## The invariants these records cite
 

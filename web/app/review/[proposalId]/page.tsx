@@ -1,12 +1,16 @@
-import { NotThere, NotYours, Shell } from "@/app/ui/shell";
+import { CircleAlert, CircleCheck, ExternalLink, FileWarning } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Decisions } from "@/app/review/[proposalId]/decisions";
-import { flagSteps, locate } from "@/lib/drafts";
+import { Desk } from "@/app/review/desk";
+import { NotThere, NotYours, Shell } from "@/app/ui/shell";
+import { Th } from "@/app/ui/v2/frame";
+import { FirstVisit } from "@/app/ui/v2/guide";
+import { flagSteps, locate, type Located, type PageEvidence } from "@/lib/drafts";
 import { evidence, proposal } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
-import { ROLE_NAMES, requireAccount } from "@/lib/session";
+import { requireAccount } from "@/lib/session";
 
 /**
  * One proposal: the draft on the left, the page it was taken from on the right.
@@ -60,92 +64,177 @@ export default async function ProposalPage({
   }
   const steps = flagSteps(draft.steps);
   const asked = Number((await searchParams).step ?? 0);
-  const chosen =
-    Number.isInteger(asked) && asked >= 0 && asked < steps.length ? asked : 0;
+  const chosen = Number.isInteger(asked) && asked >= 0 && asked < steps.length ? asked : 0;
   const step = steps[chosen];
-  const page =
-    step === undefined ? null : await evidence(step.source_doc, step.page);
-  const found =
-    page?.text != null && step !== undefined
-      ? locate(page.text, step.text)
-      : null;
+
+  // Every cited page, once each, so each step can say whether its text is on its
+  // page before the reviewer opens it (REQ-E-02). The check is the same exact
+  // match as the highlight: nothing near enough is counted as found.
+  const pages = new Map<string, PageEvidence | null>(
+    await Promise.all(
+      [...new Set(steps.map((one) => `${one.source_doc}#${one.page}`))].map(
+        async (key) => [key, await evidence(key.slice(0, key.lastIndexOf("#")), Number(key.slice(key.lastIndexOf("#") + 1)))] as const,
+      ),
+    ),
+  );
+  const pageOf = (index: number) => {
+    const one = steps[index]!;
+    return pages.get(`${one.source_doc}#${one.page}`) ?? null;
+  };
+  const foundOf = (index: number): Located | null => {
+    const at = pageOf(index);
+    return at?.text != null ? locate(at.text, steps[index]!.text) : null;
+  };
+  const page = step === undefined ? null : pageOf(chosen);
+  const found = step === undefined ? null : foundOf(chosen);
+  // What needs a second look, named step by step - never counted (REQ-G-12).
+  const attention = steps.flatMap((one, index) => {
+    const notes: string[] = [];
+    const at = pageOf(index);
+    if (one.odd_document) notes.push(`ขั้น ${index + 1}: อ้างคนละเอกสารกับขั้นอื่น`);
+    if (at === null) notes.push(`ขั้น ${index + 1}: ไม่พบเอกสารที่อ้างในระบบ`);
+    else if (at.machine_model !== draft.machine_model) notes.push(`ขั้น ${index + 1}: หน้าคู่มือเป็นของรุ่น ${at.machine_model}`);
+    else if (at.withdrawn) notes.push(`ขั้น ${index + 1}: คู่มือนี้ถูกถอนแล้ว`);
+    if (at !== null && at.text !== null && foundOf(index) === null) notes.push(`ขั้น ${index + 1}: ไม่พบข้อความของขั้นนี้ในหน้า ${one.page}`);
+    return notes;
+  });
+  const manuals = [...new Set([...pages.values()].filter((one): one is PageEvidence => one !== null).map((one) => one.title))];
+  const kind = draft.origin === "technician" ? "ช่างแย้ง" : (OUTCOME[draft.outcome] ?? draft.outcome);
+  const pending = draft.status === "pending";
 
   return (
-    <Shell account={account} current="/review">
-      <div className="who">
-        <span>
-          <Link
-            href={`/review?model=${encodeURIComponent(draft.machine_model)}`}
-          >
-            คิวรีวิว
-          </Link>
-          <span className="muted">
-            {" "}
-            · {draft.machine_model} · {ROLE_NAMES[account.role]}
-          </span>
-        </span>
-      </div>
-
-      <h1>
-        {draft.symptom_title ?? draft.symptom_code}
-        <span className="muted">
-          {" "}
-          ·{" "}
-          {draft.origin === "technician"
-            ? "ช่างแย้ง"
-            : (OUTCOME[draft.outcome] ?? draft.outcome)}
-        </span>
-      </h1>
-      <p className="muted">
-        {draft.machine_model} · {draft.symptom_code} ·{" "}
-        {/* The drafter's sentence names the code ("ไม่พบเรื่อง SYM-012 ..."),
-            which an engineer has to look up; the plant's name for it does not
-            (trial 5). */}
-        {draft.symptom_title
-          ? draft.reason.split(draft.symptom_code).join(draft.symptom_title)
-          : draft.reason}
+    <Desk account={account} current="/review" title="ตรวจร่างขั้นตอน">
+      <p className="rv-back">
+        <Link href={`/review?model=${encodeURIComponent(draft.machine_model)}`}>คิวรีวิว</Link>
+        <span className="muted">{` · ${draft.machine_model}`}</span>
       </p>
 
-      {draft.status !== "pending" && (
-        <p className="warning">
-          ใบนี้ถูกตัดสินไปแล้ว ({draft.status}) — ดูได้ แต่ตัดสินซ้ำไม่ได้
+      <FirstVisit
+        screen="review"
+        title="หน้านี้ใช้ตรวจร่างขั้นตอนซ่อมก่อนถึงมือช่าง"
+        lines={[
+          "ระบบคัดร่างนี้จากคู่มือ ช่างจะยังไม่ได้รับจนกว่าวิศวกรอนุมัติ",
+          "แตะขั้นทางซ้ายทีละขั้น แล้วเทียบกับหน้าคู่มือทางขวา ส่วนที่ไฮไลต์คือข้อความที่ร่างคัดมา",
+          "ทุกขั้นตรงกับคู่มือ จึงกด \u201cอนุมัติ\u201d ด้านล่าง ถ้าไม่ตรง ตีกลับพร้อมคำถาม หรือปิดร่างพร้อมเหตุผล",
+        ]}
+      />
+
+      <section className="rv-title" aria-labelledby="rv-h">
+        <p>
+          <span className="rv-tag">{pending ? "ร่าง ยังไม่อนุมัติ" : `ตัดสินแล้ว (${draft.status})`}</span>{" "}
+          <span className="muted">{kind}</span>
+        </p>
+        <h2 id="rv-h">
+          <Th>{draft.symptom_title ?? draft.symptom_code}</Th>
+        </h2>
+        <p className="muted">
+          <span className="code">{draft.symptom_code}</span>
+          {` · ${draft.machine_model} · ${steps.length > 0 ? `${steps.length} ขั้น` : "ไม่มีขั้นตอน"}`}
+          {manuals.length > 0 && ` · ${manuals.join(", ")}`}
+        </p>
+        <p className="rv-reason">
+          {/* The drafter's sentence names the code, which an engineer has to look up;
+              the plant's name for it does not (trial 5). */}
+          <Th>{draft.symptom_title ? draft.reason.split(draft.symptom_code).join(draft.symptom_title) : draft.reason}</Th>
+        </p>
+      </section>
+
+      {!pending && (
+        <p className="callout is-bad">
+          <CircleAlert size={20} aria-hidden />
+          <span>{`ใบนี้ถูกตัดสินไปแล้ว (${draft.status}) — ดูได้ แต่ตัดสินซ้ำไม่ได้`}</span>
         </p>
       )}
 
-      <div className="two-up">
-        <section className="card">
-          <h2>ร่าง</h2>
+      {steps.length > 0 && (
+        <section className={`callout rv-check${attention.length > 0 ? " is-bad" : " is-ok"}`} aria-label="ก่อนอนุมัติ">
+          {attention.length > 0 ? <CircleAlert size={20} aria-hidden /> : <CircleCheck size={20} aria-hidden />}
+          <div>
+            <h3>{attention.length > 0 ? "ตรวจขั้นเหล่านี้กับคู่มือก่อนอนุมัติ" : "ข้อความทุกขั้นพบในหน้าคู่มือที่อ้าง"}</h3>
+            {attention.length > 0 ? (
+              <ul>
+                {attention.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">ยังต้องอ่านเทียบเอง: ระบบตรวจแค่ว่าข้อความอยู่ในหน้านั้น ไม่ได้ตรวจว่าขั้นตอนถูก</p>
+            )}
+          </div>
+        </section>
+      )}
+
+      <details className="legend">
+        <summary>อ่านเครื่องหมายบนหน้านี้</summary>
+        <dl>
+          <div>
+            <dt>
+              <CircleCheck size={20} aria-hidden /> พบในหน้า
+            </dt>
+            <dd>ข้อความของขั้นนี้อยู่ในหน้าคู่มือที่อ้าง ตรงตัวอักษร</dd>
+          </div>
+          <div>
+            <dt>
+              <CircleAlert size={20} aria-hidden /> ไม่พบ
+            </dt>
+            <dd>หาข้อความของขั้นนี้ในหน้านั้นไม่เจอ ต้องเปิดคู่มือตรวจเอง</dd>
+          </div>
+          <div>
+            <dt>
+              <FileWarning size={20} aria-hidden /> คนละเอกสาร
+            </dt>
+            <dd>ขั้นนี้อ้างคู่มือคนละเล่มกับขั้นอื่นในร่าง</dd>
+          </div>
+          <div>
+            <dt>
+              <mark>ไฮไลต์</mark>
+            </dt>
+            <dd>ช่วงข้อความในหน้าคู่มือที่ร่างคัดมาเป็นขั้นที่เลือก</dd>
+          </div>
+        </dl>
+      </details>
+
+      <div className="rv-two">
+        <section className="rv-steps" aria-labelledby="rv-steps-h">
+          <h3 id="rv-steps-h">ร่าง · แตะขั้นเพื่อดูหน้าคู่มือ</h3>
           {steps.length === 0 ? (
-            <p className="muted">
-              ร่างนี้ไม่มีขั้นตอน — ระบบจึงไม่ส่งร่างนี้ให้ใช้ทั้งฉบับ
-            </p>
+            <p className="muted">ร่างนี้ไม่มีขั้นตอน — ระบบจึงไม่ส่งร่างนี้ให้ใช้ทั้งฉบับ</p>
           ) : (
-            <ol className="draft">
-              {steps.map((one, index) => (
-                <li
-                  key={index}
-                  className={index === chosen ? "current" : undefined}
-                >
-                  <Link href={`?step=${index}`} scroll={false}>
-                    <span className="step-body">{one.text}</span>
-                    <span className="cite">
-                      หน้า {one.page}
-                      {/* At page level a mixed draft looks ordinary; at step
-                          level it reports itself (ADR-015). */}
-                      {one.odd_document && (
-                        <strong className="pending"> คนละเอกสาร</strong>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+            <ol>
+              {steps.map((one, index) => {
+                const at = pageOf(index);
+                const ok = foundOf(index) !== null;
+                return (
+                  <li key={index} className={index === chosen ? "current" : undefined}>
+                    <Link href={`?step=${index}`} scroll={false} aria-current={index === chosen ? "step" : undefined}>
+                      <span className="no">{index + 1}</span>
+                      <span className="tx">{one.text}</span>
+                      <span className="cite">
+                        <span>{`หน้า ${one.page}`}</span>
+                        {/* At page level a mixed draft looks ordinary; at step level it reports itself (ADR-015). */}
+                        {one.odd_document && (
+                          <span className="flag">
+                            <FileWarning size={18} aria-hidden /> คนละเอกสาร
+                          </span>
+                        )}
+                        {at !== null && at.text !== null && (
+                          <span className={ok ? "okay" : "flag"}>
+                            {ok ? <CircleCheck size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />}
+                            {ok ? "พบในหน้า" : "ไม่พบ"}
+                          </span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ol>
           )}
 
           {draft.rejected.length > 0 && (
-            <details>
-              <summary>ขั้นตอนที่ถูกกันออก ({draft.rejected.length})</summary>
-              <ul className="next">
+            <details className="rv-rejected">
+              <summary>{`ขั้นตอนที่ถูกกันออก (${draft.rejected.length})`}</summary>
+              <ul>
                 {draft.rejected.map((one, index) => (
                   <li key={index} className="muted">
                     {JSON.stringify(one)}
@@ -159,37 +248,34 @@ export default async function ProposalPage({
             </details>
           )}
 
-          {draft.tools.length > 0 && (
-            <p className="muted">เครื่องมือ: {draft.tools.join(", ")}</p>
-          )}
+          {draft.tools.length > 0 && <p className="muted">{`เครื่องมือ: ${draft.tools.join(", ")}`}</p>}
         </section>
 
-        <section className="card evidence">
-          <h2>หลักฐาน</h2>
+        <section className="rv-page" aria-labelledby="rv-page-h">
+          <h3 id="rv-page-h">{step === undefined ? "หน้าคู่มือ" : `หน้าคู่มือของขั้น ${chosen + 1}`}</h3>
           {step === undefined ? (
             <p className="muted">ไม่มีขั้นตอนให้เทียบ</p>
           ) : page === null ? (
-            <p className="muted">
-              ไม่พบเอกสารที่ขั้นตอนนี้อ้างถึงในระบบแล้ว —
-              ตรวจกับคู่มือฉบับจริงก่อนอนุมัติ
-            </p>
+            <p className="muted">ไม่พบเอกสารที่ขั้นตอนนี้อ้างถึงในระบบแล้ว — ตรวจกับคู่มือฉบับจริงก่อนอนุมัติ</p>
           ) : (
             <>
-              <p className="muted">
-                {page.title} · หน้า {page.page}
+              <p className="rv-src">
+                <b>{`หน้า ${page.page}`}</b>
+                {` · ${page.title}`}
                 {page.edition !== null && ` · ${page.edition}`}
               </p>
-              {/* The line ADR-015 does not relax: a candidate from another
-                  machine model is labelled, never mixed in silently. */}
+              {/* The line ADR-015 does not relax: a candidate from another machine
+                  model is labelled, never mixed in silently. */}
               {page.machine_model !== draft.machine_model && (
-                <p className="warning">
-                  หน้านี้มาจากคู่มือของรุ่น {page.machine_model} ไม่ใช่{" "}
-                  {draft.machine_model}
+                <p className="callout is-bad">
+                  <CircleAlert size={20} aria-hidden />
+                  <span>{`หน้านี้มาจากคู่มือของรุ่น ${page.machine_model} ไม่ใช่ ${draft.machine_model}`}</span>
                 </p>
               )}
               {page.withdrawn && (
-                <p className="warning">
-                  คู่มือฉบับนี้ถูกถอนออกจากการใช้งานแล้ว
+                <p className="callout is-bad">
+                  <CircleAlert size={20} aria-hidden />
+                  <span>คู่มือฉบับนี้ถูกถอนออกจากการใช้งานแล้ว</span>
                 </p>
               )}
 
@@ -201,51 +287,53 @@ export default async function ProposalPage({
                 </p>
               ) : found === null ? (
                 <>
-                  <p className="warning">
-                    หาข้อความของขั้นตอนนี้ในหน้าดังกล่าวไม่พบ —
-                    ตรวจกับคู่มือก่อนอนุมัติ
+                  <p className="callout is-bad">
+                    <CircleAlert size={20} aria-hidden />
+                    <span>{`ไม่พบข้อความของขั้นนี้ในหน้า ${page.page} ของ ${page.title} — ตรวจกับคู่มือก่อนอนุมัติ`}</span>
                   </p>
-                  <pre className="page">{page.text}</pre>
+                  <pre className="rv-text">{page.text}</pre>
                 </>
               ) : (
-                <pre className="page">
+                <pre className="rv-text">
                   {found.before}
                   <mark>{found.match}</mark>
                   {found.after}
                 </pre>
               )}
 
-              {/* A range request, so this opens at the page rather than
-                  downloading the volume (ADR-019). */}
+              {/* A range request, so this opens at the page rather than downloading the volume (ADR-019). */}
               <a
-                className="button-link quiet"
+                className="b"
                 href={`/manual/${encodeURIComponent(page.document_id)}#page=${page.page}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                เปิดคู่มือที่หน้า {page.page}
+                <ExternalLink size={20} aria-hidden />
+                {`เปิดคู่มือที่หน้า ${page.page}`}
               </a>
             </>
           )}
         </section>
       </div>
 
-      {account.role === "engineer" && draft.status === "pending" ? (
-        <Decisions
-          proposalId={draft.proposal_id}
-          steps={draft.steps.map((one) => one.text)}
-          proposedSkill={draft.proposed_skill}
-          proposedMinutes={draft.proposed_minutes}
-          tools={draft.tools}
-          skills={draft.skills ?? []}
-        />
-      ) : (
-        <p className="muted">
-          {account.role === "engineer"
-            ? "ใบที่ตัดสินแล้วแก้ไม่ได้ — ประวัติคือหลักฐานว่าตอนนั้นระบบสั่งอะไร"
-            : "การอนุมัติเป็นของวิศวกรเท่านั้น"}
-        </p>
-      )}
-    </Shell>
+      <div className="rv-decide">
+        {account.role === "engineer" && pending ? (
+          <Decisions
+            proposalId={draft.proposal_id}
+            steps={draft.steps.map((one) => one.text)}
+            proposedSkill={draft.proposed_skill}
+            proposedMinutes={draft.proposed_minutes}
+            tools={draft.tools}
+            skills={draft.skills ?? []}
+          />
+        ) : (
+          <p className="muted">
+            {account.role === "engineer"
+              ? "ใบที่ตัดสินแล้วแก้ไม่ได้ — ประวัติคือหลักฐานว่าตอนนั้นระบบสั่งอะไร"
+              : "การอนุมัติเป็นของวิศวกรเท่านั้น"}
+          </p>
+        )}
+      </div>
+    </Desk>
   );
 }

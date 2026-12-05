@@ -1,9 +1,14 @@
-import { NotYours, Shell } from "@/app/ui/shell";
-import { homeFor } from "@/lib/screens";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 
+import { Desk } from "@/app/review/desk";
+import { NotYours, Shell } from "@/app/ui/shell";
+import { Th } from "@/app/ui/v2/frame";
+import { FirstVisit } from "@/app/ui/v2/guide";
+import { homeFor } from "@/lib/screens";
+
 import { groupByModel } from "@/lib/drafts";
-import { ROLE_NAMES, requireAccount } from "@/lib/session";
+import { requireAccount } from "@/lib/session";
 import { reviewQueue } from "@/lib/review";
 
 /**
@@ -55,32 +60,36 @@ export default async function ReviewQueuePage({
     groups.find((group) => group.machine_model === asked) ?? groups[0];
 
   return (
-    <Shell account={account} current="/review">
-      <div className="who">
-        <span>
-          คิวรีวิว
-          <span className="muted"> · {ROLE_NAMES[account.role]}</span>
-        </span>
-      </div>
+    <Desk account={account} current="/review" title="คิวรีวิว">
+      <FirstVisit
+        screen="review-queue"
+        title="หน้านี้คือร่างขั้นตอนซ่อมที่รอวิศวกรตรวจ"
+        lines={[
+          "ระบบคัดขั้นตอนจากคู่มือเป็นร่าง ช่างจะได้ขั้นตอนก็ต่อเมื่อวิศวกรอนุมัติ",
+          "ร่างแยกตามรุ่นเครื่อง ตรวจทีละรุ่น เพื่อไม่ให้ขั้นจากคู่มือรุ่นอื่นปนเข้ามา",
+          "แตะร่างเพื่อเทียบทีละขั้นกับหน้าคู่มือ แล้วอนุมัติ ตีกลับ หรือปิดร่าง",
+        ]}
+      />
 
-      {doneLine && <p className="recorded">{doneLine}</p>}
+      {doneLine && (
+        <p className="callout is-ok" role="status">
+          <CircleCheck size={20} aria-hidden />
+          <span>{doneLine}</span>
+        </p>
+      )}
 
       {groups.length === 0 ? (
-        <p className="card">
-          ไม่มีใบรออนุมัติในคิวตอนนี้ — ร่างใหม่จะขึ้นมาเองเมื่อระบบร่างเสร็จ
+        <p className="callout rq-empty">
+          <span>ไม่มีใบรออนุมัติในคิวตอนนี้ — ร่างใหม่จะขึ้นมาเองเมื่อระบบร่างเสร็จ</span>
         </p>
       ) : (
         <>
-          <nav className="tabs" aria-label="เลือกรุ่นเครื่อง">
+          <h2 className="rq-h">รุ่นเครื่อง · ตรวจทีละรุ่น</h2>
+          <nav className="rq-models" aria-label="เลือกรุ่นเครื่อง">
             {groups.map((group) => (
               <Link
                 key={group.machine_model}
                 href={`/review?model=${encodeURIComponent(group.machine_model)}`}
-                className={
-                  group.machine_model === shown.machine_model
-                    ? "tab current"
-                    : "tab"
-                }
                 aria-current={
                   group.machine_model === shown.machine_model
                     ? "page"
@@ -109,37 +118,38 @@ export default async function ReviewQueuePage({
           ]
             .filter((section) => section.rows.length > 0)
             .map((section) => (
-              <section key={section.title}>
-                <h2>
+              <section className="rq-sec" key={section.title}>
+                <h2 className="rq-h">
                   {section.title} ({section.rows.length})
                 </h2>
                 {section.note !== null && <p className="muted">{section.note}</p>}
                 {section.rows.map((one) => (
-                <article className="card" key={one.proposal_id}>
-                  <div className="screen-head">
-                    <h3>
-                      <Link href={`/review/${one.proposal_id}`}>
-                        {one.symptom_title ?? one.symptom_code}
-                      </Link>
-                    </h3>
+                <Link className="rq-row" href={`/review/${one.proposal_id}`} key={one.proposal_id}>
+                  <span className="rq-what">
+                    <b>
+                      <Th>{one.symptom_title ?? one.symptom_code}</Th>
+                    </b>
                     <span className="muted">
                       {one.origin === "technician"
                         ? "ช่างแย้ง"
-                        : `ร่าง · ${OUTCOME[one.outcome] ?? one.outcome}`}
+                        : `ร่าง ยังไม่อนุมัติ · ${OUTCOME[one.outcome] ?? one.outcome}`}
                     </span>
-                  </div>
-                  <p className="muted">
-                    {one.machine_model} · {one.symptom_code} · {one.reason}
-                  </p>
-                  <p className="muted">
+                  </span>
+                  <span className="muted rq-sub">
+                    <span className="code">{one.symptom_code}</span>
+                    {` · ${one.machine_model} · `}
+                    <Th>{one.reason}</Th>
+                  </span>
+                  <span className="muted rq-sub">
                     {one.outcome === "not_found" ? "ไม่มีขั้นตอน" : `${one.steps} ขั้นตอน`}
                     {/* Shown rather than hidden: a draft that lost three steps to
                         the figure gate is a different thing from one that never had
                         them, and only the reviewer can tell which (ADR-037). */}
                     {one.rejected > 0 && ` · ถูกกันออก ${one.rejected} ขั้นตอน`}
                     {one.created_by !== null && ` · โดย ${one.created_by}`}
-                  </p>
-                </article>
+                  </span>
+                  <ChevronRight className="rq-go" size={24} aria-hidden />
+                </Link>
                 ))}
               </section>
             ))}
@@ -147,12 +157,12 @@ export default async function ReviewQueuePage({
       )}
 
       {account.role === "supervisor" && (
-        <p className="muted">
+        <p className="muted rq-foot">
           {/* Invariant 6: the API refuses it, the button is not merely hidden. */}
           หัวหน้ากะดูคิวได้เพื่อจะได้ถามว่าทำไมคิวไม่ขยับ
           แต่การอนุมัติเป็นของวิศวกรเท่านั้น
         </p>
       )}
-    </Shell>
+    </Desk>
   );
 }

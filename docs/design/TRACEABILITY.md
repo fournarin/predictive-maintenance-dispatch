@@ -2,7 +2,7 @@
 
 Build: repo-v2 `feat/frontend-v2` @ a8d228a (published to ~/is 2026-11-18). Requirements: design/REQUIREMENTS.md
 (107 REQs). Written by Claude Code at the end of FINAL PLAN window 2. Statuses are what the build and its evidence
-show today, not what the spec intended; "not verified" means nobody checked it this window - it may still hold.
+show today, not what the spec intended (rows E-01, E-02, E-04 and E-07 updated on 2026-12-05 by ADR-146); "not verified" means nobody checked it this window - it may still hold.
 
 **Status**
 - **Built**: in the new-look app, with the evidence named.
@@ -106,13 +106,13 @@ pre-redesign review, gaps, loops, notes and health screens still work in the old
 
 | REQ | In short | Status | Evidence |
 |---|---|---|---|
-| E-01 | Side-by-side draft review | Spec; Old UI | spec eng-review; WC check-the-review-screen (45/45, old UI) |
-| E-02 | Highlight only where `locate()` found the text | Spec; Old UI | PT test_the_review_screen |
+| E-01 | Side-by-side draft review | Partial (2026-12-05, ADR-146): side by side in the new look; no ↑/↓ keys | WC check-the-review-screen |
+| E-02 | Highlight only where `locate()` found the text | Built (2026-12-05, ADR-146): each step marked found/not found by the same exact match | PT test_the_review_screen; WC check-the-review-screen |
 | E-03 | Numbers and units emphasised in both languages | Spec | spec eng-review |
-| E-04 | Every step names document, edition, page | Spec; Old UI | PT test_the_review_screen |
+| E-04 | Every step names document, edition, page | Partial (2026-12-05, ADR-146): page per step, document and edition in the panel, other model and withdrawn flagged; no per-line acknowledgement | PT test_the_review_screen |
 | E-05 | Edit Thai line by line | Spec; Old UI | WC review |
 | E-06 | Approve only when every step is checked | Spec; Old UI | WC review |
-| E-07 | Unapproved draft labelled | Spec; Old UI | PT test_review_queue |
+| E-07 | Unapproved draft labelled | Built (2026-12-05, ADR-146): "ร่าง ยังไม่อนุมัติ" on the draft and in the queue | PT test_review_queue |
 | E-08 | "No steps yet" split into 4 reasons | Spec; Old UI | spec eng-gaps |
 | E-09 | Loops as a table | Spec; Old UI | PT test_the_improvement_loops |
 | E-10 | Machine health as a sortable table | Spec; Old UI | PT test_machine_health_on_the_overview |
@@ -182,4 +182,4 @@ Cut from the build. The calm line overview is a spec (design/system line.py; sho
 
 ## Counts
 
-Of the 107 requirements: built 53, partial 21, spec 17, future 6, not verified 5, report 3, old ui 2. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.
+Of the 107 requirements: built 55, partial 23, spec 13, future 6, not verified 5, report 3, old ui 2. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.
