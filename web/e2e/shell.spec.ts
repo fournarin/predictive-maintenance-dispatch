@@ -28,6 +28,9 @@ test("the sidebar collapses, remembers it, and expands from the keyboard", async
   await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(80);
   // Collapsed, the synthetic label shrinks to a tag; it never leaves the screen.
   await expect(sidebar.locator(".v3-sim-dot")).toBeVisible();
+  await expect(sidebar.locator(".v3-sim-dot")).toContainText("จำลอง");
+  // Nothing on a desk is under 14 px (REQ-G-06), the label least of all.
+  expect(await sidebar.locator(".v3-sim-dot").evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
 
   // The server read the cookie: the first paint after a reload is already narrow.
   await page.reload();
@@ -52,6 +55,18 @@ test("search opens with Ctrl+K, filters, and closes with Escape", async ({ brows
   await expect(dialog.getByRole("link", { name: "ภาพรวม" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+
+  // Opened from the search button, closing puts focus back on it.
+  const opener = page.locator("button.v3-side-search");
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  // Tab stays inside the dialog.
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
   await context.close();
 });
 
