@@ -34,6 +34,7 @@ rendered at 1440 px (desk) and 390 px (phone).
 | Technicians | [technicians.html](mockups/technicians.html) | [png](mockups/png/technicians.png) | new: `/technicians` |
 | Back office: rules | [settings-rules.html](mockups/settings-rules.html) | [png](mockups/png/settings-rules.png) | new: `/settings/rules` (phase 2) |
 | Logo | [logo.html](mockups/logo.html) | [png](mockups/png/logo.png) | favicon, sidebar |
+| Sign-in (added later, see [SIGN-IN.md](SIGN-IN.md)) | [sign-in.html](mockups/sign-in.html) | [desk](mockups/png/sign-in.png) · [phone](mockups/png/sign-in-phone.png) | `/sign-in` |
 
 **The mockups are a direction, not a specification of data.** Their numbers,
 names and timestamps are invented to show layout. The repository's rules
