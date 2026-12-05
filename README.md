@@ -18,7 +18,7 @@ synthetic and manufacturer manuals; see [limitations](#limitations).
 
 <img src="docs/images/board.png" alt="The shift lead's board: five decisions waiting, the critical one on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
 
-<sub>The shift lead's board, as the system draws it. Every screenshot in this README is the running system (main after #191) on seeded synthetic data - hence the "ข้อมูลจำลอง" banner on every screen.</sub>
+<sub>The shift lead's board, as the system draws it, with numbered callouts added for this README. Every screenshot in this README is the running system on seeded synthetic data - hence the "ข้อมูลจำลอง" banner on every screen. A first visit to the board, the technician's job and the report screen also shows a three-line guide that can be dismissed ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)).</sub>
 
 ## Why
 
@@ -35,7 +35,7 @@ synthetic and manufacturer manuals; see [limitations](#limitations).
 - **Repair steps** - drafted from manuals at build time and approved by a person;
   no language model writes instructions while a technician waits
   ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md)).
-- **Engineering** - 139 decision records, 1,763 Python tests, CI gates for
+- **Engineering** - 140 decision records, 1,763 Python tests, CI gates for
   format, types, import boundaries and real-PostgreSQL tests.
 
 ## Quick start
@@ -225,7 +225,7 @@ docs/adr/                decision records, append-only
 | [docs/contracts.md](docs/contracts.md) | `Signal`, `Finding`, `Playbook`, `WorkOrder` and the resource contracts |
 | [docs/invariants.md](docs/invariants.md) | The fifteen invariants the principles turn into |
 | [docs/results/](docs/results/README.md) | Every measurement, with the script that produced it |
-| [docs/adr/](docs/adr/README.md) | 139 design decisions - start with ADR-003, [ADR-011](docs/adr/0011-load-ratio-switches-dispatch-behaviour.md), [ADR-020](docs/adr/0020-predictions-from-trend-extrapolation-measured-on-synthetic-data.md) |
+| [docs/adr/](docs/adr/README.md) | 140 design decisions - start with ADR-003, [ADR-011](docs/adr/0011-load-ratio-switches-dispatch-behaviour.md), [ADR-020](docs/adr/0020-predictions-from-trend-extrapolation-measured-on-synthetic-data.md) |
 | [docs/design/](docs/design/README.md) | Requirements and review rounds behind the second-generation screens |
 | [docs/trial-protocol.md](docs/trial-protocol.md) | How a technician trial is run |
 

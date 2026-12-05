@@ -153,6 +153,7 @@ entries replace parts of earlier ones, and both are kept.
 | [142](0142-the-operator-report-in-the-new-look-with-one-photo.md) | The operator's report in the new look, with one photo | |
 | [143](0143-three-more-real-manuals-measured-as-shipped.md) | Three more real manuals, measured as shipped | |
 | [144](0144-end-to-end-flows-and-an-accessibility-scan-in-the-repo.md) | End-to-end flows and an accessibility scan in the repository | |
+| [145](0145-a-first-visit-reads-without-a-guide.md) | A first visit reads without anybody explaining it | |
 
 ## The invariants these records cite
 

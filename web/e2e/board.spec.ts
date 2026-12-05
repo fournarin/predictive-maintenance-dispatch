@@ -24,7 +24,7 @@ test("the lead confirms the top job, and sets the next aside with a reason", asy
 
   const next = await page.locator(".focal .acts > form input[name=ref]").inputValue();
   const reason = `e2e: รอหยุดสายตอนพักเที่ยง ${Date.now()}`;
-  await page.locator(".focal details.sheet.menu > summary").click();
+  await page.locator(".focal details.sheet.menu:has(form.aside) > summary").click();
   const aside = page.locator(".focal details.sheet.menu form.aside");
   await aside.locator("textarea[name=reason]").fill(reason);
   await aside.locator("button[type=submit]").click();

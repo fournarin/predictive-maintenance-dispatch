@@ -4,7 +4,8 @@ import Link from "next/link";
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
 import { NotYours, Shell } from "@/app/ui/shell";
-import { Approved, Clock, PhoneFrame, Plate, Prio, Row, Th, Who, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { Approved, Clock, Legend, PhoneFrame, Plate, Prio, Row, Th, Who, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { FirstVisit } from "@/app/ui/v2/guide";
 import { startWork } from "@/app/work/actions";
 import { DisagreeForm } from "@/app/work/disagree-form";
 import { OUTCOME, UNIT, bandFor, figure, minutesText, plantDateTime, plantDay, seenLine } from "@/lib/display";
@@ -115,6 +116,17 @@ export default async function WorkPage({
           </div>
         </div>
       )}
+      <FirstVisit
+        screen="work"
+        title="หน้านี้คืองานที่คุณต้องทำตอนนี้"
+        lines={[
+          "หัวหน้ากะยืนยันงานนี้ให้คุณแล้ว ระบบเรียงลำดับให้ งานถัดไปจะขึ้นเองเมื่อปิดงานนี้",
+          "อ่านชื่ออาการ ความสำคัญ และเหตุผลว่าทำไมต้องทำตอนนี้",
+          total > 0
+            ? `กดปุ่มดำใหญ่เพื่อเปิดขั้นตอนซ่อม ${total} ขั้น ทุกขั้นบอกหน้าคู่มือที่มา`
+            : "งานนี้ยังไม่มีขั้นตอนที่วิศวกรอนุมัติ หน้าขั้นตอนจะบอกว่าควรเปิดคู่มือหน้าไหน และให้ถามวิศวกรก่อนลงมือ",
+        ]}
+      />
       <Plate
         job={job}
         lamps={lamps}
@@ -157,7 +169,13 @@ export default async function WorkPage({
             <Th>{seen}</Th>
           </p>
         )}
+        {total === 0 && (
+          <p className="v-nosteps">
+            <Th>ยังไม่มีขั้นตอนที่อนุมัติสำหรับงานนี้ · ระบบจะไม่เดาขั้นตอนให้</Th>
+          </p>
+        )}
       </section>
+      <Legend lamps={Boolean(lamps)} />
 
       {/* What the reporter saw, before the walk to the machine (trial-kong, ADR-142). */}
       {job.photo && (

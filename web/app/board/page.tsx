@@ -6,11 +6,12 @@ import { signOut } from "@/app/actions";
 import { Answers, Drawer, Grab, cars, place, what } from "@/app/board/parts";
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { NotYours, Shell } from "@/app/ui/shell";
-import { Prio, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { Legend, Prio, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { FirstVisit } from "@/app/ui/v2/guide";
 import { OfflineWatch } from "@/app/ui/v2/offline";
 import { SheetFocus } from "@/app/ui/v2/sheet-focus";
 import { bannerFor, type Pressed } from "@/lib/banners";
-import { plantTime } from "@/lib/display";
+import { bandFor, plantTime } from "@/lib/display";
 import { tabsFor, homeFor } from "@/lib/screens";
 import { ROLE_NAMES, requireAccount } from "@/lib/session";
 import {
@@ -49,7 +50,7 @@ function LineStrip({ lines }: { lines: Lamp[][] }) {
         const soon = lamps.filter((lamp) => lamp.state === "predicted");
         return (
           <section className="bline" aria-label="สายการผลิต" key={index}>
-            <h2>{lines.length > 1 ? `สายที่ ${index + 1}` : "สายการผลิต"}</h2>
+            <h2>{`${lines.length > 1 ? `สายที่ ${index + 1}` : "สายการผลิต"} · เลขคือสถานี เรียงตามสาย`}</h2>
             <ol className="lamps">
               {lamps.map((lamp) => (
                 <li
@@ -89,11 +90,14 @@ function LineStrip({ lines }: { lines: Lamp[][] }) {
 }
 
 /** A tab under the queue: a label and its count on one line, the list in a drawer. */
-function Tab({ label, count, children }: { label: string; count: string; children: ReactNode }) {
+function Tab({ label, hint, count, children }: { label: string; hint: string; count: string; children: ReactNode }) {
   return (
     <details className="sheet btab">
       <summary>
-        <span>{label}</span> <span className="muted">{count}</span>
+        <span>
+          {label} <span className="muted">{count}</span>
+          <span className="hint">{hint}</span>
+        </span>
       </summary>
       <div className="panel" role="dialog" aria-label={label}>
         <Grab title={label} />
@@ -101,6 +105,16 @@ function Tab({ label, count, children }: { label: string; count: string; childre
       </div>
     </details>
   );
+}
+
+/**
+ * The backend's priority sentence without its leading mode label ("จัดตามแผนทั้งกะ"),
+ * which names how the round ran, not why this job: the one line under the focal
+ * card shows the reasons (ADR-145 item 3). The whole sentence stays in the drawer.
+ */
+function firstReason(reason: string): string {
+  const parts = reason.split(" · ");
+  return (parts.length > 1 && parts[0]!.startsWith("จัด") ? parts.slice(1) : parts).join(" · ");
 }
 
 type Person = { name: string; jobs: { ref: string; title: string; status: string }[]; proposed: number };
@@ -257,7 +271,18 @@ export default async function BoardPage({
           {`ข้อมูลเมื่อ ${plantTime(round.at, tz)} · ระบบไม่ตอบ · ยังยืนยันงานไม่ได้จนกว่าจะเชื่อมต่อได้`}
         </p>
 
+        <FirstVisit
+          screen="board"
+          title="หน้านี้คือกระดานงานของหัวหน้ากะ"
+          lines={[
+            "ระบบจัดงานซ่อมให้ช่างทุก 5 นาที แต่งานจะถึงมือช่างก็ต่อเมื่อคุณยืนยัน",
+            "การ์ดบนสุดใต้ \u201cรอคุณตัดสินใจ\u201d คืองานที่สำคัญที่สุดตอนนี้",
+            "อ่านว่าเสนอให้ใครและทำไม แล้วกด \u201cยืนยันให้\u201d หรือเลือกให้คนอื่น / พักไว้",
+          ]}
+        />
+
         {lamps && <LineStrip lines={lamps} />}
+        <Legend lamps={lamps !== null && lamps !== undefined} />
 
         {banners.map((said) => (
           <p className="callout is-ok said" role="status" key={said}>
@@ -279,7 +304,7 @@ export default async function BoardPage({
         <section className="dec" aria-labelledby="dh">
           <h2 id="dh">
             {`รอคุณตัดสินใจ ${queue.length} เรื่อง`}
-            {soonest && <small>{`เรื่องแรกหมดเวลา ${plantTime(soonest.expires_at, tz)}`}</small>}
+            {soonest && <small>{`เรื่องแรกหมดเวลา ${plantTime(soonest.expires_at, tz)} · ถ้าไม่ตอบ งานกลับเข้าคิวให้รอบถัดไปเสนอใหม่`}</small>}
           </h2>
           {round.placed.length > 0 && (
             // Queued work the next round will propose (ADR-126).
@@ -311,9 +336,17 @@ export default async function BoardPage({
                       </span>
                     )}
                     <span>
-                      ระบบเสนอ <b>{top.assignee_names.join(", ")}</b>
+                      ระบบเสนอให้ <b>{top.assignee_names.join(", ")}</b> ทำงานนี้
                     </span>
                   </span>
+                  <span className="why1">
+                    <Th>{`อยู่บนสุดเพราะ ${bandFor(tickets.get(top.ref)!).label} · ${firstReason(top.priority_reason)}`}</Th>
+                  </span>
+                  {top.assigned_because && (
+                    <span className="why1">
+                      <Th>{`เสนอ ${top.assignee_names[0] ?? ""} เพราะ ${top.assigned_because}`}</Th>
+                    </span>
+                  )}
                 </summary>
                 <Drawer one={top} job={tickets.get(top.ref)!} timezone={tz} />
               </details>
@@ -324,11 +357,20 @@ export default async function BoardPage({
                     {`ยืนยันให้ ${top.assignee_names[0] ?? ""}`.trim()}
                   </button>
                 </form>
+                {top.others.length > 0 && (
+                  <details className="sheet menu">
+                    <summary className="b">ให้คนอื่น</summary>
+                    <div className="panel" role="dialog" aria-label="ให้คนอื่นทำ">
+                      <Grab title={titleOf(top.ref)} />
+                      <Answers one={top} confirm={false} only="others" />
+                    </div>
+                  </details>
+                )}
                 <details className="sheet menu">
-                  <summary className="b">ให้คนอื่น · พักไว้</summary>
-                  <div className="panel" role="dialog" aria-label="ให้คนอื่น หรือพักไว้">
+                  <summary className="b">พักไว้</summary>
+                  <div className="panel" role="dialog" aria-label="พักไว้ก่อน">
                     <Grab title={titleOf(top.ref)} />
-                    <Answers one={top} confirm={false} />
+                    <Answers one={top} confirm={false} only="aside" />
                   </div>
                 </details>
               </div>
@@ -350,7 +392,7 @@ export default async function BoardPage({
                             <Th>{titleOf(one.ref)}</Th>
                           </b>
                           <span className="muted">
-                            <Th>{place(job)}</Th>
+                            <Th>{`${place(job)} · ${bandFor(job).label}`}</Th>
                           </span>
                         </span>
                       </summary>
@@ -358,7 +400,7 @@ export default async function BoardPage({
                     </details>
                     <div className="r">
                       <span className="n">
-                        {one.assignee_names.join(", ")}
+                        {`เสนอให้ ${one.assignee_names.join(", ")}`}
                         {lost !== null && (
                           <>
                             {" · "}
@@ -405,8 +447,9 @@ export default async function BoardPage({
           )}
         </section>
 
+        <h2 className="btabs-h">อื่น ๆ ในกะนี้ · แตะเพื่อดูรายการ</h2>
         <nav className="btabs" aria-label="อื่น ๆ ในกะนี้">
-          <Tab label="ช่างในกะ" count={`ว่าง ${free} จาก ${crew.length} คน`}>
+          <Tab label="ช่างในกะ" hint="ใครว่าง ใครมีงานในมือ" count={`ว่าง ${free} จาก ${crew.length} คน`}>
             <ul className="list">
               {crew.map((one) => (
                 <li key={one.name}>
@@ -425,7 +468,7 @@ export default async function BoardPage({
             </ul>
             <p className="muted foot">{`ภาระของกะ: ${round.summary}`}</p>
           </Tab>
-          <Tab label="ระบบกันไว้ก่อน" count={`${round.held.length}`}>
+          <Tab label="ระบบกันไว้ก่อน" hint="งานรองที่ระบบชะลอไว้ตอนกะงานล้น ปล่อยเองได้" count={`${round.held.length}`}>
             {round.held.length === 0 && <p className="muted">ไม่มีงานถูกกันไว้</p>}
             <ul className="list">
               {round.held.map((one) => (
@@ -451,7 +494,7 @@ export default async function BoardPage({
               ))}
             </ul>
           </Tab>
-          <Tab label="คุณพักไว้" count={`${round.set_aside.length}`}>
+          <Tab label="คุณพักไว้" hint="งานที่คุณสั่งพัก นำกลับมาได้" count={`${round.set_aside.length}`}>
             {round.set_aside.length === 0 && <p className="muted">ไม่มีงานที่พักไว้</p>}
             <ul className="list">
               {round.set_aside.map((one) => (
@@ -475,7 +518,7 @@ export default async function BoardPage({
               ))}
             </ul>
           </Tab>
-          <Tab label="เสร็จแล้ว" count={`${finished.length}`}>
+          <Tab label="เสร็จแล้ว" hint="ปิดงานแล้วในกะนี้" count={`${finished.length}`}>
             {finished.length === 0 && <p className="muted">ยังไม่มีงานที่ปิดในกะนี้</p>}
             <ul className="list">
               {finished.map((one) => (
@@ -495,7 +538,7 @@ export default async function BoardPage({
               ))}
             </ul>
           </Tab>
-          <Tab label="ล็อกอยู่" count={`${locks.length}`}>
+          <Tab label="ล็อกอยู่" hint="เครื่องที่ตัดพลังงานและใส่กุญแจอยู่" count={`${locks.length}`}>
             {locks.length === 0 && <p className="muted">ไม่มีเครื่องที่ล็อกอยู่ตอนนี้</p>}
             <ul className="list">
               {locks.map((lock) => (

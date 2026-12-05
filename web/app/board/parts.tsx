@@ -41,7 +41,16 @@ export function Grab({ title }: { title: string }) {
  * somebody else, and not now - which asks why, because agreeing explains itself
  * and disagreeing does not (ADR-059). Plain forms, posted and redirected.
  */
-export function Answers({ one, confirm = true }: { one: Proposal; confirm?: boolean }) {
+export function Answers({
+  one,
+  confirm = true,
+  only,
+}: {
+  one: Proposal;
+  confirm?: boolean;
+  /** One answer alone, for the board's two separate buttons (ADR-145 item 4). */
+  only?: "others" | "aside";
+}) {
   const first = one.assignee_names[0];
   return (
     <div className="answers">
@@ -53,7 +62,7 @@ export function Answers({ one, confirm = true }: { one: Proposal; confirm?: bool
           </button>
         </form>
       )}
-      {one.others.length > 0 && (
+      {only !== "aside" && one.others.length > 0 && (
         <section aria-label="ให้คนอื่นทำ">
           <h3>ให้คนอื่นทำ</h3>
           <ul className="give">
@@ -69,6 +78,7 @@ export function Answers({ one, confirm = true }: { one: Proposal; confirm?: bool
           </ul>
         </section>
       )}
+      {only !== "others" && (
       <form method="post" action="/overview/reject" className="aside">
         <input type="hidden" name="ref" value={one.ref} />
         <label className="field">
@@ -82,6 +92,7 @@ export function Answers({ one, confirm = true }: { one: Proposal; confirm?: bool
           พักไว้ พร้อมเหตุผลนี้
         </button>
       </form>
+      )}
     </div>
   );
 }
