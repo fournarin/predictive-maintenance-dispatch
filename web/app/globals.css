@@ -232,13 +232,6 @@ button.quiet,
   font-weight: 600;
 }
 
-button.big,
-.button-link.big {
-  width: 100%;
-  min-height: 3.75rem;
-  font-size: 1.2rem;
-}
-
 button.ok,
 .button-link.ok {
   background: var(--ok);
@@ -394,48 +387,6 @@ button.danger {
 
 /* ── steps, as a checklist ──────────────────────────────────────────────── */
 
-.progress {
-  height: 0.5rem;
-  background: var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 0.25rem 0 1rem;
-}
-
-.progress span {
-  display: block;
-  height: 100%;
-  background: var(--ok);
-}
-
-.step-number {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-.step-text {
-  font-size: 1.35rem;
-  line-height: 1.5;
-  font-weight: 600;
-  margin: 0.25rem 0 0.75rem;
-}
-
-.step-nav {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 0.6rem;
-  margin: 0.25rem 0 0.9rem;
-}
-
-.step-nav .done {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ok);
-  font-weight: 700;
-}
-
 .checklist {
   list-style: none;
   margin: 0;
@@ -563,20 +514,6 @@ main:has(.board) {
   border-left-color: var(--ok);
 }
 
-.ticket-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.ticket .machine-small {
-  font-size: 1.15rem;
-  font-weight: 800;
-  /* A machine id is one word on the floor; it never breaks at its hyphen. */
-  white-space: nowrap;
-}
-
 .ticket p {
   margin: 0.3rem 0;
 }
@@ -588,61 +525,14 @@ main:has(.board) {
   margin-bottom: 1rem;
 }
 
-.stat {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.65rem 0.75rem;
-  box-shadow: var(--shadow);
-}
-
-.stat .big-number {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.stat .label {
-  font-size: 0.85rem;
-  color: var(--ink-soft);
-}
-
-.meter {
-  height: 0.6rem;
-  background: var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 0.4rem;
-}
-
-.meter span {
-  display: block;
-  height: 100%;
-  background: var(--ok);
-}
-
-.meter.normal span {
-  background: var(--warn);
-}
-
-.meter.heavy span {
-  background: var(--error);
-}
-
 /* ── notices ────────────────────────────────────────────────────────────── */
 
-.warning,
 .error,
 .recorded {
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
   margin: 0 0 0.9rem;
   font-weight: 600;
-}
-
-.warning {
-  color: var(--warn);
-  background: var(--warn-paper);
 }
 
 .error {
@@ -653,15 +543,6 @@ main:has(.board) {
 .recorded {
   color: var(--ok);
   background: var(--ok-paper);
-}
-
-.pending {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.1rem 0.6rem;
-  font-size: 0.8rem;
-  background: var(--paper);
-  color: var(--ink-soft);
 }
 
 .empty {
@@ -677,25 +558,6 @@ main:has(.board) {
 }
 
 /* ── kept from the earlier screens, restyled through the tokens above ───── */
-
-.who {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.who form {
-  margin: 0;
-}
-
-.screen-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.75rem;
-}
 
 .field {
   display: block;
@@ -762,51 +624,6 @@ legend {
   margin-left: 0.5rem;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-}
-
-.chip {
-  position: relative;
-}
-
-.chip input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
-.chip span {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  cursor: pointer;
-}
-
-.chip input:checked + span {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  font-weight: 700;
-}
-
-.chip input:focus-visible + span {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.minutes input {
-  max-width: 8rem;
-}
-
 @media print {
   .appbar,
   .tabbar,
@@ -823,8 +640,7 @@ legend {
   /* A dark-mode phone printing a ticket must still print black on white. */
   .card,
   .muted,
-  .fact,
-  .step-text {
+  .fact {
     color: #000 !important;
     background: #fff !important;
   }
@@ -840,73 +656,8 @@ legend {
   }
 }
 
-
-main:has(.two-up) {
-  max-width: 62rem;
-}
-
-.two-up {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-}
-
-@media (min-width: 48rem) {
-  .two-up {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 0.9rem;
-  text-decoration: none;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.tab.current {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-
-.draft {
-  margin: 0 0 0.75rem;
-  padding-left: 1.4rem;
-}
-
-.draft li {
-  margin-bottom: 0.5rem;
-}
-
-.draft a {
-  display: block;
-  padding: 0.5rem;
-  color: inherit;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-}
-
 /* The step whose evidence is on the right. Something has to say which of the
    seven the panel is showing. */
-.draft li.current a {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
 
 .cite {
   display: block;
@@ -1035,20 +786,6 @@ main:has(.two-up) {
 
 /* Three metres away, this is the only thing that has to be legible. */
 
-.band .load {
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 0.35rem;
-}
-
-.held-list,
-.gaps {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
 .held {
   border-top: 1px solid var(--line);
   padding: 0.75rem 0;
@@ -1071,15 +808,6 @@ main:has(.two-up) {
 
 .answer form {
   margin: 0;
-}
-
-.gaps li {
-  padding: 0.35rem 0;
-  border-top: 1px solid var(--line);
-}
-
-.gaps li:first-child {
-  border-top: 0;
 }
 
 /* ── machine health (slice 15.2, ADR-072, ADR-081) ───────────────────────── */
@@ -1105,26 +833,6 @@ main:has(.two-up) {
 
 .health-list li:first-child {
   border-top: 0;
-}
-
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  min-height: var(--tap);
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.choice:first-of-type {
-  border-top: 0;
-}
-
-.choice input {
-  margin-top: 0.25rem;
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: 0 0 auto;
 }
 
 fieldset .muted {

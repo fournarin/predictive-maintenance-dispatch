@@ -1,5 +1,6 @@
 import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
+import { EmptyState, PageHeader, Panel } from "@/app/ui/v3/parts";
 import { homeFor } from "@/lib/screens";
 import Link from "next/link";
 
@@ -47,143 +48,189 @@ export default async function LoopsPage() {
 
   return (
     <DeskShell account={account} current="/loops">
-      <div className="v3-legacy">
-      <div className="who">
-        <span>
-          ข้อเสนอจากงานที่ปิดแล้ว
-          <span className="muted"> · {ROLE_NAMES[account.role]}</span>
-        </span>
-      </div>
-
-      <p className="muted">
-        ระบบคำนวณให้ตอนที่เปิดหน้านี้ ไม่ได้เก็บไว้และไม่ได้ตั้งเวลารัน
-        ตัวเลขทุกตัวที่นี่เป็นข้อเสนอเท่านั้น — ไม่มีปุ่มไหนแก้ค่าจริงให้
-        คนเป็นผู้แก้เอง ในที่ที่บันทึกว่าใครแก้
-      </p>
-
-      <h1>1 · เวลามาตรฐานของขั้นตอนซ่อม</h1>
-      {priced.length === 0 ? (
-        <p className="card">
-          ยังไม่มีข้อเสนอ — งานที่ปิดแล้วยังน้อยกว่าเกณฑ์ หรือค่ากลางตรงกับค่าที่ตั้งไว้อยู่แล้ว
+      <PageHeader title="ข้อเสนอจากงานที่ปิดแล้ว" sub={ROLE_NAMES[account.role]} />
+      <div className="v3-page">
+        <p className="label v3-lead">
+          ระบบคำนวณให้ตอนที่เปิดหน้านี้ ไม่ได้เก็บไว้และไม่ได้ตั้งเวลารัน
+          ตัวเลขทุกตัวที่นี่เป็นข้อเสนอเท่านั้น — ไม่มีปุ่มไหนแก้ค่าจริงให้
+          คนเป็นผู้แก้เอง ในที่ที่บันทึกว่าใครแก้
         </p>
-      ) : (
-        priced.map((line) => {
-          const one = line.proposal!;
-          return (
-            <article className="card" key={`${line.symptom_code}/${line.machine_model}`}>
-              <div className="screen-head">
-                <h2>
-                  {line.symptom_title ?? line.symptom_code} · {line.machine_model}
-                </h2>
-                <span className="muted">
-                  {one.current_minutes} → {one.proposed_minutes} นาที
-                </span>
+
+        <Panel id="loops-minutes" title="1 · เวลามาตรฐานของขั้นตอนซ่อม" aside={`${priced.length} ข้อเสนอ`}>
+          {priced.length === 0 ? (
+            <EmptyState>ยังไม่มีข้อเสนอ — งานที่ปิดแล้วยังน้อยกว่าเกณฑ์ หรือค่ากลางตรงกับค่าที่ตั้งไว้อยู่แล้ว</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ขั้นตอนซ่อม</th>
+                    <th scope="col" className="num">ตั้งไว้ → เสนอ</th>
+                    <th scope="col">หลักฐาน</th>
+                    <th scope="col">จะใช้ค่านี้</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {priced.map((line) => {
+                    const one = line.proposal!;
+                    return (
+                      <tr key={`${line.symptom_code}/${line.machine_model}`}>
+                        <th scope="row">
+                          <strong>{line.symptom_title ?? line.symptom_code}</strong>
+                          <span className="v3-table-sub mono">{line.machine_model}</span>
+                          <span className="v3-table-sub">{one.reason}</span>
+                          {one.capped && (
+                            <p className="v3-note warn v3-table-note">
+                              หลักฐานบอก {one.median_minutes} นาที แต่หนึ่งรอบขยับได้ไม่เกิน 20%
+                              แปลว่าค่าที่ตั้งไว้ห่างจากความจริงมากกว่าที่รอบเดียวจะแก้ได้
+                            </p>
+                          )}
+                          {line.playbook_status === "needs_review" && (
+                            <p className="v3-note warn v3-table-note">
+                              ขั้นตอนชุดนี้รอรีวิวอยู่ เพราะคู่มือที่อ้างถึงถูกเปลี่ยน
+                              แต่ยังถูกส่งให้ช่างและยังใช้คิดโหลดกะอยู่
+                            </p>
+                          )}
+                        </th>
+                        <td className="num">{`${one.current_minutes} → ${one.proposed_minutes} นาที`}</td>
+                        <td>
+                          จาก {one.observations} ใบ · สั้นสุด {one.shortest_minutes} นาที · ยาวสุด{" "}
+                          {one.longest_minutes} นาที · ค่ากลาง {one.median_minutes} นาที
+                          {one.no_problem_found > 0 && ` · ไม่พบปัญหา ${one.no_problem_found} ใบ`}
+                          {one.without_repair_time > 0 && ` · ไม่มีเวลาทำงานบันทึกไว้ ${one.without_repair_time} ใบ`}
+                        </td>
+                        <td>
+                          วิศวกรกรอก {one.proposed_minutes} ตอนอนุมัติ ขั้นตอนซ่อมของอาการนี้ใน{" "}
+                          <Link href="/review">คิวรีวิว</Link> — การอนุมัติคือที่ที่บันทึกว่าใครเปลี่ยนและเมื่อไร
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {quiet.length > 0 && (
+            <details className="v3-quiet">
+              <summary className="v3-draft-summary">อีก {quiet.length} ขั้นตอนซ่อมที่ยังไม่มีข้อเสนอ</summary>
+              <div className="v3-table-scroll">
+                <table className="v3-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">ขั้นตอนซ่อม</th>
+                      <th scope="col">รุ่นเครื่อง</th>
+                      <th scope="col" className="num">ตั้งไว้</th>
+                      <th scope="col" className="num">ปิดแล้ว</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quiet.map((line) => (
+                      <tr key={`${line.symptom_code}/${line.machine_model}`}>
+                        <th scope="row">{line.symptom_title ?? line.symptom_code}</th>
+                        <td className="mono">{line.machine_model}</td>
+                        <td className="num">{`${line.current_minutes} นาที`}</td>
+                        <td className="num">{`${line.closed_orders} ใบ`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <p className="reason">{one.reason}</p>
-              <p className="muted">
-                จาก {one.observations} ใบ · สั้นสุด {one.shortest_minutes} นาที · ยาวสุด{" "}
-                {one.longest_minutes} นาที · ค่ากลาง {one.median_minutes} นาที
-                {one.no_problem_found > 0 && ` · ไม่พบปัญหา ${one.no_problem_found} ใบ`}
-                {one.without_repair_time > 0 &&
-                  ` · ไม่มีเวลาทำงานบันทึกไว้ ${one.without_repair_time} ใบ`}
+              <p className="label">
+                &quot;ไม่มีข้อเสนอ&quot; รวมสามกรณีไว้ด้วยกัน: ใบที่ใช้ได้ยังไม่ถึงเกณฑ์ ยังไม่มีเลย
+                หรือค่ากลางตรงกับค่าที่ตั้งไว้ หน้านี้ไม่แยกให้
+                เพราะการแยกต้องคัดลอกเงื่อนไขว่าใบไหน &quot;ใช้ได้&quot; มาไว้อีกที่หนึ่ง
               </p>
-              {one.capped && (
-                <p className="warning">
-                  หลักฐานบอก {one.median_minutes} นาที แต่หนึ่งรอบขยับได้ไม่เกิน 20%
-                  แปลว่าค่าที่ตั้งไว้ห่างจากความจริงมากกว่าที่รอบเดียวจะแก้ได้
-                </p>
-              )}
-              {line.playbook_status === "needs_review" && (
-                <p className="warning">
-                  ขั้นตอนชุดนี้รอรีวิวอยู่ เพราะคู่มือที่อ้างถึงถูกเปลี่ยน
-                  แต่ยังถูกส่งให้ช่างและยังใช้คิดโหลดกะอยู่
-                </p>
-              )}
-              <p className="muted">
-                จะใช้ค่านี้: วิศวกรกรอก {one.proposed_minutes} ตอนอนุมัติ ขั้นตอนซ่อมของอาการนี้ใน{" "}
-                <Link href="/review">คิวรีวิว</Link> — การอนุมัติคือที่ที่บันทึกว่าใครเปลี่ยนและเมื่อไร
+            </details>
+          )}
+        </Panel>
 
-              </p>
-            </article>
-          );
-        })
-      )}
-      {quiet.length > 0 && (
-        <details className="card">
-          <summary>
-            อีก {quiet.length} ขั้นตอนซ่อมที่ยังไม่มีข้อเสนอ
-          </summary>
-          <ul>
-            {quiet.map((line) => (
-              <li key={`${line.symptom_code}/${line.machine_model}`}>
-                {line.symptom_title ?? line.symptom_code} · {line.machine_model} — ตั้งไว้ {line.current_minutes} นาที ·
-                ปิดแล้ว {line.closed_orders} ใบ
-              </li>
-            ))}
-          </ul>
-          <p className="muted">
-            &quot;ไม่มีข้อเสนอ&quot; รวมสามกรณีไว้ด้วยกัน: ใบที่ใช้ได้ยังไม่ถึงเกณฑ์ ยังไม่มีเลย
-            หรือค่ากลางตรงกับค่าที่ตั้งไว้ หน้านี้ไม่แยกให้
-            เพราะการแยกต้องคัดลอกเงื่อนไขว่าใบไหน &quot;ใช้ได้&quot; มาไว้อีกที่หนึ่ง
-          </p>
-        </details>
-      )}
-
-      <h1>2 · เกณฑ์ของกฎตรวจจับ</h1>
-      {proposed.length === 0 ? (
-        <p className="card">ยังไม่มีข้อเสนอเรื่องเกณฑ์ — เหตุผลของแต่ละกฎอยู่ข้างล่าง</p>
-      ) : (
-        proposed.map((line) => {
-          const one = line.proposal!;
-          return (
-            <article className="card" key={line.rule_id}>
-              <div className="screen-head">
-                <h2>{line.title ?? line.rule_id}</h2>
-                <span className="muted">
-                  {one.current_threshold} → {one.proposed_threshold}
-                </span>
-              </div>
-              <p className="reason">{one.reason}</p>
-              <p className="muted">
-                จาก {one.observations} ใบ · แจ้งเท็จ {one.false_alarms} ใบ · พบของจริง{" "}
-                {one.faults_found} ใบ
-                {one.excluded_predictions > 0 &&
-                  ` · ตัด การแจ้งเตือนล่วงหน้า ออก ${one.excluded_predictions} ใบ`}
-                {line.without_a_reading > 0 &&
-                  ` · ไม่มีค่าที่อ่านได้ ${line.without_a_reading} ใบ`}
-              </p>
-              {one.capped && (
-                <p className="warning">
-                  หลักฐานแยกกันที่ {one.separating_threshold} แต่หนึ่งรอบขยับได้ไม่เกิน 10%
-
-                </p>
-              )}
-              <p className="warning">{one.limitation}</p>
-              <p className="muted">
-                จะใช้ค่านี้: แก้ <code>config/rules.yaml</code> ด้วยมือ — ที่กฎ{" "}
-                <code>{line.rule_id}</code> ตั้ง <code>threshold</code> เป็น{" "}
-                <strong>{one.proposed_threshold}</strong> (ตอนนี้อ่านได้เป็น {one.current_threshold})
-                แล้ว restart ระบบไม่มีทางแก้ไฟล์นี้ให้เอง และไม่ควรมี: ไฟล์นี้คือสิ่งที่ layer 1
-                บูตขึ้นมาอ่าน และการแก้ต้องผ่านรีวิวเหมือนโค้ด
-              </p>
-            </article>
-          );
-        })
-      )}
-      {refused.map((line) => (
-        <article className="card" key={line.rule_id}>
-          <div className="screen-head">
-            <h2>{line.title ?? line.rule_id}</h2>
-            <span className="pending">{causeName(line)}</span>
-          </div>
-          <p className="muted">
-            {line.machine_model} · {line.rule_id} · {line.metric_name} · ยิงเมื่อ{line.comparison === "above" ? "เกิน" : "ต่ำกว่า"}{" "}
-            {line.current_threshold}
-          </p>
-          <p className={line.safety_critical ? "warning" : "reason"}>{line.refusal!.reason}</p>
-        </article>
-      ))}
-    </div>
+        <Panel id="loops-thresholds" title="2 · เกณฑ์ของกฎตรวจจับ" aside={`${proposed.length} ข้อเสนอ · ${refused.length} กฎที่ไม่เสนอ`}>
+          {proposed.length === 0 ? (
+            <EmptyState>ยังไม่มีข้อเสนอเรื่องเกณฑ์ — เหตุผลของแต่ละกฎอยู่ข้างล่าง</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">กฎ</th>
+                    <th scope="col" className="num">ตั้งไว้ → เสนอ</th>
+                    <th scope="col">หลักฐาน</th>
+                    <th scope="col">จะใช้ค่านี้</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {proposed.map((line) => {
+                    const one = line.proposal!;
+                    return (
+                      <tr key={line.rule_id}>
+                        <th scope="row">
+                          <strong>{line.title ?? line.rule_id}</strong>
+                          <span className="v3-table-sub">{one.reason}</span>
+                          {one.capped && (
+                            <p className="v3-note warn v3-table-note">
+                              หลักฐานแยกกันที่ {one.separating_threshold} แต่หนึ่งรอบขยับได้ไม่เกิน 10%
+                            </p>
+                          )}
+                          <p className="v3-note warn v3-table-note">{one.limitation}</p>
+                        </th>
+                        <td className="num">{`${one.current_threshold} → ${one.proposed_threshold}`}</td>
+                        <td>
+                          จาก {one.observations} ใบ · แจ้งเท็จ {one.false_alarms} ใบ · พบของจริง {one.faults_found} ใบ
+                          {one.excluded_predictions > 0 && ` · ตัด การแจ้งเตือนล่วงหน้า ออก ${one.excluded_predictions} ใบ`}
+                          {line.without_a_reading > 0 && ` · ไม่มีค่าที่อ่านได้ ${line.without_a_reading} ใบ`}
+                        </td>
+                        <td>
+                          แก้ <code>config/rules.yaml</code> ด้วยมือ — ที่กฎ <code>{line.rule_id}</code> ตั้ง{" "}
+                          <code>threshold</code> เป็น <strong>{one.proposed_threshold}</strong> (ตอนนี้อ่านได้เป็น{" "}
+                          {one.current_threshold}) แล้ว restart ระบบไม่มีทางแก้ไฟล์นี้ให้เอง และไม่ควรมี:
+                          ไฟล์นี้คือสิ่งที่ layer 1 บูตขึ้นมาอ่าน และการแก้ต้องผ่านรีวิวเหมือนโค้ด
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {refused.length > 0 && (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <caption className="label">กฎที่ระบบไม่เสนอให้เปลี่ยน และเหตุผล</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">กฎ</th>
+                    <th scope="col">ตรวจอะไร</th>
+                    <th scope="col">ทำไมไม่เสนอ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {refused.map((line) => (
+                    <tr key={line.rule_id}>
+                      <th scope="row">
+                        <strong>{line.title ?? line.rule_id}</strong>
+                        <span className="v3-table-sub mono">{line.rule_id}</span>
+                      </th>
+                      <td>
+                        <span className="mono">{line.machine_model}</span> · <span className="mono">{line.metric_name}</span> · ยิงเมื่อ
+                        {line.comparison === "above" ? "เกิน" : "ต่ำกว่า"} {line.current_threshold}
+                      </td>
+                      <td>
+                        <strong>{causeName(line)}</strong>
+                        {/* The safety-linked refusal is permanent: the invariant made visible (ADR-073 §5). */}
+                        {line.safety_critical ? (
+                          <p className="v3-note bad v3-table-note">{line.refusal!.reason}</p>
+                        ) : (
+                          <span className="v3-table-sub">{line.refusal!.reason}</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
     </DeskShell>
   );
 }
