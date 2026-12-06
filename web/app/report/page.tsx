@@ -111,7 +111,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               </span>
             </div>
             {machine && back && (
-              <Link className="rp-change" href={back}>
+              <Link className="rp-change" href={back} aria-label="เปลี่ยนเครื่อง">
                 เปลี่ยน
               </Link>
             )}

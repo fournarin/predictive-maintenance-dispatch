@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Camera, Check, CircleAlert, CircleCheck, ImageOff, Pencil } from "lucide-react";
+import { ArrowRight, Camera, Check, CircleAlert, CircleCheck, Image as ImageIcon, ImageOff, Pencil } from "lucide-react";
 import { useActionState, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { type ReportState, reportFault } from "@/app/report/actions";
@@ -112,8 +112,18 @@ export function ReportForm({ machineId, machineLabel, already }: { machineId: st
   }
 
   async function picked(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+    await take(event.currentTarget, event.currentTarget.files?.[0]);
+  }
+
+  // From the phone's gallery: the input has no name, so the picture is moved
+  // into the camera input, the one the action reads. One photo either way (ADR-142).
+  async function pickedFromGallery(event: ChangeEvent<HTMLInputElement>) {
+    const from = event.currentTarget;
+    if (photo.current) await take(photo.current, from.files?.[0]);
+    from.value = "";
+  }
+
+  async function take(input: HTMLInputElement, file: File | undefined) {
     if (preview) URL.revokeObjectURL(preview);
     if (!file) {
       kept.current = null;
@@ -259,6 +269,11 @@ export function ReportForm({ machineId, machineLabel, already }: { machineId: st
           <Camera size={24} aria-hidden />
           ถ่ายรูปจุดที่เห็น
           <input ref={photo} type="file" name="photo" accept="image/*" capture="environment" onChange={picked} />
+        </label>
+        <label className={`btn rp-cam${preview ? " is-hidden" : ""}`}>
+          <ImageIcon size={24} aria-hidden />
+          เลือกจากคลังภาพ
+          <input type="file" accept="image/*" onChange={pickedFromGallery} />
         </label>
         <p className="where">ถ่ายเฉพาะเครื่อง ไม่ถ่ายหน้าคน</p>
       </fieldset>

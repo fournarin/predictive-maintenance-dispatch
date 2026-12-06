@@ -59,3 +59,14 @@ test("an operator reports a machine with a photo", async ({ browser }) => {
   expect(Number(one(`SELECT size_bytes FROM work_order_photo WHERE work_order_ref = '${ref}'`))).toBeLessThan(1_000_000);
   await context.close();
 });
+
+test("the report shows the machine as it looks, says the photo is a sample, and lets the person pick again", async ({ browser }) => {
+  const { context, page } = await as(browser, "op-1");
+  await page.goto("/report?machine=MC-012");
+  // MC-012 is an R-2000iC, whose photo plant.yaml marks as a sample (ADR-147).
+  await expect(page.locator(".rp-photo-m figcaption")).toContainText("ภาพตัวอย่าง");
+  await page.getByRole("link", { name: "เปลี่ยนเครื่อง" }).click();
+  await page.waitForURL((url) => url.pathname === "/report" && !url.searchParams.has("machine"));
+  await expect(page.locator("body")).toContainText("ระบบนี้เป็นคิวงาน ไม่ใช่ช่องทางฉุกเฉิน");
+  await context.close();
+});
