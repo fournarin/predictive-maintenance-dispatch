@@ -11,7 +11,7 @@
 .v3 .v2.rv {
   --canvas: #f6f7f9; --surface: #ffffff; --sunk: #ebebeb;
   --ink: #111827; --ink-2: #374151; --line: #8a919e; --hair: #e5e7eb;
-  --stop: #991b1b; --done: #125a2b; --amber: #b45309;
+  --stop: #991b1b; --done: #125a2b; --amber: #f59e0b;
   --r: 6px; --r-sm: 4px;
   --t1: 16px; --t2: 16px; --t3: 22px; --t4: 28px;
   min-height: 0;
@@ -20,6 +20,15 @@
   font-family: var(--font-body);
 }
 .v3 .v2.rv .rv-steps, .v3 .v2.rv .rv-page { border: 1px solid var(--hair); }
+/* The body lines up with the page header (24 px), not 24 + the board's 16. */
+.v3 .v2.rv .app { padding: 0; }
+/* v3 parts inside keep v3's light divider; the bridge's --line is v2's input border. */
+.v3 .v2.rv .v3-step, .v3 .v2.rv .v3-manual { --line: #e5e7eb; }
+.v3 .v2.rv .rv3-steps { display: grid; gap: 8px; }
+.v3 .v2.rv .rv3-step-link { color: var(--ink); text-decoration: none; }
+.v3 .v2.rv .rv3-step-link:hover { text-decoration: underline; }
+/* Section headings under the 20 px page title, not above it. */
+.v3 .v2.rv .rv-title h2, .v3 .v2.rv .rq-top { font-size: 18px; }
 
 .v2.rv .rv-back { margin-top: 8px; line-height: 1.45; }
 .v2.rv .rv-back a { color: var(--ink); font-weight: 600; }
@@ -33,7 +42,7 @@
 .v2.rv .rv-check h3 { font-weight: 600; line-height: 1.4; }
 .v2.rv .rv-check ul { margin-top: 4px; line-height: 1.5; }
 .v2.rv .legend dt { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.v2.rv mark { background: var(--sunk); color: var(--ink); box-decoration-break: clone; -webkit-box-decoration-break: clone;
+.v2.rv mark { background: var(--warn-tint, #fff4e5); color: var(--ink); box-shadow: 0 0 0 1px var(--warn-mark, #f59e0b); box-decoration-break: clone; -webkit-box-decoration-break: clone;
   text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
 
 .v2.rv .rv-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }

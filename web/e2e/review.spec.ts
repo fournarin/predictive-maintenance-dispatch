@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test";
+
+import { as, fileDraft, one } from "./world";
+
+const DESK = { width: 1280, height: 800 };
+
+/** The engineer's review (PLAN M7), on a draft filed by `fileDraft` (world.ts). */
+test("the engineer reads a draft beside its page and sends it back", async ({ browser }) => {
+  const { id, pages, quoted } = fileDraft();
+  const { context, page } = await as(browser, "eng-1", DESK);
+
+  await page.goto("/review");
+  await expect(page.getByRole("heading", { level: 1, name: "อนุมัติขั้นตอน" })).toBeVisible();
+  await expect(page.locator(`a[href="/review/${id}"]`).first()).toBeVisible();
+
+  await page.goto(`/review/${id}`);
+  // Steps in the builder's look: one card a step, each with its page.
+  await expect(page.locator(".v3-step")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "ขั้นที่ 1" })).toContainText(quoted);
+  await expect(page.locator(".v3-step").first()).toContainText("พบในหน้า");
+  // The page as paper with the step's own words marked, and the PDF one link away.
+  const viewer = page.locator(".v3-manual");
+  await expect(viewer.locator("mark")).toHaveText(quoted);
+  await expect(page.getByRole("link", { name: "เปิด PDF หน้านี้" })).toHaveAttribute("href", new RegExp(`#page=${pages[0]}$`));
+  // The page strip opens the other cited page and the step that cites it.
+  const strip = page.getByRole("navigation", { name: "หน้าที่อ้างถึง" });
+  await strip.getByRole("link", { name: String(pages[1]) }).click();
+  await expect(page).toHaveURL(/\?step=1$/);
+  await expect(viewer).toHaveAttribute("aria-label", new RegExp(`หน้า ${pages[1]}$`));
+
+  // Sending back keeps its required note and leaves the queue.
+  await page.getByLabel("ผิดตรงไหน (จะกลายเป็นคำถามของการร่างรอบหน้า)").fill("e2e: ร่างจากหน้าอื่น");
+  await page.getByRole("button", { name: "ตีกลับ" }).click();
+  await expect.poll(() => one(`SELECT status FROM playbook_proposal WHERE proposal_id = ${id}`)).not.toBe("pending");
+  await context.close();
+});

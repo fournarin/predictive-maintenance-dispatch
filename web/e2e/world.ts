@@ -110,3 +110,34 @@ export async function axe(page: Page): Promise<Scan> {
     };
   });
 }
+
+/**
+ * The engineer's review (PLAN M7): a draft filed from a page the index really
+ * holds, read step by step beside that page, then sent back. The draft is
+ * built here from two chunks of one document so that the exact match the
+ * highlight performs (ADR-146) has something true to find, and so the page
+ * strip has two pages to offer.
+ */
+export function fileDraft(): { id: string; pages: number[]; quoted: string } {
+  const cited = rows(
+    `SELECT c.document_id, c.page, d.machine_model, c.text FROM chunk c JOIN document d USING (document_id)
+      WHERE d.status = 'active' AND length(c.text) > 60 AND c.ordinal = 0
+        AND c.document_id = (SELECT c2.document_id FROM chunk c2 JOIN document d2 USING (document_id)
+                              WHERE d2.status = 'active' GROUP BY c2.document_id HAVING count(DISTINCT c2.page) > 1
+                              ORDER BY c2.document_id LIMIT 1)
+      ORDER BY c.page LIMIT 2`,
+  );
+  if (cited.length !== 2) throw new Error("the seeded index has no document with two indexed pages");
+  const model = cited[0]![2]!;
+  // A sentence-sized piece of the page's own first chunk: found by the exact match, word for word.
+  const quote = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 50).trim();
+  const steps = cited.map(([document, page, , text]) => ({ text: quote(text!), source_doc: document, page: Number(page), confidence: 0.9 }));
+  const id = one(
+    `INSERT INTO playbook_proposal (symptom_code, machine_model, origin, outcome, steps, tools, proposed_skill,
+                                    proposed_minutes, rejected, reason, created_at, status)
+     VALUES ('SYM-E2E-REVIEW', '${model}', 'drafted', 'repair', '${JSON.stringify(steps).replace(/'/g, "''")}'::jsonb,
+             '{}', NULL, 20, '[]'::jsonb, 'e2e: the review screen', now(), 'pending')
+     RETURNING proposal_id`,
+  );
+  return { id, pages: steps.map((s) => s.page), quoted: steps[0]!.text };
+}
