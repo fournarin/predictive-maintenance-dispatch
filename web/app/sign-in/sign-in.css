@@ -1,0 +1,289 @@
+/* The sign-in screen (SIGN-IN.md). Sizes follow the accessibility floor, not
+   the mockup where they differ: nothing under 14 px (the mockup's 11-13 px
+   chips, labels and credit are raised), inputs 48 px on a desk, 56 px on a
+   phone. The card is darker than the mockup's .55 (.72): measured over the
+   brightest part of the photo, .55 leaves white text near 6.9:1, under the 7:1
+   floor; the brief forbids lighter, not darker. */
+.si3 {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 48px 72px 64px;
+  overflow: hidden;
+  background: #0b1220;
+  color: #fff;
+  font-family: var(--font-body);
+}
+
+.si3-bg {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.si3-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(11, 18, 32, 0.92) 0%, rgba(11, 18, 32, 0.72) 45%, rgba(11, 18, 32, 0.35) 100%);
+}
+
+.si3-left,
+.si3-card,
+.si3-credit {
+  position: relative;
+}
+
+.si3-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 40px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.si3-kicker {
+  margin: 0 0 12px;
+  color: #cbd5e1;
+  font-size: 16px;
+}
+
+.si3-head {
+  max-width: 560px;
+  margin: 0 0 20px;
+  font-family: var(--font-head);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.si3-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.si3-chips li {
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.45);
+  font-size: 14px;
+}
+
+.si3-card {
+  justify-self: end;
+  width: 400px;
+  max-width: 100%;
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* No translucency wanted, or none supported: a solid card (SIGN-IN.md). */
+@media (prefers-reduced-transparency: reduce) {
+  .si3-card {
+    background: #0f172a;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .si3-card {
+    background: #0f172a;
+  }
+}
+
+.si3-card h1 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.si3-sub {
+  margin: 4px 0 24px;
+  color: #cbd5e1;
+  font-size: 15px;
+}
+
+.si3-form {
+  display: grid;
+}
+
+.si3-field {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.si3-input {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 0 4px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.si3-input:focus-within {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.si3-input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+
+.si3-eye {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.si3-eye:focus-visible {
+  outline: 3px solid #93c5fd;
+}
+
+.si3-submit {
+  min-height: 48px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #0b1220;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.si3-submit:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.si3-submit:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.si3-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: rgba(127, 29, 29, 0.85);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.si3-help {
+  margin: 20px 0 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.si3-sim {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 2px 10px;
+  border: 1px solid rgba(253, 230, 138, 0.55);
+  border-radius: 999px;
+  color: #fde68a;
+  font-size: 14px;
+}
+
+.si3-credit {
+  position: absolute;
+  bottom: 20px;
+  left: 72px;
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .si3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px 20px 72px;
+  }
+
+  .si3-bg::after {
+    background: rgba(11, 18, 32, 0.8);
+  }
+
+  .si3-brand {
+    margin-bottom: 24px;
+  }
+
+  .si3-head {
+    font-size: 30px;
+  }
+
+  .si3-card {
+    justify-self: stretch;
+    width: auto;
+    padding: 24px;
+  }
+
+  /* Phone: body 18 px, targets 56 px (DESIGN-SYSTEM accessibility floor). */
+  .si3-input,
+  .si3-submit {
+    min-height: 56px;
+  }
+
+  .si3-input input,
+  .si3-submit,
+  .si3-sub,
+  .si3-alert {
+    font-size: 18px;
+  }
+
+  .si3-eye {
+    width: 52px;
+    height: 52px;
+  }
+
+  .si3-credit {
+    left: 20px;
+    right: 20px;
+  }
+}
