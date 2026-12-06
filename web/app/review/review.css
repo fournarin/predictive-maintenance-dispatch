@@ -4,6 +4,23 @@
  * Colour only where the system tokens already give it meaning: stop-red for a step to check, done-green
  * for a step found on its page. The decision forms below are the first generation's, restyled here.
  */
+/* PLAN M7: the second-generation parts drawn in the third generation's palette,
+   type and corners. The v2 names are given the v3 values (tokens.css), so every
+   rule below - and the shared callout, button and legend rules - changes look
+   without changing behaviour. Desk body text is 16 px, never under 14. */
+.v3 .v2.rv {
+  --canvas: #f6f7f9; --surface: #ffffff; --sunk: #ebebeb;
+  --ink: #111827; --ink-2: #374151; --line: #8a919e; --hair: #e5e7eb;
+  --stop: #991b1b; --done: #125a2b; --amber: #b45309;
+  --r: 6px; --r-sm: 4px;
+  --t1: 16px; --t2: 16px; --t3: 22px; --t4: 28px;
+  min-height: 0;
+  padding: 0 var(--s6) var(--s8);
+  background: var(--canvas);
+  font-family: var(--font-body);
+}
+.v3 .v2.rv .rv-steps, .v3 .v2.rv .rv-page { border: 1px solid var(--hair); }
+
 .v2.rv .rv-back { margin-top: 8px; line-height: 1.45; }
 .v2.rv .rv-back a { color: var(--ink); font-weight: 600; }
 .v2.rv .rv-title { margin-top: 16px; }
