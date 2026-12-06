@@ -122,8 +122,8 @@ export async function axe(page: Page): Promise<Scan> {
 export function fileDraft(): { id: string; pages: number[]; quoted: string } {
   // The first indexed page of an active manual: step 1 quotes it word for word,
   // so the exact match the highlight performs (ADR-146) has something true to
-  // find. Step 2 cites the next page of the same manual, which the e2e world
-  // has not indexed: the page strip has two pages, and the second shows the
+  // find. Step 2 cites the page after the last one the index holds for that
+  // manual: the page strip has two pages, and the second shows the
   // "not ingested" state rather than any text (principle 5).
   const [document, page, model, text] = rows(
     `SELECT c.document_id, c.page, d.machine_model, c.text FROM chunk c JOIN document d USING (document_id)
@@ -132,9 +132,10 @@ export function fileDraft(): { id: string; pages: number[]; quoted: string } {
   if (!document || !text) throw new Error("the seeded index has no page of an active manual");
   const quoted = text.replace(/\s+/g, " ").trim().slice(0, 50).trim();
   const first = Number(page);
+  const unindexed = Number(one(`SELECT max(page) + 1 FROM chunk WHERE document_id = '${document}'`));
   const steps = [
     { text: quoted, source_doc: document, page: first, confidence: 0.9 },
-    { text: "a step the e2e world cannot find on its page", source_doc: document, page: first + 1, confidence: 0.5 },
+    { text: "a step the e2e world cannot find on its page", source_doc: document, page: unindexed, confidence: 0.5 },
   ];
   const id = one(
     `INSERT INTO playbook_proposal (symptom_code, machine_model, origin, outcome, steps, tools, proposed_skill,
@@ -143,5 +144,5 @@ export function fileDraft(): { id: string; pages: number[]; quoted: string } {
              '{}', NULL, 20, '[]'::jsonb, 'e2e: the review screen', now(), 'pending')
      RETURNING proposal_id`,
   );
-  return { id, pages: [first, first + 1], quoted };
+  return { id, pages: [first, unindexed], quoted };
 }
