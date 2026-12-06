@@ -6,6 +6,7 @@ import { Decisions } from "@/app/review/[proposalId]/decisions";
 import { Desk } from "@/app/review/desk";
 import { NotThere, NotYours, Shell } from "@/app/ui/shell";
 import { Th } from "@/app/ui/v2/frame";
+import { ManualViewer, StepCard } from "@/app/ui/v3/parts";
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { flagSteps, locate, type Located, type PageEvidence } from "@/lib/drafts";
 import { evidence, proposal } from "@/lib/review";
@@ -87,6 +88,15 @@ export default async function ProposalPage({
   };
   const page = step === undefined ? null : pageOf(chosen);
   const found = step === undefined ? null : foundOf(chosen);
+  // The manual viewer's page strip: the pages of this step's manual that the
+  // draft cites, each opening the first step that cites it (PLAN M7). No page
+  // images: the API stores a page's text, not a picture of it.
+  const citedPages = step === undefined ? [] : [...new Set(steps.filter((one) => one.source_doc === step.source_doc).map((one) => one.page))].sort((a, b) => a - b);
+  const stepAt = (n: number) => steps.findIndex((one) => step !== undefined && one.source_doc === step.source_doc && one.page === n);
+  // Paragraphs as the index stored them; the whole page as one when the match
+  // crosses a paragraph break, so the exact-match mark is never lost (ADR-146).
+  const split = page?.text ? page.text.split(/\n{2,}/) : [];
+  const paragraphs = found && !split.some((one) => one.includes(found.match)) ? [page!.text!] : split;
   // What needs a second look, named step by step - never counted (REQ-G-12).
   const attention = steps.flatMap((one, index) => {
     const notes: string[] = [];
@@ -200,35 +210,41 @@ export default async function ProposalPage({
           {steps.length === 0 ? (
             <p className="muted">ร่างนี้ไม่มีขั้นตอน — ระบบจึงไม่ส่งร่างนี้ให้ใช้ทั้งฉบับ</p>
           ) : (
-            <ol>
+            <div className="rv3-steps">
+              {/* The builder's look, read-only in phase 1 (PLAN M7): one card a step. */}
               {steps.map((one, index) => {
                 const at = pageOf(index);
                 const ok = foundOf(index) !== null;
                 return (
-                  <li key={index} className={index === chosen ? "current" : undefined}>
-                    <Link href={`?step=${index}`} scroll={false} aria-current={index === chosen ? "step" : undefined}>
-                      <span className="no">{index + 1}</span>
-                      <span className="tx">{one.text}</span>
-                      <span className="cite">
-                        <span>{`หน้า ${one.page}`}</span>
-                        {/* At page level a mixed draft looks ordinary; at step level it reports itself (ADR-015). */}
-                        {one.odd_document && (
-                          <span className="flag">
-                            <FileWarning size={18} aria-hidden /> คนละเอกสาร
-                          </span>
-                        )}
-                        {at !== null && at.text !== null && (
-                          <span className={ok ? "okay" : "flag"}>
-                            {ok ? <CircleCheck size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />}
-                            {ok ? "พบในหน้า" : "ไม่พบ"}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
+                  <StepCard
+                    key={index}
+                    n={index + 1}
+                    state={index === chosen ? "current" : "todo"}
+                    text={
+                      <Link className="rv3-step-link" href={`?step=${index}`} scroll={false} aria-current={index === chosen ? "step" : undefined}>
+                        {one.text}
+                      </Link>
+                    }
+                    page={{ href: `?step=${index}`, label: `หน้า ${one.page}` }}
+                  >
+                    <span className="cite">
+                      {/* At page level a mixed draft looks ordinary; at step level it reports itself (ADR-015). */}
+                      {one.odd_document && (
+                        <span className="flag">
+                          <FileWarning size={18} aria-hidden /> คนละเอกสาร
+                        </span>
+                      )}
+                      {at !== null && at.text !== null && (
+                        <span className={ok ? "okay" : "flag"}>
+                          {ok ? <CircleCheck size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />}
+                          {ok ? "พบในหน้า" : "ไม่พบ"}
+                        </span>
+                      )}
+                    </span>
+                  </StepCard>
                 );
               })}
-            </ol>
+            </div>
           )}
 
           {draft.rejected.length > 0 && (
@@ -279,27 +295,27 @@ export default async function ProposalPage({
                 </p>
               )}
 
-              {page.text === null ? (
-                <p className="muted">
-                  {page.outcome === "not_indexed"
-                    ? `หน้า ${page.page} ยังไม่ได้ถูก ingest เข้าดัชนี — เทียบกับไฟล์คู่มือเองก่อนอนุมัติ`
-                    : `หน้านี้ไม่มีข้อความในดัชนี (${page.outcome}) — มักเป็นหน้าสแกน ต้องเปิดคู่มือดูเอง`}
+              {page.text !== null && found === null && (
+                <p className="callout is-bad">
+                  <CircleAlert size={20} aria-hidden />
+                  <span>{`ไม่พบข้อความของขั้นนี้ในหน้า ${page.page} ของ ${page.title} — ตรวจกับคู่มือก่อนอนุมัติ`}</span>
                 </p>
-              ) : found === null ? (
-                <>
-                  <p className="callout is-bad">
-                    <CircleAlert size={20} aria-hidden />
-                    <span>{`ไม่พบข้อความของขั้นนี้ในหน้า ${page.page} ของ ${page.title} — ตรวจกับคู่มือก่อนอนุมัติ`}</span>
-                  </p>
-                  <pre className="rv-text">{page.text}</pre>
-                </>
-              ) : (
-                <pre className="rv-text">
-                  {found.before}
-                  <mark>{found.match}</mark>
-                  {found.after}
-                </pre>
               )}
+              <ManualViewer
+                file={page.title}
+                edition={page.edition}
+                page={page.page}
+                pages={citedPages}
+                hrefFor={(n) => `?step=${stepAt(n)}`}
+                pdfHref={`/manual/${encodeURIComponent(page.document_id)}#page=${page.page}`}
+                paragraphs={paragraphs}
+                located={found}
+                empty={
+                  page.outcome === "not_indexed"
+                    ? `หน้า ${page.page} ยังไม่ได้ถูก ingest เข้าดัชนี — เทียบกับไฟล์คู่มือเองก่อนอนุมัติ`
+                    : `หน้านี้ไม่มีข้อความในดัชนี (${page.outcome}) — มักเป็นหน้าสแกน ต้องเปิดคู่มือดูเอง`
+                }
+              />
 
               {/* A range request, so this opens at the page rather than downloading the volume (ADR-019). */}
               <a

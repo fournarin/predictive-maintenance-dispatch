@@ -18,6 +18,7 @@ export const PASSWORDS: Record<string, string> = {
   "tech-1": "demo-technician",
   "tech-2": "demo-technician-2",
   "tech-3": "demo-technician-3",
+  "eng-1": "demo-engineer",
 };
 
 const PSQL = process.env.PSQL ?? "psql";
@@ -109,4 +110,39 @@ export async function axe(page: Page): Promise<Scan> {
       incomplete: result.incomplete.map((one) => ({ id: one.id, nodes: one.nodes.length })),
     };
   });
+}
+
+/**
+ * The engineer's review (PLAN M7): a draft filed from a page the index really
+ * holds, read step by step beside that page, then sent back. The draft is
+ * built here from two chunks of one document so that the exact match the
+ * highlight performs (ADR-146) has something true to find, and so the page
+ * strip has two pages to offer.
+ */
+export function fileDraft(): { id: string; pages: number[]; quoted: string } {
+  // The first indexed page of an active manual: step 1 quotes it word for word,
+  // so the exact match the highlight performs (ADR-146) has something true to
+  // find. Step 2 cites the page after the last one the index holds for that
+  // manual: the page strip has two pages, and the second shows the
+  // "not ingested" state rather than any text (principle 5).
+  const [document, page, model, text] = rows(
+    `SELECT c.document_id, c.page, d.machine_model, c.text FROM chunk c JOIN document d USING (document_id)
+      WHERE d.status = 'active' AND length(c.text) > 60 ORDER BY c.document_id, c.page, c.ordinal LIMIT 1`,
+  )[0] ?? [];
+  if (!document || !text) throw new Error("the seeded index has no page of an active manual");
+  const quoted = text.replace(/\s+/g, " ").trim().slice(0, 50).trim();
+  const first = Number(page);
+  const unindexed = Number(one(`SELECT max(page) + 1 FROM chunk WHERE document_id = '${document}'`));
+  const steps = [
+    { text: quoted, source_doc: document, page: first, confidence: 0.9 },
+    { text: "a step the e2e world cannot find on its page", source_doc: document, page: unindexed, confidence: 0.5 },
+  ];
+  const id = one(
+    `INSERT INTO playbook_proposal (symptom_code, machine_model, origin, outcome, steps, tools, proposed_skill,
+                                    proposed_minutes, rejected, reason, created_at, status)
+     VALUES ('SYM-E2E-REVIEW', '${model}', 'drafted', 'repair', '${JSON.stringify(steps).replace(/'/g, "''")}'::jsonb,
+             '{}', NULL, 20, '[]'::jsonb, 'e2e: the review screen', now(), 'pending')
+     RETURNING proposal_id`,
+  );
+  return { id, pages: [first, unindexed], quoted };
 }
