@@ -1,30 +1,30 @@
 /* The overview in the third-generation look (PLAN M8). The line diagram keeps
    its buffers to scale (ADR-021, ADR-063); only its paint changes. */
-.ov3 {
+.v3 .ov3 {
   display: grid;
   align-content: start;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
-.ov3-lead {
+.v3 .ov3-lead {
   margin: 0;
   padding: var(--s2) var(--s6) 0;
 }
 
-.ov3-body {
+.v3 .ov3-body {
   display: grid;
   gap: var(--s4);
   padding: var(--s4) var(--s6) var(--s8);
 }
 
-.ov3-kpis {
+.v3 .ov3-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: var(--s3);
 }
 
-.ov3-kpi {
+.v3 .ov3-kpi {
   display: grid;
   gap: 2px;
   padding: var(--s3) var(--s4);
@@ -33,42 +33,42 @@
   background: var(--bg-surface);
 }
 
-.ov3-kpi-v {
+.v3 .ov3-kpi-v {
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
 }
 
-.ov3-kpi-v.danger {
+.v3 .ov3-kpi-v.danger {
   color: var(--danger);
 }
 
-.ov3-kpi-v.warn {
+.v3 .ov3-kpi-v.warn {
   color: var(--warn);
 }
 
-.ov3-load {
+.v3 .ov3-load {
   display: grid;
   gap: var(--s2);
 }
 
-.ov3-gauge-row {
+.v3 .ov3-gauge-row {
   display: flex;
   align-items: baseline;
   gap: var(--s3);
 }
 
-.ov3-big {
+.v3 .ov3-big {
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
 }
 
-.ov3-big.heavy {
+.v3 .ov3-big.heavy {
   color: var(--danger);
 }
 
-.ov3-mode {
+.v3 .ov3-mode {
   padding: 0 var(--s2);
   border-radius: var(--r-badge);
   background: var(--bg-subtle);
@@ -76,22 +76,22 @@
   font-size: var(--text-label);
 }
 
-.ov3-mode.heavy {
+.v3 .ov3-mode.heavy {
   background: var(--danger-tint);
   color: var(--danger);
 }
 
-.ov3-mode.light {
+.v3 .ov3-mode.light {
   background: var(--ok-tint);
   color: var(--ok);
 }
 
-.ov3-gauge {
+.v3 .ov3-gauge {
   display: grid;
   gap: 4px;
 }
 
-.ov3-gauge-bar {
+.v3 .ov3-gauge-bar {
   position: relative;
   display: flex;
   height: 12px;
@@ -99,29 +99,29 @@
   overflow: visible;
 }
 
-.ov3-gauge-bar > span {
+.v3 .ov3-gauge-bar > span {
   display: block;
   height: 100%;
 }
 
-.ov3-gauge-bar > .light {
+.v3 .ov3-gauge-bar > .light {
   border-radius: var(--r-pill) 0 0 var(--r-pill);
   background: var(--ok-tint);
   box-shadow: inset 0 0 0 1px var(--ok-mark);
 }
 
-.ov3-gauge-bar > .normal {
+.v3 .ov3-gauge-bar > .normal {
   background: var(--bg-subtle);
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
-.ov3-gauge-bar > .heavy {
+.v3 .ov3-gauge-bar > .heavy {
   border-radius: 0 var(--r-pill) var(--r-pill) 0;
   background: var(--danger-tint);
   box-shadow: inset 0 0 0 1px var(--danger-mark);
 }
 
-.ov3-gauge-bar > i {
+.v3 .ov3-gauge-bar > i {
   position: absolute;
   top: -4px;
   width: 4px;
@@ -131,17 +131,17 @@
   background: var(--ink);
 }
 
-.ov3-gauge-scale {
+.v3 .ov3-gauge-scale {
   position: relative;
   height: 20px;
 }
 
-.ov3-gauge-scale > span {
+.v3 .ov3-gauge-scale > span {
   position: absolute;
   transform: translateX(-50%);
 }
 
-.ov3-crew {
+.v3 .ov3-crew {
   display: grid;
   gap: var(--s2);
   margin: 0;
@@ -149,40 +149,40 @@
   list-style: none;
 }
 
-.ov3-crew > li {
+.v3 .ov3-crew > li {
   display: grid;
   grid-template-columns: 200px auto minmax(0, 1fr);
   gap: var(--s3);
   align-items: center;
 }
 
-.ov3-person {
+.v3 .ov3-person {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
 }
 
-.ov3-jobs {
+.v3 .ov3-jobs {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ov3-split {
+.v3 .ov3-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--s4);
   align-items: start;
 }
 
-.ov3-main,
-.ov3-side {
+.v3 .ov3-main,
+.v3 .ov3-side {
   display: grid;
   gap: var(--s4);
   min-width: 0;
 }
 
-.ov3-first {
+.v3 .ov3-first {
   display: grid;
   gap: var(--s2);
   margin: 0 0 var(--s3);
@@ -190,19 +190,19 @@
   list-style: none;
 }
 
-.ov3-first > li {
+.v3 .ov3-first > li {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: var(--s3);
   align-items: center;
 }
 
-.ov3-first-t {
+.v3 .ov3-first-t {
   display: grid;
   min-width: 0;
 }
 
-.ov3-warn {
+.v3 .ov3-warn {
   padding: var(--s3) var(--s4);
   border-radius: var(--r-card);
   background: var(--warn-tint);
@@ -210,7 +210,7 @@
 }
 
 /* the line, buffers to scale; state by colour and by marker shape */
-.ov3 .line-scroll {
+.v3 .ov3 .line-scroll {
   overflow-x: auto;
   padding-bottom: var(--s2);
 }
@@ -219,15 +219,18 @@
    proportional to their buffers within each row, and every gap prints its
    buffer count, so the figure is never left to a length alone. A line that
    fits - the demo's - is one row, exactly to scale. */
-.ov3 .line {
+.v3 .ov3 .line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   row-gap: var(--s5);
+  /* globals.css draws the line max-content wide for the old horizontal scroll */
+  width: auto;
+  min-width: 0;
   padding: var(--s5) 0 var(--s3);
 }
 
-.ov3 .station {
+.v3 .ov3 .station {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
@@ -239,42 +242,42 @@
   background: var(--ok-tint);
 }
 
-.ov3 .station.predicted {
+.v3 .ov3 .station.predicted {
   border-color: var(--warn-mark);
   background: var(--warn-tint);
 }
 
-.ov3 .station.over_threshold {
+.v3 .ov3 .station.over_threshold {
   border-color: var(--danger-mark);
   background: var(--danger-tint);
 }
 
-.ov3 .marker {
+.v3 .ov3 .marker {
   color: var(--ok);
   font-size: 18px;
   line-height: 1;
 }
 
-.ov3 .station.predicted .marker {
+.v3 .ov3 .station.predicted .marker {
   color: var(--warn);
 }
 
-.ov3 .station.over_threshold .marker {
+.v3 .ov3 .station.over_threshold .marker {
   color: var(--danger);
 }
 
-.ov3 .station-id {
+.v3 .ov3 .station-id {
   font-family: var(--font-code);
   font-size: var(--text-label);
   font-weight: 600;
 }
 
-.ov3 .bottleneck {
+.v3 .ov3 .bottleneck {
   color: var(--warn);
   font-size: var(--text-label);
 }
 
-.ov3 .gap {
+.v3 .ov3 .gap {
   align-self: flex-start;
   flex-basis: 8px;
   min-width: 8px;
@@ -283,19 +286,19 @@
   text-align: center;
 }
 
-.ov3 .gap-units {
+.v3 .ov3 .gap-units {
   display: inline-block;
   color: var(--ink-3);
   font-size: var(--text-label);
   transform: translateY(-22px);
 }
 
-.ov3 .legend {
+.v3 .ov3 .legend {
   color: var(--ink-3);
   font-size: var(--text-label);
 }
 
-.ov3 .faults {
+.v3 .ov3 .faults {
   display: grid;
   gap: var(--s2);
   margin: var(--s3) 0 0;
@@ -303,69 +306,69 @@
   list-style: none;
 }
 
-.ov3 .faults li {
+.v3 .ov3 .faults li {
   padding: var(--s2) var(--s3);
   border-left: 3px solid var(--warn-mark);
   border-radius: var(--r-control);
   background: var(--bg-subtle);
 }
 
-.ov3 .faults li.over_threshold {
+.v3 .ov3 .faults li.over_threshold {
   border-left-color: var(--danger-mark);
 }
 
-.ov3 .faults p {
+.v3 .ov3 .faults p {
   margin: 0;
 }
 
-.ov3 .card {
+.v3 .ov3 .card {
   padding: var(--s3) var(--s4);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--bg-surface);
 }
 
-.ov3 .muted {
+.v3 .ov3 .muted {
   color: var(--ink-3);
 }
 
-.ov3-health .health {
+.v3 .ov3-health .health {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--s3);
   margin: var(--s3) 0;
 }
 
-.ov3-health h3 {
+.v3 .ov3-health h3 {
   margin-bottom: var(--s2);
 }
 
-.ov3-health .health-list {
+.v3 .ov3-health .health-list {
   display: grid;
   gap: var(--s2);
   margin: 0;
   padding-left: var(--s5);
 }
 
-.ov3-health details summary {
+.v3 .ov3-health details summary {
   min-height: var(--target-desk);
   cursor: pointer;
 }
 
 @media (max-width: 1023px) {
-  .ov3-split {
+  .v3 .ov3-split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ov3-body {
+  .v3 .ov3-body {
     padding: var(--s3) var(--s4) var(--s6);
   }
 
-  .ov3-crew > li {
+  .v3 .ov3-crew > li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .ov3-jobs {
+  .v3 .ov3-jobs {
     grid-column: 1 / -1;
   }
 }

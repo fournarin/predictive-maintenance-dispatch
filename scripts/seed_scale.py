@@ -4,7 +4,7 @@ Run against a fresh, migrated database, with `CONFIG_DIR` naming a directory
 whose `plant.yaml` is `fixtures/plants/body-shop-4-lines.yaml`. Writes a shift
 lead and twelve technicians (four on each of the three shifts, every shift
 from now to this time tomorrow), raises Findings on a few machines on each
-line, reports eighty faults across the floor, and runs one round - so the
+line, reports 150 faults across the floor, and runs one round - so the
 overview has every station state and the board has more than fifty rows.
 
     CONFIG_DIR=/tmp/scale-config DATABASE_URL=... uv run python scripts/seed_scale.py
@@ -49,7 +49,7 @@ SUPERVISOR = (UserId("sup-1"), "อนันต์ (สเกล)", "demo-superv
 ENGINEER = (UserId("eng-1"), "พิม (สเกล)", "demo-engineer")
 TECHNICIANS = tuple((UserId(f"tech-s{n:02d}"), f"ช่างสเกล {n:02d}") for n in range(1, 13))
 TECH_PASSWORD = "demo-technician"
-REPORTS = 80
+REPORTS = 150
 
 
 def main() -> int:
@@ -146,7 +146,7 @@ def main() -> int:
                     conn, finding, finding_ref=ref, machine_model=config.model_of(machine)
                 )
                 raised.add(str(machine))
-        # 37 is prime to 400, so these are eighty different machines.
+        # 37 is prime to 400, so these are all different machines.
         reported = 0
         for n in range(len(machines)):
             if reported == REPORTS:
