@@ -28,6 +28,7 @@ test("the machine list opens one machine, with its open job and its rules", asyn
   else await expect(page.locator(".fl3-table tbody tr")).toHaveCount(Math.min(closed, 10));
   // Rules: the threshold is the one rules.yaml sets, not one the page chose.
   await page.getByRole("link", { name: /กฎและเกณฑ์/ }).click();
+  await expect(page).toHaveURL(/tab=rules/);
   // The page header names the model (plant.yaml), so the rule applies only to an R-2000iC.
   const model = await page.locator("h1").locator("xpath=ancestor::header[1]").innerText();
   const rules = readFileSync(join(__dirname, "..", "..", "config", "rules.yaml"), "utf8");
@@ -37,7 +38,10 @@ test("the machine list opens one machine, with its open job and its rules", asyn
   if (model.includes("R-2000iC")) {
     await expect(page.locator("tr", { hasText: "R-motor-temp-high" })).toContainText(String(Number(threshold)));
   }
-  expect(await page.locator(".fl3-table tbody tr").count()).toBeGreaterThan(0);
+  // One row per rule rules.yaml writes for this machine's model, whichever machine the seed put the job on.
+  const forModel = rules.split("- rule_id: ").filter((one) => /machine_model: (\S+)/.exec(one)?.[1] && model.includes(/machine_model: (\S+)/.exec(one)![1]!)).length;
+  expect(forModel).toBeGreaterThan(0);
+  await expect(page.locator(".fl3-table tbody tr")).toHaveCount(forModel);
   // Nothing records run hours or a trend, so neither is drawn (DATA-MAP 6).
   await expect(page.locator("body")).not.toContainText("ทำงานมาแล้ว");
   await context.close();
