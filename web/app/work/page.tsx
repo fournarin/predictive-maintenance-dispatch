@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
+import { DANGER, HAZARD_TITLE } from "@/app/work/[ref]/steps/energy";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { Approved, Clock, Legend, PhoneFrame, Plate, Prio, Row, Th, Who, signalsAreSynthetic } from "@/app/ui/v2/frame";
 import { FirstVisit } from "@/app/ui/v2/guide";
@@ -13,6 +14,22 @@ import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { currentRound, lineLamps, myLocks, myWork, proposals, toolNames, type Reading, type Ticket } from "@/lib/work";
 import { MyLocks } from "@/app/work/my-locks";
+import { StatePill, StatusButtons, Tabs, type Photo } from "@/app/ui/v3/parts";
+import { callApi } from "@/lib/api";
+import { jobSlots, readJobTab, stepState, type JobTab } from "@/lib/v3/job";
+import { priorityPill } from "@/lib/v3/status";
+
+/** The machine's photograph from plant data (ADR-147), or none. */
+async function photoOf(machine: string): Promise<Photo | null> {
+  try {
+    const response = await callApi("/machines");
+    if (!response.ok) return null;
+    const all = (await response.json()) as { machine_id: string; photo?: Photo | null }[];
+    return all.find((one) => one.machine_id === machine)?.photo ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * One job, not a menu - the way a ride-hailing app hands a driver one trip
@@ -26,10 +43,11 @@ import { MyLocks } from "@/app/work/my-locks";
 export default async function WorkPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; done?: string; ref?: string }>;
+  searchParams: Promise<{ error?: string; done?: string; ref?: string; tab?: string }>;
 }) {
   const account = await requireAccount();
-  const { error, done, ref } = await searchParams;
+  const { error, done, ref, tab: asked } = await searchParams;
+  const tab: JobTab = readJobTab(asked);
   if (account.role !== "technician") {
     return (
       <Shell account={account} current="/work">
@@ -103,6 +121,8 @@ export default async function WorkPage({
   const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
   const tools = toolNames(job);
   const history = job.history ?? [];
+  const photo = await photoOf(job.machine_id);
+  const here = (t: JobTab) => (t === "details" ? "/work" : `/work?tab=${t}`);
 
   return (
     <PhoneFrame top={top}>
@@ -129,6 +149,7 @@ export default async function WorkPage({
       />
       <Plate
         job={job}
+        photo={photo}
         lamps={lamps}
         // Trimmed (Q14): the machine, and how many jobs there are; model and order number are lower down.
         sub={mine.length > 1 ? <span className="w">{`งานที่ 1 จาก ${mine.length}`}</span> : null}
@@ -139,7 +160,7 @@ export default async function WorkPage({
           <Th>{symptom}</Th>
         </h1>
         <div className="meta">
-          <Prio severity={job.severity} />
+          <StatePill value={priorityPill(job)} />
           {/* With a reading, the band sits beside it as a swatch; without one, here, in plain words. */}
           {!job.reading && (
             <span className="v-chip">
@@ -175,18 +196,33 @@ export default async function WorkPage({
           </p>
         )}
       </section>
+      <StatusButtons
+        label="สถานะงาน"
+        phone
+        buttons={jobSlots(job.status).map((slot) => ({
+          key: slot.key,
+          label: slot.label,
+          tone: slot.tone,
+          current: slot.current,
+          disabledReason: slot.disabledReason,
+          action: slot.does === "start" ? startWork.bind(null, job.ref) : undefined,
+          href:
+            slot.does === "handover"
+              ? `/work/${encodeURIComponent(job.ref)}/handover`
+              : slot.does === "close"
+                ? `/work/${encodeURIComponent(job.ref)}/close`
+                : undefined,
+        }))}
+      />
       <Legend lamps={Boolean(lamps)} />
-
-      {/* What the reporter saw, before the walk to the machine (trial-kong, ADR-142). */}
-      {job.photo && (
-        <a className="mref v-note" href={`/work/${encodeURIComponent(job.ref)}/photo`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- served through this origin from the API; nothing to optimise */}
-          <img className="thumb" src={`/work/${encodeURIComponent(job.ref)}/photo`} alt="" />
-          <span className="t">
-            รูปจากคนแจ้ง
-            <small>แตะเพื่อดูเต็มจอ</small>
-          </span>
-        </a>
+      {/* Above the tabs, so no tab can hide them (REQ-H-05, ADR-142). */}
+      {job.missing_verify && (
+        <div className="callout is-bad v-note" role="alert">
+          <CircleAlert size={20} aria-hidden />
+          <div>
+            <b>ขาดการตรวจยืนยันพลังงานเป็นศูนย์</b> · แจ้งหัวหน้ากะก่อนเริ่ม
+          </div>
+        </div>
       )}
       {job.recurrence?.status === "superseded" && (
         <div className="callout is-bad v-note">
@@ -211,6 +247,30 @@ export default async function WorkPage({
             <b>คู่มือของเครื่องนี้เพิ่งถูกเปลี่ยน</b> · ขั้นตอนชุดนี้รอวิศวกรตรวจใหม่ ให้เทียบกับคู่มือก่อนลงมือ
           </div>
         </div>
+      )}
+      <Tabs
+        label="ส่วนของงาน"
+        tabs={[
+          { label: "รายละเอียด", href: here("details"), current: tab === "details" },
+          { label: total > 0 ? `ขั้นตอน ${inProgress ? `${at}/${total}` : total}` : "ขั้นตอน", href: here("steps"), current: tab === "steps" },
+          { label: "ประวัติ", href: here("history"), count: history.length, current: tab === "history" },
+        ]}
+      />
+      {tab === "steps" && <StepList job={job} at={at} started={inProgress} />}
+      {tab === "history" && <HistoryList job={job} timezone={round.timezone} />}
+      {tab === "details" && (
+        <>
+
+      {/* What the reporter saw, before the walk to the machine (trial-kong, ADR-142). */}
+      {job.photo && (
+        <a className="mref v-note" href={`/work/${encodeURIComponent(job.ref)}/photo`}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served through this origin from the API; nothing to optimise */}
+          <img className="thumb" src={`/work/${encodeURIComponent(job.ref)}/photo`} alt="" />
+          <span className="t">
+            รูปจากคนแจ้ง
+            <small>แตะเพื่อดูเต็มจอ</small>
+          </span>
+        </a>
       )}
 
       <div className="go">
@@ -240,70 +300,6 @@ export default async function WorkPage({
       {job.reading && (
         <ReadingBox reading={job.reading} band={band.label} detected={job.finding_kind === "detected"} forecast={job.eta ? null : job.eta_text} />
       )}
-
-      <section className="sec" aria-labelledby="hist-h">
-        <h2 id="hist-h">
-          {`ครั้งก่อนที่เครื่องนี้${signalsAreSynthetic() && history.length > 0 ? " · จำลอง" : ""}`}
-        </h2>
-        {history.length > 0 ? (
-          // Two lines a job; what the last person wrote opens in a sheet (Q13, ADR-139).
-          <div className="rows">
-            {history.map((past) => (
-              <details className="sheet" key={past.ref}>
-                <summary>
-                  <History size={24} aria-hidden />
-                  <span className="t">
-                    <span className="w">{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, round.timezone)}`}</span>
-                    <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}${past.note ? " · มีบันทึก" : ""}`}</small>
-                  </span>
-                  <ChevronRight size={24} aria-hidden />
-                </summary>
-                <div className="panel">
-                  <div className="grab">
-                    <b>{`ครั้งก่อน · ${plantDay(past.closed_at, round.timezone)}`}</b>
-                    <SheetClose />
-                  </div>
-                  <dl className="v-facts" style={{ padding: 0 }}>
-                    <div>
-                      <dt>ผล</dt>
-                      <dd>{OUTCOME[past.outcome] ?? past.outcome}</dd>
-                    </div>
-                    <div>
-                      <dt>ใช้เวลา</dt>
-                      <dd>{minutesText(past.minutes)}</dd>
-                    </div>
-                    {past.by.length > 0 && (
-                      <div>
-                        <dt>ช่าง</dt>
-                        <dd>{past.by.join(", ")}</dd>
-                      </div>
-                    )}
-                    {past.page !== null && (
-                      <div>
-                        <dt>คู่มือ</dt>
-                        <dd>{`หน้า ${past.page}`}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>ใบงาน</dt>
-                      <dd className="code">{past.ref}</dd>
-                    </div>
-                  </dl>
-                  {past.note && (
-                    <p style={{ marginTop: 12 }}>
-                      <q>
-                        <Th>{past.note}</Th>
-                      </q>
-                    </p>
-                  )}
-                </div>
-              </details>
-            ))}
-          </div>
-        ) : (
-          <p className="v-card">ยังไม่มีงานที่ปิดแล้วบนเครื่องนี้</p>
-        )}
-      </section>
 
       <section className="sec" aria-labelledby="prep-h">
         <h2 id="prep-h">เตรียมก่อนเดินไปเครื่อง</h2>
@@ -353,6 +349,9 @@ export default async function WorkPage({
         <Row icon={<Megaphone size={24} aria-hidden />} label="แจ้งซ่อมเครื่องอื่น" sub="เครื่องที่เจอปัญหาระหว่างทาง" href="/report" />
         <Row icon={<Printer size={24} aria-hidden />} label="พิมพ์ใบงาน" sub="A4 หน้าเดียว ขาวดำได้" href={`/work/${encodeURIComponent(job.ref)}/print`} />
       </nav>
+
+        </>
+      )}
 
       {next.length > 0 && (
         <section className="sec" id="queue" aria-labelledby="queue-h">
@@ -452,4 +451,144 @@ function withoutHeading(reason: string, symptom: string): string {
 /** "2 ชม." / "45 นาที" for the give-or-take beside a forecast time. */
 function withinText(minutes: number): string {
   return minutes >= 120 ? `${Math.round(minutes / 60)} ชม.` : `${minutes} นาที`;
+}
+
+/** The machine's finished jobs, newest first (PLAN M5 tab ประวัติ; ADR-139 sheets). */
+function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
+  const history = job.history ?? [];
+  return (
+      <section className="sec" aria-labelledby="hist-h">
+        <h2 id="hist-h">
+          {`ครั้งก่อนที่เครื่องนี้${signalsAreSynthetic() && history.length > 0 ? " · จำลอง" : ""}`}
+        </h2>
+        {history.length > 0 ? (
+          // Two lines a job; what the last person wrote opens in a sheet (Q13, ADR-139).
+          <div className="rows">
+            {history.map((past) => (
+              <details className="sheet" key={past.ref}>
+                <summary>
+                  <History size={24} aria-hidden />
+                  <span className="t">
+                    <span className="w">{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</span>
+                    <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}${past.note ? " · มีบันทึก" : ""}`}</small>
+                  </span>
+                  <ChevronRight size={24} aria-hidden />
+                </summary>
+                <div className="panel">
+                  <div className="grab">
+                    <b>{`ครั้งก่อน · ${plantDay(past.closed_at, timezone)}`}</b>
+                    <SheetClose />
+                  </div>
+                  <dl className="v-facts" style={{ padding: 0 }}>
+                    <div>
+                      <dt>ผล</dt>
+                      <dd>{OUTCOME[past.outcome] ?? past.outcome}</dd>
+                    </div>
+                    <div>
+                      <dt>ใช้เวลา</dt>
+                      <dd>{minutesText(past.minutes)}</dd>
+                    </div>
+                    {past.by.length > 0 && (
+                      <div>
+                        <dt>ช่าง</dt>
+                        <dd>{past.by.join(", ")}</dd>
+                      </div>
+                    )}
+                    {past.page !== null && (
+                      <div>
+                        <dt>คู่มือ</dt>
+                        <dd>{`หน้า ${past.page}`}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>ใบงาน</dt>
+                      <dd className="code">{past.ref}</dd>
+                    </div>
+                  </dl>
+                  {past.note && (
+                    <p style={{ marginTop: 12 }}>
+                      <q>
+                        <Th>{past.note}</Th>
+                      </q>
+                    </p>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <p className="v-card">ยังไม่มีงานที่ปิดแล้วบนเครื่องนี้</p>
+        )}
+      </section>
+  );
+}
+
+/**
+ * Every step as a card, from the snapshot (principle 2): its page, where the
+ * job has got to, and isolation steps in red. Doing a step happens on the
+ * one-step screen, which keeps the lock flow (ADR-135); a card opens it.
+ */
+/** The energy steps' signal words, as the step page names them. */
+const ENERGY_WORD: Readonly<Record<string, string>> = { isolation: "ตัดพลังงาน", verify: "ตรวจพลังงานเป็นศูนย์", restore: "คืนพลังงาน" };
+
+function StepList({ job, at, started }: { job: Ticket; at: number; started: boolean }) {
+  const steps = `/work/${encodeURIComponent(job.ref)}/steps`;
+  if (job.steps.length === 0) {
+    return (
+      <div className="callout is-bad v-note">
+        <CircleAlert size={20} aria-hidden />
+        <div>
+          <b>ยังไม่มีขั้นตอนที่อนุมัติ</b> · ระบบจะไม่เดาขั้นตอนให้{" "}
+          <Link href={steps}>ดูว่าคู่มือหน้าไหน</Link>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <ol className="v3-stepcards" aria-label="ขั้นตอนทั้งหมด">
+      {job.steps.map((step, index) => {
+        const n = index + 1;
+        const state = stepState(n, at, started);
+        const kind = step.kind ?? "normal";
+        const energy = kind === "isolation" || kind === "verify" || kind === "restore";
+        const hazards = step.hazards ?? [];
+        const signal = energy
+          ? { word: ENERGY_WORD[kind]!, tone: "sig-danger" }
+          : kind === "hazard" || hazards.length > 0
+            ? {
+                word: HAZARD_TITLE[hazards[0] ?? ""] ?? "ขั้นที่มีอันตราย",
+                tone: hazards.some((code) => DANGER.has(code)) ? "sig-danger" : "sig-caution",
+              }
+            : null;
+        return (
+          <li key={n} className={`v3-stepcard ${state}${signal ? " energy" : ""}`}>
+            <div className="v3-stepcard-h">
+              <span className="v3-stepcard-n">{n}</span>
+              <span className="v3-stepcard-t">
+                {signal && <span className={`sig ${signal.tone}`}>{signal.word}</span>}
+                <Th>{step.text_th ?? step.text}</Th>
+              </span>
+              <a className="v3-stepcard-p" href={`/work/${encodeURIComponent(job.ref)}/manual?doc=${encodeURIComponent(step.source_doc)}&page=${step.page}&step=${n}`}>
+                {`หน้า ${step.page}`}
+              </a>
+            </div>
+            <div className="v3-stepcard-s">
+              {state === "done" ? (
+                // A bookmark, not a record that the step was done: the locks and
+                // checks are confirmed on the step itself (lib/energy.ts).
+                <span className="muted">ผ่านมาแล้ว</span>
+              ) : state === "current" && started ? (
+                <Link className="btn pri" href={`${steps}?step=${n}`}>
+                  {energy ? "ทำขั้นนี้ ทีละจุด" : "ทำขั้นนี้"}
+                  <ArrowRight size={20} aria-hidden />
+                </Link>
+              ) : (
+                <span className="muted">{started ? "ยังไม่ถึง" : "เริ่มงานก่อน"}</span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }

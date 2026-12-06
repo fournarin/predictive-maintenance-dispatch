@@ -11,6 +11,7 @@ import type { Lamp, Ticket } from "@/lib/work";
 import { OfflineWatch } from "./offline";
 import { SheetFocus } from "./sheet-focus";
 import "./v2.css";
+import { MachinePhoto, type Photo } from "@/app/ui/v3/parts";
 
 /**
  * Thai that breaks only between words (lib/thai.ts). Each piece is a nowrap span;
@@ -47,19 +48,19 @@ export function signalsAreSynthetic(): boolean {
 
 /** The frame of a phone screen: the synthetic banner, a top bar, then the page. */
 export function PhoneFrame({ top, children }: { top: ReactNode; children: ReactNode }) {
+  // The third-generation phone frame (ADR-147, PLAN M5): one white bar, the
+  // synthetic-data tag in it rather than a strip above it, the page below.
   return (
-    <div className="v2">
+    <div className="v3 phone">
       <OfflineWatch />
       <SheetFocus />
-      {signalsAreSynthetic() && (
-        <div className="synthetic" role="note">
-          <span>
-            <b>ข้อมูลจำลอง</b> · ไม่ใช่สัญญาณจริง
-          </span>
-        </div>
-      )}
       <header className="top">
         {top}
+        {signalsAreSynthetic() && (
+          <span className="v3-sim-tag" role="note" aria-label="ข้อมูลจำลอง ไม่ใช่สัญญาณจริง">
+            ข้อมูลจำลอง
+          </span>
+        )}
         {/* No wider than the clock it replaces, so the station name keeps its room (set 2 review S8). */}
         <span className="offline-tag" role="status" aria-label="Wi-Fi หลุด">
           <WifiOff size={20} aria-hidden />
@@ -113,12 +114,19 @@ export function stationNumber(job: Pick<Ticket, "station">): number | null {
  * A station with no name in `plant.yaml` shows the machine as the title rather
  * than an invented name; lamps that could not be read leave the strip out.
  */
-export function Plate({ job, sub, lamps }: { job: Ticket; sub: ReactNode; lamps: Lamp[][] | null }) {
+export function Plate({ job, sub, lamps, photo }: { job: Ticket; sub: ReactNode; lamps: Lamp[][] | null; photo?: Photo | null }) {
   const number = stationNumber(job);
   const line = number === null ? undefined : lamps?.find((one) => one.some((lamp) => lamp.seq === number));
   return (
     <div className="aplate">
       <div className="pl">
+        {photo && (
+          <span>
+            <MachinePhoto photo={photo} size={56} alt="" />
+            {/* A phone shows no tooltip, so the licence credit is a caption (PLAN 7.3). */}
+            {photo.sample && <small className="pl-credit">ภาพตัวอย่าง</small>}
+          </span>
+        )}
         {number !== null && (
           <div className="no" role="img" aria-label={job.station ?? undefined}>
             <small>สถานี</small>
