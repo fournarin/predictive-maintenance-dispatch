@@ -65,6 +65,7 @@ export default async function LoopsPage() {
                 <thead>
                   <tr>
                     <th scope="col">ขั้นตอนซ่อม</th>
+                    <th scope="col">เหตุผล</th>
                     <th scope="col" className="num">ตั้งไว้ → เสนอ</th>
                     <th scope="col">หลักฐาน</th>
                     <th scope="col">จะใช้ค่านี้</th>
@@ -78,7 +79,9 @@ export default async function LoopsPage() {
                         <th scope="row">
                           <strong>{line.symptom_title ?? line.symptom_code}</strong>
                           <span className="v3-table-sub mono">{line.machine_model}</span>
-                          <span className="v3-table-sub">{one.reason}</span>
+                        </th>
+                        <td>
+                          {one.reason}
                           {one.capped && (
                             <p className="v3-note warn v3-table-note">
                               หลักฐานบอก {one.median_minutes} นาที แต่หนึ่งรอบขยับได้ไม่เกิน 20%
@@ -91,7 +94,7 @@ export default async function LoopsPage() {
                               แต่ยังถูกส่งให้ช่างและยังใช้คิดโหลดกะอยู่
                             </p>
                           )}
-                        </th>
+                        </td>
                         <td className="num">{`${one.current_minutes} → ${one.proposed_minutes} นาที`}</td>
                         <td>
                           จาก {one.observations} ใบ · สั้นสุด {one.shortest_minutes} นาที · ยาวสุด{" "}
@@ -153,6 +156,7 @@ export default async function LoopsPage() {
                 <thead>
                   <tr>
                     <th scope="col">กฎ</th>
+                    <th scope="col">เหตุผล</th>
                     <th scope="col" className="num">ตั้งไว้ → เสนอ</th>
                     <th scope="col">หลักฐาน</th>
                     <th scope="col">จะใช้ค่านี้</th>
@@ -165,14 +169,17 @@ export default async function LoopsPage() {
                       <tr key={line.rule_id}>
                         <th scope="row">
                           <strong>{line.title ?? line.rule_id}</strong>
-                          <span className="v3-table-sub">{one.reason}</span>
+                          <span className="v3-table-sub mono">{line.rule_id}</span>
+                        </th>
+                        <td>
+                          {one.reason}
                           {one.capped && (
                             <p className="v3-note warn v3-table-note">
                               หลักฐานแยกกันที่ {one.separating_threshold} แต่หนึ่งรอบขยับได้ไม่เกิน 10%
                             </p>
                           )}
                           <p className="v3-note warn v3-table-note">{one.limitation}</p>
-                        </th>
+                        </td>
                         <td className="num">{`${one.current_threshold} → ${one.proposed_threshold}`}</td>
                         <td>
                           จาก {one.observations} ใบ · แจ้งเท็จ {one.false_alarms} ใบ · พบของจริง {one.faults_found} ใบ
@@ -215,12 +222,18 @@ export default async function LoopsPage() {
                         {line.comparison === "above" ? "เกิน" : "ต่ำกว่า"} {line.current_threshold}
                       </td>
                       <td>
-                        <strong>{causeName(line)}</strong>
-                        {/* The safety-linked refusal is permanent: the invariant made visible (ADR-073 §5). */}
+                        {/* The safety-linked refusal is permanent: the invariant made visible
+                            (ADR-073 §5), so it leads the cell and outweighs everything in the row. */}
                         {line.safety_critical ? (
-                          <p className="v3-note bad v3-table-note">{line.refusal!.reason}</p>
+                          <>
+                            <p className="v3-note bad v3-safety">{line.refusal!.reason}</p>
+                            <span className="v3-table-sub">{causeName(line)}</span>
+                          </>
                         ) : (
-                          <span className="v3-table-sub">{line.refusal!.reason}</span>
+                          <>
+                            <strong>{causeName(line)}</strong>
+                            <span className="v3-table-sub">{line.refusal!.reason}</span>
+                          </>
                         )}
                       </td>
                     </tr>

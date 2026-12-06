@@ -100,6 +100,15 @@ test("engineer pages", async ({ browser }) => {
   await context.close();
 });
 
+test("engineer gaps with the draft form", async ({ browser }) => {
+  // Only an engineer is offered the draft request; open every one so axe sees the form.
+  const { context, page } = await as(browser, "eng-1", DESK);
+  await page.goto("/gaps");
+  for (const summary of await page.locator("summary.v3-draft-summary").all()) await summary.click();
+  await scan("gaps-engineer@1280", page);
+  await context.close();
+});
+
 test("technician screens", async ({ browser }) => {
   const { ref, user } = workingJob();
   const { context, page } = await as(browser, user, PHONE);

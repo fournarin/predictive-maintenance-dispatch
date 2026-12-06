@@ -1055,21 +1055,6 @@
   min-width: 0;
 }
 
-/* A first- or second-generation page inside the new frame until its own
-   milestone restyles it (PLAN M3): the old column width, the new frame. */
-/* The old column (globals.css main), and the paragraph gaps base.css takes away. */
-.v3-legacy {
-  width: 100%;
-  max-width: 36rem;
-  padding: var(--s5) var(--s6) var(--s8);
-}
-
-.v3-legacy p + p,
-.v3-legacy h1,
-.v3-legacy h2 {
-  margin-top: var(--s3);
-}
-
 @media (max-width: 1023px) {
   .v3 .v3-chip {
     min-height: var(--target-tablet);
@@ -1081,6 +1066,7 @@
    <tr> with a row header, so a screen reader reads each fact with its name. */
 .v3 .v3-table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
   font-size: var(--text-body);
 }
@@ -1126,6 +1112,7 @@
 /* A desk page of panels under its header: the board's inset, one column. */
 .v3 .v3-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s5);
   padding: var(--s5) var(--s6) var(--s8);
   min-width: 0;
@@ -1139,9 +1126,13 @@
   overflow-x: auto;
 }
 
-/* A panel that is only a table runs the table to its edges. */
+/* A panel holding a table runs the table to its edges; anything else in it keeps an inset. */
 .v3 .v3-panel-body:has(> .v3-table-scroll) {
   padding: 0;
+}
+
+.v3 .v3-panel-body:has(> .v3-table-scroll) > .v3-empty {
+  margin: var(--s4);
 }
 
 /* A sentence about what just happened, or what is wrong, at the top of a page. */
@@ -1171,8 +1162,9 @@
 
 /* Asking for a draft, inside a table cell: the summary is a real target. */
 .v3 .v3-draft-summary {
-  display: inline-flex;
-  align-items: center;
+  display: list-item;
+  list-style-position: inside;
+  line-height: var(--target-desk);
   min-height: var(--target-desk);
   color: var(--primary);
   font-weight: 600;
@@ -1203,16 +1195,28 @@
   justify-self: start;
 }
 
+/* A link that stands alone in a cell is a target, not a word in a sentence. */
+.v3 .v3-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+}
+
 @media (max-width: 1023px) {
-  .v3 .v3-draft-summary,
-  .v3 .v3-draft input[type="text"] {
+  .v3 .v3-draft-summary {
+    line-height: var(--target-tablet);
+  }
+
+  .v3 .v3-draft input[type="text"],
+  .v3 .v3-draft .btn,
+  .v3 .v3-target {
     min-height: var(--target-tablet);
   }
 }
 
 .v3 .v3-table .v3-table-note {
   margin-top: var(--s2);
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .v3 .v3-table caption {
@@ -1224,4 +1228,9 @@
 .v3 .v3-quiet {
   padding: 0 var(--s4) var(--s3);
   border-top: 1px solid var(--line);
+}
+
+/* The safety refusal on /loops: the heaviest text in its row (PLAN rule 12). */
+.v3 .v3-table .v3-safety {
+  font-weight: 700;
 }

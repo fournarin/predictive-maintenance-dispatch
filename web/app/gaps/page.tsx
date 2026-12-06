@@ -179,7 +179,7 @@ export default async function GapsPage({
                   {drafts.map((row) => (
                     <tr key={row.machine_model}>
                       <th scope="row" className="mono">
-                        <Link href="/review">{row.machine_model}</Link>
+                        <Link className="v3-target" href="/review">{row.machine_model}</Link>
                       </th>
                       <td className="num">{`${row.drafts} ฉบับ`}</td>
                       <td className="num">{`${plantTime(row.oldest, round.timezone)} น.`}</td>
@@ -212,8 +212,7 @@ export default async function GapsPage({
                       <th scope="row" className="mono">{row.machine_model}</th>
                       <td className="num">{`${row.not_found} เรื่อง`}</td>
                       <td>
-                        {"ตัดสินใจ "}
-                        <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                        <Link className="v3-target" href="/review">ตัดสินใจที่หน้า “อนุมัติขั้นตอน”</Link>
                       </td>
                     </tr>
                   ))}

@@ -59,9 +59,9 @@ export default async function NotesPage() {
                 <table className="v3-table">
                   <thead>
                     <tr>
+                      <th scope="col">ใบงาน</th>
                       <th scope="col">บันทึก</th>
                       <th scope="col">เครื่อง</th>
-                      <th scope="col">ใบงาน</th>
                       <th scope="col">ผล</th>
                       <th scope="col">ปิดเมื่อ</th>
                     </tr>
@@ -69,9 +69,9 @@ export default async function NotesPage() {
                   <tbody>
                     {list.map((one) => (
                       <tr key={one.work_order_ref}>
-                        <th scope="row">“{one.note}”</th>
+                        <th scope="row" className="mono">{one.work_order_ref}</th>
+                        <td>“{one.note}”</td>
                         <td className="mono">{one.machine_id}</td>
-                        <td className="mono">{one.work_order_ref}</td>
                         <td>{one.outcome ? (OUTCOME[one.outcome] ?? one.outcome) : "ไม่ระบุผล"}</td>
                         <td className="num">{plantDateTime(one.closed_at, timezone)}</td>
                       </tr>
