@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
-import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs } from "@/app/ui/v3/parts";
+import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs, photoCredit } from "@/app/ui/v3/parts";
 import { OUTCOME, figure, minutesText, plantDay, plantTime } from "@/lib/display";
 import { machineDetail, type MachineDetail, type Watched } from "@/lib/floor";
 import { homeFor } from "@/lib/screens";
@@ -85,6 +85,7 @@ export default async function MachinePage({
             </span>
           }
           sub={[m.model, `สาย ${m.line_id}`, `สถานี ${m.seq}${m.station_name ? ` ${m.station_name}` : ""}`].join(" · ")}
+          below={photoCredit(m.photo) && <p className="label">{`รูป: ${photoCredit(m.photo)}`}</p>}
         >
           <Link className="btn" href={`/report?machine=${encodeURIComponent(m.machine_id)}`}>
             แจ้งปัญหา
