@@ -1,72 +1,72 @@
 /* The machine and crew pages (PLAN M9), third-generation tokens only. */
-.fl3 {
+.v3 .fl3 {
   display: grid;
   align-content: start;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
-.fl3-body,
-.fl3-split {
+.v3 .fl3-body,
+.v3 .fl3-split {
   padding: var(--s4) var(--s6) var(--s8);
 }
 
-.fl3-body {
+.v3 .fl3-body {
   display: grid;
   gap: var(--s4);
   align-content: start;
 }
 
-.fl3-split {
+.v3 .fl3-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--s4);
   align-items: start;
 }
 
-.fl3-split.wide {
+.v3 .fl3-split.wide {
   grid-template-columns: minmax(0, 1fr) 360px;
 }
 
-.fl3-main,
-.fl3-side {
+.v3 .fl3-main,
+.v3 .fl3-side {
   display: grid;
   gap: var(--s4);
   min-width: 0;
 }
 
-.fl3-crumbs {
+.v3 .fl3-crumbs {
   padding: var(--s3) var(--s6) 0;
 }
 
-.fl3-title {
+.v3 .fl3-title {
   display: inline-flex;
   align-items: center;
   gap: var(--s3);
 }
 
-.fl3-flag {
+.v3 .fl3-flag {
   margin-left: var(--s2);
   font-family: var(--font-body);
   font-size: var(--text-label);
   vertical-align: middle;
 }
 
-.fl3-credit {
+.v3 .fl3-credit {
   padding: 0 var(--s6);
 }
 
-.fl3-tabs {
+.v3 .fl3-tabs {
   padding: 0 var(--s6);
 }
 
-.fl3-cards {
+.v3 .fl3-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--s3);
 }
 
-.fl3-card {
+.v3 .fl3-card {
   display: grid;
   gap: 2px;
   padding: var(--s3) var(--s4);
@@ -77,21 +77,21 @@
 
 /* The state is the coloured edge; the text stays on the surface, so every
    line on the card keeps its 7:1 or 4.5:1 (DESIGN-SYSTEM 2). */
-.fl3-card.danger {
+.v3 .fl3-card.danger {
   border-left: 4px solid var(--danger-mark);
 }
 
-.fl3-card.warn {
+.v3 .fl3-card.warn {
   border-left: 4px solid var(--warn-mark);
 }
 
-.fl3-target {
+.v3 .fl3-target {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-desk);
 }
 
-.fl3-pager {
+.v3 .fl3-pager {
   display: flex;
   gap: var(--s4);
   align-items: center;
@@ -99,36 +99,36 @@
   padding: var(--s2) var(--s4);
 }
 
-.fl3-name {
+.v3 .fl3-name {
   margin: 0;
   font-size: var(--text-section);
 }
 
-.fl3-table th[scope="row"] {
+.v3 .fl3-table th[scope="row"] {
   font-weight: inherit;
   text-align: left;
 }
 
-.fl3-big {
+.v3 .fl3-big {
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
 }
 
-.fl3-card.danger .fl3-big {
+.v3 .fl3-card.danger .fl3-big {
   color: var(--danger);
 }
 
-.fl3-card.warn .fl3-big {
+.v3 .fl3-card.warn .fl3-big {
   color: var(--warn);
 }
 
-.fl3-table {
+.v3 .fl3-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.fl3-table th {
+.v3 .fl3-table th {
   padding: var(--s2) var(--s3);
   border-bottom: 1px solid var(--line);
   background: var(--bg-subtle);
@@ -138,22 +138,22 @@
   text-align: left;
 }
 
-.fl3-table td {
+.v3 .fl3-table td {
   padding: var(--s2) var(--s3);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 
-.fl3-table tr.selected td {
+.v3 .fl3-table tr.selected td {
   background: var(--bg-selected);
 }
 
-.fl3-table tr.selected td:first-child {
+.v3 .fl3-table tr.selected td:first-child {
   box-shadow: inset 3px 0 0 var(--primary);
 }
 
-.fl3-machine,
-.fl3-person {
+.v3 .fl3-machine,
+.v3 .fl3-person {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
@@ -161,11 +161,11 @@
   color: var(--ink);
 }
 
-.fl3-sub {
+.v3 .fl3-sub {
   display: block;
 }
 
-.fl3-list {
+.v3 .fl3-list {
   display: grid;
   gap: var(--s2);
   margin: 0;
@@ -173,27 +173,27 @@
   list-style: none;
 }
 
-.fl3-list > li {
+.v3 .fl3-list > li {
   display: grid;
   gap: 4px;
 }
 
-.fl3-row,
-.fl3-list > li.fl3-row {
+.v3 .fl3-row,
+.v3 .fl3-list > li.fl3-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
 }
 
-.fl3-pills {
+.v3 .fl3-pills {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
 }
 
-.fl3-person-pane {
+.v3 .fl3-person-pane {
   position: sticky;
   top: var(--s4);
   padding: var(--s4);
@@ -202,45 +202,45 @@
   background: var(--bg-surface);
 }
 
-.fl3-now {
+.v3 .fl3-now {
   display: grid;
   gap: 4px;
   padding: var(--s3);
 }
 
-.fl3-facts {
+.v3 .fl3-facts {
   display: grid;
   gap: var(--s2);
   margin: 0;
 }
 
-.fl3-facts > div {
+.v3 .fl3-facts > div {
   display: grid;
   grid-template-columns: 140px 1fr;
 }
 
-.fl3-facts dd {
+.v3 .fl3-facts dd {
   margin: 0;
 }
 
 @media (max-width: 1023px) {
-  .fl3-split,
-  .fl3-split.wide {
+  .v3 .fl3-split,
+  .v3 .fl3-split.wide {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .fl3-body,
-  .fl3-split {
+  .v3 .fl3-body,
+  .v3 .fl3-split {
     padding: var(--s3) var(--s4) var(--s6);
   }
 
-  .fl3-person-pane {
+  .v3 .fl3-person-pane {
     position: static;
   }
 }
 
 @media (max-width: 1023px) {
-  .fl3-target {
+  .v3 .fl3-target {
     min-height: var(--target-tablet);
   }
 }
