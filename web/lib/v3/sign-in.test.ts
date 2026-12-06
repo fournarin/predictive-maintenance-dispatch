@@ -10,6 +10,8 @@ test("the sign-in credit is the attribution row for the photo it shows", () => {
   assert.ok(row, "ATTRIBUTION.md lists the photo");
   assert.ok(row.includes(SIGN_IN_PHOTO.author));
   assert.ok(row.includes(SIGN_IN_PHOTO.licence));
+  assert.ok(row.includes(SIGN_IN_PHOTO.what));
+  assert.ok(row.includes(SIGN_IN_PHOTO.source));
   assert.ok(SIGN_IN_CREDIT.includes(SIGN_IN_PHOTO.licence));
 });
 

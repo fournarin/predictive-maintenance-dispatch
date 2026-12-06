@@ -7,9 +7,10 @@
 export const SIGN_IN_PHOTO = {
   file: "fanuc-welding-robot.jpg",
   src: "/plant/fanuc-welding-robot.jpg",
-  what: "FANUC welding robot",
+  what: "FANUC arc-welding robot",
   author: "Phasmatisnox",
   licence: "CC BY 3.0",
+  source: "Wikimedia Commons",
 } as const;
 
-export const SIGN_IN_CREDIT = `ภาพตัวอย่าง: ${SIGN_IN_PHOTO.what} · ${SIGN_IN_PHOTO.author} · ${SIGN_IN_PHOTO.licence}`;
+export const SIGN_IN_CREDIT = `ภาพตัวอย่าง: ${SIGN_IN_PHOTO.what} · ${SIGN_IN_PHOTO.author} · ${SIGN_IN_PHOTO.licence} · ${SIGN_IN_PHOTO.source}`;

@@ -62,7 +62,7 @@ export default async function SignInPage() {
         <p className="si3-help">ลืมรหัสผ่าน ติดต่อหัวหน้ากะหรือวิศวกรของสายการผลิต</p>
         <p className="si3-sim">ข้อมูลจำลอง · ไม่ใช่สัญญาณจากโรงงาน</p>
       </main>
-      <p className="si3-credit">{SIGN_IN_CREDIT}</p>
+      <footer className="si3-credit">{SIGN_IN_CREDIT}</footer>
     </div>
   );
 }

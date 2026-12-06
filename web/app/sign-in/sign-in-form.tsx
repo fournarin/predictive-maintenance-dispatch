@@ -39,8 +39,9 @@ export function SignInForm() {
         <button
           type="button"
           className="si3-eye"
-          aria-label={shown ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+          aria-label="แสดงรหัสผ่าน"
           aria-pressed={shown}
+          aria-controls="si3-password"
           onClick={() => setShown((now) => !now)}
         >
           {shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
