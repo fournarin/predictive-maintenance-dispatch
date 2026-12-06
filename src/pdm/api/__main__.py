@@ -3,7 +3,8 @@
 One image, three roles, chosen by the command in docker-compose.yml. This is the
 role that serves HTTP; the other two claim jobs from the queue.
 
-Nothing is configured here beyond the port. Where the database and the documents
+Nothing is configured here beyond the port and, for the scale fixture, the
+config directory. Where the database and the documents
 are comes from the environment, and both fail loudly at boot rather than
 defaulting - a service that starts against the wrong directory looks healthy
 while writing manuals somewhere nobody backs up (ADR-019, ADR-031).
@@ -12,6 +13,7 @@ while writing manuals somewhere nobody backs up (ADR-019, ADR-031).
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import uvicorn
 
@@ -20,7 +22,9 @@ from pdm.api.app import create_app
 
 def main() -> None:
     uvicorn.run(
-        create_app(),
+        # CONFIG_DIR points the API at another plant's config - the scale
+        # fixture (PLAN 7.2) - without touching the demo's `config/`.
+        create_app(config_dir=Path(os.environ.get("CONFIG_DIR", "config"))),
         # Every interface, because inside the compose network that is the only
         # way the port mapping reaches it. The service is not exposed beyond the
         # plant's own network (ADR-029).

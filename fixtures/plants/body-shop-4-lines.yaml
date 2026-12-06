@@ -1,0 +1,1568 @@
+# The scale fixture (PLAN section 7.2): 4 lines, 120 stations, 400 machines.
+# Written by scripts/make_scale_fixture.py; regenerate rather than edit.
+# Tests and screenshots only - the demo keeps config/plant.yaml.
+version: 1
+timezone: Asia/Bangkok
+lines:
+- line_id: body-a
+  takt_seconds: 60.0
+  stations:
+  - station_id: body-a-01
+    seq: 1
+    name: สถานี 1 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0001
+      model: M-710iC
+    - machine_id: MC-0002
+      model: R-2000iC
+    - machine_id: MC-0003
+      model: M-710iC
+    - machine_id: MC-0004
+      model: R-2000iC
+  - station_id: body-a-02
+    seq: 2
+    name: สถานี 2 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0005
+      model: M-710iC
+    - machine_id: MC-0006
+      model: R-2000iC
+    - machine_id: MC-0007
+      model: M-710iC
+    - machine_id: MC-0008
+      model: R-2000iC
+  - station_id: body-a-03
+    seq: 3
+    name: สถานี 3 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0009
+      model: M-710iC
+    - machine_id: MC-0010
+      model: R-2000iC
+    - machine_id: MC-0011
+      model: M-710iC
+    - machine_id: MC-0012
+      model: R-2000iC
+  - station_id: body-a-04
+    seq: 4
+    name: สถานี 4 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0013
+      model: M-710iC
+    - machine_id: MC-0014
+      model: R-2000iC
+    - machine_id: MC-0015
+      model: M-710iC
+    - machine_id: MC-0016
+      model: R-2000iC
+  - station_id: body-a-05
+    seq: 5
+    name: สถานี 5 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0017
+      model: M-710iC
+    - machine_id: MC-0018
+      model: R-2000iC
+    - machine_id: MC-0019
+      model: M-710iC
+    - machine_id: MC-0020
+      model: R-2000iC
+  - station_id: body-a-06
+    seq: 6
+    name: สถานี 6 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0021
+      model: M-710iC
+    - machine_id: MC-0022
+      model: R-2000iC
+    - machine_id: MC-0023
+      model: M-710iC
+    - machine_id: MC-0024
+      model: R-2000iC
+  - station_id: body-a-07
+    seq: 7
+    name: สถานี 7 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0025
+      model: M-710iC
+    - machine_id: MC-0026
+      model: R-2000iC
+    - machine_id: MC-0027
+      model: M-710iC
+    - machine_id: MC-0028
+      model: R-2000iC
+  - station_id: body-a-08
+    seq: 8
+    name: สถานี 8 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0029
+      model: M-710iC
+    - machine_id: MC-0030
+      model: R-2000iC
+    - machine_id: MC-0031
+      model: M-710iC
+    - machine_id: MC-0032
+      model: R-2000iC
+  - station_id: body-a-09
+    seq: 9
+    name: สถานี 9 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0033
+      model: M-710iC
+    - machine_id: MC-0034
+      model: R-2000iC
+    - machine_id: MC-0035
+      model: M-710iC
+  - station_id: body-a-10
+    seq: 10
+    name: สถานี 10 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0036
+      model: R-2000iC
+    - machine_id: MC-0037
+      model: M-710iC
+    - machine_id: MC-0038
+      model: R-2000iC
+  - station_id: body-a-11
+    seq: 11
+    name: สถานี 11 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0039
+      model: M-710iC
+    - machine_id: MC-0040
+      model: R-2000iC
+    - machine_id: MC-0041
+      model: M-710iC
+  - station_id: body-a-12
+    seq: 12
+    name: สถานี 12 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0042
+      model: R-2000iC
+    - machine_id: MC-0043
+      model: M-710iC
+    - machine_id: MC-0044
+      model: R-2000iC
+  - station_id: body-a-13
+    seq: 13
+    name: สถานี 13 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0045
+      model: M-710iC
+    - machine_id: MC-0046
+      model: R-2000iC
+    - machine_id: MC-0047
+      model: M-710iC
+  - station_id: body-a-14
+    seq: 14
+    name: สถานี 14 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0048
+      model: R-2000iC
+    - machine_id: MC-0049
+      model: M-710iC
+    - machine_id: MC-0050
+      model: R-2000iC
+  - station_id: body-a-15
+    seq: 15
+    name: สถานี 15 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0051
+      model: M-710iC
+    - machine_id: MC-0052
+      model: R-2000iC
+    - machine_id: MC-0053
+      model: M-710iC
+  - station_id: body-a-16
+    seq: 16
+    name: สถานี 16 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0054
+      model: R-2000iC
+    - machine_id: MC-0055
+      model: M-710iC
+    - machine_id: MC-0056
+      model: R-2000iC
+  - station_id: body-a-17
+    seq: 17
+    name: สถานี 17 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0057
+      model: M-710iC
+    - machine_id: MC-0058
+      model: R-2000iC
+    - machine_id: MC-0059
+      model: M-710iC
+  - station_id: body-a-18
+    seq: 18
+    name: สถานี 18 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0060
+      model: R-2000iC
+    - machine_id: MC-0061
+      model: M-710iC
+    - machine_id: MC-0062
+      model: R-2000iC
+  - station_id: body-a-19
+    seq: 19
+    name: สถานี 19 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0063
+      model: M-710iC
+    - machine_id: MC-0064
+      model: R-2000iC
+    - machine_id: MC-0065
+      model: M-710iC
+  - station_id: body-a-20
+    seq: 20
+    name: สถานี 20 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0066
+      model: R-2000iC
+    - machine_id: MC-0067
+      model: M-710iC
+    - machine_id: MC-0068
+      model: R-2000iC
+  - station_id: body-a-21
+    seq: 21
+    name: สถานี 21 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0069
+      model: M-710iC
+    - machine_id: MC-0070
+      model: R-2000iC
+    - machine_id: MC-0071
+      model: M-710iC
+  - station_id: body-a-22
+    seq: 22
+    name: สถานี 22 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0072
+      model: R-2000iC
+    - machine_id: MC-0073
+      model: M-710iC
+    - machine_id: MC-0074
+      model: R-2000iC
+  - station_id: body-a-23
+    seq: 23
+    name: สถานี 23 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0075
+      model: M-710iC
+    - machine_id: MC-0076
+      model: R-2000iC
+    - machine_id: MC-0077
+      model: M-710iC
+  - station_id: body-a-24
+    seq: 24
+    name: สถานี 24 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0078
+      model: R-2000iC
+    - machine_id: MC-0079
+      model: M-710iC
+    - machine_id: MC-0080
+      model: R-2000iC
+  - station_id: body-a-25
+    seq: 25
+    name: สถานี 25 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0081
+      model: M-710iC
+    - machine_id: MC-0082
+      model: R-2000iC
+    - machine_id: MC-0083
+      model: M-710iC
+  - station_id: body-a-26
+    seq: 26
+    name: สถานี 26 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0084
+      model: R-2000iC
+    - machine_id: MC-0085
+      model: M-710iC
+    - machine_id: MC-0086
+      model: R-2000iC
+  - station_id: body-a-27
+    seq: 27
+    name: สถานี 27 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0087
+      model: M-710iC
+    - machine_id: MC-0088
+      model: R-2000iC
+    - machine_id: MC-0089
+      model: M-710iC
+  - station_id: body-a-28
+    seq: 28
+    name: สถานี 28 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0090
+      model: R-2000iC
+    - machine_id: MC-0091
+      model: M-710iC
+    - machine_id: MC-0092
+      model: R-2000iC
+  - station_id: body-a-29
+    seq: 29
+    name: สถานี 29 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0093
+      model: M-710iC
+    - machine_id: MC-0094
+      model: R-2000iC
+    - machine_id: MC-0095
+      model: M-710iC
+  - station_id: body-a-30
+    seq: 30
+    name: สถานี 30 สาย body-a
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0096
+      model: R-2000iC
+    - machine_id: MC-0097
+      model: M-710iC
+    - machine_id: MC-0098
+      model: R-2000iC
+  - station_id: body-a-31
+    seq: 31
+    name: สถานี 31 สาย body-a
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0099
+      model: M-710iC
+    - machine_id: MC-0100
+      model: R-2000iC
+    - machine_id: MC-0101
+      model: M-710iC
+  - station_id: body-a-32
+    seq: 32
+    name: สถานี 32 สาย body-a
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0102
+      model: R-2000iC
+    - machine_id: MC-0103
+      model: M-710iC
+    - machine_id: MC-0104
+      model: R-2000iC
+- line_id: body-b
+  takt_seconds: 60.0
+  stations:
+  - station_id: body-b-01
+    seq: 1
+    name: สถานี 1 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0105
+      model: M-710iC
+    - machine_id: MC-0106
+      model: R-2000iC
+    - machine_id: MC-0107
+      model: M-710iC
+    - machine_id: MC-0108
+      model: R-2000iC
+  - station_id: body-b-02
+    seq: 2
+    name: สถานี 2 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0109
+      model: M-710iC
+    - machine_id: MC-0110
+      model: R-2000iC
+    - machine_id: MC-0111
+      model: M-710iC
+    - machine_id: MC-0112
+      model: R-2000iC
+  - station_id: body-b-03
+    seq: 3
+    name: สถานี 3 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0113
+      model: M-710iC
+    - machine_id: MC-0114
+      model: R-2000iC
+    - machine_id: MC-0115
+      model: M-710iC
+    - machine_id: MC-0116
+      model: R-2000iC
+  - station_id: body-b-04
+    seq: 4
+    name: สถานี 4 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0117
+      model: M-710iC
+    - machine_id: MC-0118
+      model: R-2000iC
+    - machine_id: MC-0119
+      model: M-710iC
+    - machine_id: MC-0120
+      model: R-2000iC
+  - station_id: body-b-05
+    seq: 5
+    name: สถานี 5 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0121
+      model: M-710iC
+    - machine_id: MC-0122
+      model: R-2000iC
+    - machine_id: MC-0123
+      model: M-710iC
+    - machine_id: MC-0124
+      model: R-2000iC
+  - station_id: body-b-06
+    seq: 6
+    name: สถานี 6 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0125
+      model: M-710iC
+    - machine_id: MC-0126
+      model: R-2000iC
+    - machine_id: MC-0127
+      model: M-710iC
+    - machine_id: MC-0128
+      model: R-2000iC
+  - station_id: body-b-07
+    seq: 7
+    name: สถานี 7 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0129
+      model: M-710iC
+    - machine_id: MC-0130
+      model: R-2000iC
+    - machine_id: MC-0131
+      model: M-710iC
+    - machine_id: MC-0132
+      model: R-2000iC
+  - station_id: body-b-08
+    seq: 8
+    name: สถานี 8 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0133
+      model: M-710iC
+    - machine_id: MC-0134
+      model: R-2000iC
+    - machine_id: MC-0135
+      model: M-710iC
+    - machine_id: MC-0136
+      model: R-2000iC
+  - station_id: body-b-09
+    seq: 9
+    name: สถานี 9 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0137
+      model: M-710iC
+    - machine_id: MC-0138
+      model: R-2000iC
+    - machine_id: MC-0139
+      model: M-710iC
+  - station_id: body-b-10
+    seq: 10
+    name: สถานี 10 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0140
+      model: R-2000iC
+    - machine_id: MC-0141
+      model: M-710iC
+    - machine_id: MC-0142
+      model: R-2000iC
+  - station_id: body-b-11
+    seq: 11
+    name: สถานี 11 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0143
+      model: M-710iC
+    - machine_id: MC-0144
+      model: R-2000iC
+    - machine_id: MC-0145
+      model: M-710iC
+  - station_id: body-b-12
+    seq: 12
+    name: สถานี 12 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0146
+      model: R-2000iC
+    - machine_id: MC-0147
+      model: M-710iC
+    - machine_id: MC-0148
+      model: R-2000iC
+  - station_id: body-b-13
+    seq: 13
+    name: สถานี 13 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0149
+      model: M-710iC
+    - machine_id: MC-0150
+      model: R-2000iC
+    - machine_id: MC-0151
+      model: M-710iC
+  - station_id: body-b-14
+    seq: 14
+    name: สถานี 14 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0152
+      model: R-2000iC
+    - machine_id: MC-0153
+      model: M-710iC
+    - machine_id: MC-0154
+      model: R-2000iC
+  - station_id: body-b-15
+    seq: 15
+    name: สถานี 15 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0155
+      model: M-710iC
+    - machine_id: MC-0156
+      model: R-2000iC
+    - machine_id: MC-0157
+      model: M-710iC
+  - station_id: body-b-16
+    seq: 16
+    name: สถานี 16 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0158
+      model: R-2000iC
+    - machine_id: MC-0159
+      model: M-710iC
+    - machine_id: MC-0160
+      model: R-2000iC
+  - station_id: body-b-17
+    seq: 17
+    name: สถานี 17 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0161
+      model: M-710iC
+    - machine_id: MC-0162
+      model: R-2000iC
+    - machine_id: MC-0163
+      model: M-710iC
+  - station_id: body-b-18
+    seq: 18
+    name: สถานี 18 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0164
+      model: R-2000iC
+    - machine_id: MC-0165
+      model: M-710iC
+    - machine_id: MC-0166
+      model: R-2000iC
+  - station_id: body-b-19
+    seq: 19
+    name: สถานี 19 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0167
+      model: M-710iC
+    - machine_id: MC-0168
+      model: R-2000iC
+    - machine_id: MC-0169
+      model: M-710iC
+  - station_id: body-b-20
+    seq: 20
+    name: สถานี 20 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0170
+      model: R-2000iC
+    - machine_id: MC-0171
+      model: M-710iC
+    - machine_id: MC-0172
+      model: R-2000iC
+  - station_id: body-b-21
+    seq: 21
+    name: สถานี 21 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0173
+      model: M-710iC
+    - machine_id: MC-0174
+      model: R-2000iC
+    - machine_id: MC-0175
+      model: M-710iC
+  - station_id: body-b-22
+    seq: 22
+    name: สถานี 22 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0176
+      model: R-2000iC
+    - machine_id: MC-0177
+      model: M-710iC
+    - machine_id: MC-0178
+      model: R-2000iC
+  - station_id: body-b-23
+    seq: 23
+    name: สถานี 23 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0179
+      model: M-710iC
+    - machine_id: MC-0180
+      model: R-2000iC
+    - machine_id: MC-0181
+      model: M-710iC
+  - station_id: body-b-24
+    seq: 24
+    name: สถานี 24 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0182
+      model: R-2000iC
+    - machine_id: MC-0183
+      model: M-710iC
+    - machine_id: MC-0184
+      model: R-2000iC
+  - station_id: body-b-25
+    seq: 25
+    name: สถานี 25 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0185
+      model: M-710iC
+    - machine_id: MC-0186
+      model: R-2000iC
+    - machine_id: MC-0187
+      model: M-710iC
+  - station_id: body-b-26
+    seq: 26
+    name: สถานี 26 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0188
+      model: R-2000iC
+    - machine_id: MC-0189
+      model: M-710iC
+    - machine_id: MC-0190
+      model: R-2000iC
+  - station_id: body-b-27
+    seq: 27
+    name: สถานี 27 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0191
+      model: M-710iC
+    - machine_id: MC-0192
+      model: R-2000iC
+    - machine_id: MC-0193
+      model: M-710iC
+  - station_id: body-b-28
+    seq: 28
+    name: สถานี 28 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0194
+      model: R-2000iC
+    - machine_id: MC-0195
+      model: M-710iC
+    - machine_id: MC-0196
+      model: R-2000iC
+  - station_id: body-b-29
+    seq: 29
+    name: สถานี 29 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0197
+      model: M-710iC
+    - machine_id: MC-0198
+      model: R-2000iC
+    - machine_id: MC-0199
+      model: M-710iC
+  - station_id: body-b-30
+    seq: 30
+    name: สถานี 30 สาย body-b
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0200
+      model: R-2000iC
+    - machine_id: MC-0201
+      model: M-710iC
+    - machine_id: MC-0202
+      model: R-2000iC
+  - station_id: body-b-31
+    seq: 31
+    name: สถานี 31 สาย body-b
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0203
+      model: M-710iC
+    - machine_id: MC-0204
+      model: R-2000iC
+    - machine_id: MC-0205
+      model: M-710iC
+  - station_id: body-b-32
+    seq: 32
+    name: สถานี 32 สาย body-b
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0206
+      model: R-2000iC
+    - machine_id: MC-0207
+      model: M-710iC
+    - machine_id: MC-0208
+      model: R-2000iC
+- line_id: paint-c
+  takt_seconds: 90.0
+  stations:
+  - station_id: paint-c-01
+    seq: 1
+    name: สถานี 1 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0209
+      model: M-710iC
+    - machine_id: MC-0210
+      model: R-2000iC
+    - machine_id: MC-0211
+      model: M-710iC
+    - machine_id: MC-0212
+      model: R-2000iC
+  - station_id: paint-c-02
+    seq: 2
+    name: สถานี 2 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0213
+      model: M-710iC
+    - machine_id: MC-0214
+      model: R-2000iC
+    - machine_id: MC-0215
+      model: M-710iC
+    - machine_id: MC-0216
+      model: R-2000iC
+  - station_id: paint-c-03
+    seq: 3
+    name: สถานี 3 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0217
+      model: M-710iC
+    - machine_id: MC-0218
+      model: R-2000iC
+    - machine_id: MC-0219
+      model: M-710iC
+  - station_id: paint-c-04
+    seq: 4
+    name: สถานี 4 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0220
+      model: R-2000iC
+    - machine_id: MC-0221
+      model: M-710iC
+    - machine_id: MC-0222
+      model: R-2000iC
+  - station_id: paint-c-05
+    seq: 5
+    name: สถานี 5 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0223
+      model: M-710iC
+    - machine_id: MC-0224
+      model: R-2000iC
+    - machine_id: MC-0225
+      model: M-710iC
+  - station_id: paint-c-06
+    seq: 6
+    name: สถานี 6 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0226
+      model: R-2000iC
+    - machine_id: MC-0227
+      model: M-710iC
+    - machine_id: MC-0228
+      model: R-2000iC
+  - station_id: paint-c-07
+    seq: 7
+    name: สถานี 7 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0229
+      model: M-710iC
+    - machine_id: MC-0230
+      model: R-2000iC
+    - machine_id: MC-0231
+      model: M-710iC
+  - station_id: paint-c-08
+    seq: 8
+    name: สถานี 8 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0232
+      model: R-2000iC
+    - machine_id: MC-0233
+      model: M-710iC
+    - machine_id: MC-0234
+      model: R-2000iC
+  - station_id: paint-c-09
+    seq: 9
+    name: สถานี 9 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0235
+      model: M-710iC
+    - machine_id: MC-0236
+      model: R-2000iC
+    - machine_id: MC-0237
+      model: M-710iC
+  - station_id: paint-c-10
+    seq: 10
+    name: สถานี 10 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0238
+      model: R-2000iC
+    - machine_id: MC-0239
+      model: M-710iC
+    - machine_id: MC-0240
+      model: R-2000iC
+  - station_id: paint-c-11
+    seq: 11
+    name: สถานี 11 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0241
+      model: M-710iC
+    - machine_id: MC-0242
+      model: R-2000iC
+    - machine_id: MC-0243
+      model: M-710iC
+  - station_id: paint-c-12
+    seq: 12
+    name: สถานี 12 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0244
+      model: R-2000iC
+    - machine_id: MC-0245
+      model: M-710iC
+    - machine_id: MC-0246
+      model: R-2000iC
+  - station_id: paint-c-13
+    seq: 13
+    name: สถานี 13 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0247
+      model: M-710iC
+    - machine_id: MC-0248
+      model: R-2000iC
+    - machine_id: MC-0249
+      model: M-710iC
+  - station_id: paint-c-14
+    seq: 14
+    name: สถานี 14 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0250
+      model: R-2000iC
+    - machine_id: MC-0251
+      model: M-710iC
+    - machine_id: MC-0252
+      model: R-2000iC
+  - station_id: paint-c-15
+    seq: 15
+    name: สถานี 15 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0253
+      model: M-710iC
+    - machine_id: MC-0254
+      model: R-2000iC
+    - machine_id: MC-0255
+      model: M-710iC
+  - station_id: paint-c-16
+    seq: 16
+    name: สถานี 16 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0256
+      model: R-2000iC
+    - machine_id: MC-0257
+      model: M-710iC
+    - machine_id: MC-0258
+      model: R-2000iC
+  - station_id: paint-c-17
+    seq: 17
+    name: สถานี 17 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0259
+      model: M-710iC
+    - machine_id: MC-0260
+      model: R-2000iC
+    - machine_id: MC-0261
+      model: M-710iC
+  - station_id: paint-c-18
+    seq: 18
+    name: สถานี 18 สาย paint-c
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0262
+      model: R-2000iC
+    - machine_id: MC-0263
+      model: M-710iC
+    - machine_id: MC-0264
+      model: R-2000iC
+  - station_id: paint-c-19
+    seq: 19
+    name: สถานี 19 สาย paint-c
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0265
+      model: M-710iC
+    - machine_id: MC-0266
+      model: R-2000iC
+    - machine_id: MC-0267
+      model: M-710iC
+  - station_id: paint-c-20
+    seq: 20
+    name: สถานี 20 สาย paint-c
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0268
+      model: R-2000iC
+    - machine_id: MC-0269
+      model: M-710iC
+    - machine_id: MC-0270
+      model: R-2000iC
+- line_id: final-d
+  takt_seconds: 72.0
+  stations:
+  - station_id: final-d-01
+    seq: 1
+    name: สถานี 1 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0271
+      model: M-710iC
+    - machine_id: MC-0272
+      model: R-2000iC
+    - machine_id: MC-0273
+      model: M-710iC
+    - machine_id: MC-0274
+      model: R-2000iC
+  - station_id: final-d-02
+    seq: 2
+    name: สถานี 2 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0275
+      model: M-710iC
+    - machine_id: MC-0276
+      model: R-2000iC
+    - machine_id: MC-0277
+      model: M-710iC
+    - machine_id: MC-0278
+      model: R-2000iC
+  - station_id: final-d-03
+    seq: 3
+    name: สถานี 3 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0279
+      model: M-710iC
+    - machine_id: MC-0280
+      model: R-2000iC
+    - machine_id: MC-0281
+      model: M-710iC
+    - machine_id: MC-0282
+      model: R-2000iC
+  - station_id: final-d-04
+    seq: 4
+    name: สถานี 4 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0283
+      model: M-710iC
+    - machine_id: MC-0284
+      model: R-2000iC
+    - machine_id: MC-0285
+      model: M-710iC
+    - machine_id: MC-0286
+      model: R-2000iC
+  - station_id: final-d-05
+    seq: 5
+    name: สถานี 5 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0287
+      model: M-710iC
+    - machine_id: MC-0288
+      model: R-2000iC
+    - machine_id: MC-0289
+      model: M-710iC
+    - machine_id: MC-0290
+      model: R-2000iC
+  - station_id: final-d-06
+    seq: 6
+    name: สถานี 6 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0291
+      model: M-710iC
+    - machine_id: MC-0292
+      model: R-2000iC
+    - machine_id: MC-0293
+      model: M-710iC
+    - machine_id: MC-0294
+      model: R-2000iC
+  - station_id: final-d-07
+    seq: 7
+    name: สถานี 7 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0295
+      model: M-710iC
+    - machine_id: MC-0296
+      model: R-2000iC
+    - machine_id: MC-0297
+      model: M-710iC
+    - machine_id: MC-0298
+      model: R-2000iC
+  - station_id: final-d-08
+    seq: 8
+    name: สถานี 8 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0299
+      model: M-710iC
+    - machine_id: MC-0300
+      model: R-2000iC
+    - machine_id: MC-0301
+      model: M-710iC
+    - machine_id: MC-0302
+      model: R-2000iC
+  - station_id: final-d-09
+    seq: 9
+    name: สถานี 9 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0303
+      model: M-710iC
+    - machine_id: MC-0304
+      model: R-2000iC
+    - machine_id: MC-0305
+      model: M-710iC
+    - machine_id: MC-0306
+      model: R-2000iC
+  - station_id: final-d-10
+    seq: 10
+    name: สถานี 10 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0307
+      model: M-710iC
+    - machine_id: MC-0308
+      model: R-2000iC
+    - machine_id: MC-0309
+      model: M-710iC
+    - machine_id: MC-0310
+      model: R-2000iC
+  - station_id: final-d-11
+    seq: 11
+    name: สถานี 11 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0311
+      model: M-710iC
+    - machine_id: MC-0312
+      model: R-2000iC
+    - machine_id: MC-0313
+      model: M-710iC
+    - machine_id: MC-0314
+      model: R-2000iC
+  - station_id: final-d-12
+    seq: 12
+    name: สถานี 12 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0315
+      model: M-710iC
+    - machine_id: MC-0316
+      model: R-2000iC
+    - machine_id: MC-0317
+      model: M-710iC
+    - machine_id: MC-0318
+      model: R-2000iC
+  - station_id: final-d-13
+    seq: 13
+    name: สถานี 13 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0319
+      model: M-710iC
+    - machine_id: MC-0320
+      model: R-2000iC
+    - machine_id: MC-0321
+      model: M-710iC
+    - machine_id: MC-0322
+      model: R-2000iC
+  - station_id: final-d-14
+    seq: 14
+    name: สถานี 14 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0323
+      model: M-710iC
+    - machine_id: MC-0324
+      model: R-2000iC
+    - machine_id: MC-0325
+      model: M-710iC
+    - machine_id: MC-0326
+      model: R-2000iC
+  - station_id: final-d-15
+    seq: 15
+    name: สถานี 15 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0327
+      model: M-710iC
+    - machine_id: MC-0328
+      model: R-2000iC
+    - machine_id: MC-0329
+      model: M-710iC
+    - machine_id: MC-0330
+      model: R-2000iC
+  - station_id: final-d-16
+    seq: 16
+    name: สถานี 16 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0331
+      model: M-710iC
+    - machine_id: MC-0332
+      model: R-2000iC
+    - machine_id: MC-0333
+      model: M-710iC
+    - machine_id: MC-0334
+      model: R-2000iC
+  - station_id: final-d-17
+    seq: 17
+    name: สถานี 17 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0335
+      model: M-710iC
+    - machine_id: MC-0336
+      model: R-2000iC
+    - machine_id: MC-0337
+      model: M-710iC
+    - machine_id: MC-0338
+      model: R-2000iC
+  - station_id: final-d-18
+    seq: 18
+    name: สถานี 18 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0339
+      model: M-710iC
+    - machine_id: MC-0340
+      model: R-2000iC
+    - machine_id: MC-0341
+      model: M-710iC
+    - machine_id: MC-0342
+      model: R-2000iC
+  - station_id: final-d-19
+    seq: 19
+    name: สถานี 19 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0343
+      model: M-710iC
+    - machine_id: MC-0344
+      model: R-2000iC
+    - machine_id: MC-0345
+      model: M-710iC
+    - machine_id: MC-0346
+      model: R-2000iC
+  - station_id: final-d-20
+    seq: 20
+    name: สถานี 20 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0347
+      model: M-710iC
+    - machine_id: MC-0348
+      model: R-2000iC
+    - machine_id: MC-0349
+      model: M-710iC
+    - machine_id: MC-0350
+      model: R-2000iC
+  - station_id: final-d-21
+    seq: 21
+    name: สถานี 21 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0351
+      model: M-710iC
+    - machine_id: MC-0352
+      model: R-2000iC
+    - machine_id: MC-0353
+      model: M-710iC
+    - machine_id: MC-0354
+      model: R-2000iC
+  - station_id: final-d-22
+    seq: 22
+    name: สถานี 22 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0355
+      model: M-710iC
+    - machine_id: MC-0356
+      model: R-2000iC
+    - machine_id: MC-0357
+      model: M-710iC
+    - machine_id: MC-0358
+      model: R-2000iC
+  - station_id: final-d-23
+    seq: 23
+    name: สถานี 23 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0359
+      model: M-710iC
+    - machine_id: MC-0360
+      model: R-2000iC
+    - machine_id: MC-0361
+      model: M-710iC
+  - station_id: final-d-24
+    seq: 24
+    name: สถานี 24 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0362
+      model: R-2000iC
+    - machine_id: MC-0363
+      model: M-710iC
+    - machine_id: MC-0364
+      model: R-2000iC
+  - station_id: final-d-25
+    seq: 25
+    name: สถานี 25 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0365
+      model: M-710iC
+    - machine_id: MC-0366
+      model: R-2000iC
+    - machine_id: MC-0367
+      model: M-710iC
+  - station_id: final-d-26
+    seq: 26
+    name: สถานี 26 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0368
+      model: R-2000iC
+    - machine_id: MC-0369
+      model: M-710iC
+    - machine_id: MC-0370
+      model: R-2000iC
+  - station_id: final-d-27
+    seq: 27
+    name: สถานี 27 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0371
+      model: M-710iC
+    - machine_id: MC-0372
+      model: R-2000iC
+    - machine_id: MC-0373
+      model: M-710iC
+  - station_id: final-d-28
+    seq: 28
+    name: สถานี 28 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0374
+      model: R-2000iC
+    - machine_id: MC-0375
+      model: M-710iC
+    - machine_id: MC-0376
+      model: R-2000iC
+  - station_id: final-d-29
+    seq: 29
+    name: สถานี 29 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0377
+      model: M-710iC
+    - machine_id: MC-0378
+      model: R-2000iC
+    - machine_id: MC-0379
+      model: M-710iC
+  - station_id: final-d-30
+    seq: 30
+    name: สถานี 30 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0380
+      model: R-2000iC
+    - machine_id: MC-0381
+      model: M-710iC
+    - machine_id: MC-0382
+      model: R-2000iC
+  - station_id: final-d-31
+    seq: 31
+    name: สถานี 31 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0383
+      model: M-710iC
+    - machine_id: MC-0384
+      model: R-2000iC
+    - machine_id: MC-0385
+      model: M-710iC
+  - station_id: final-d-32
+    seq: 32
+    name: สถานี 32 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0386
+      model: R-2000iC
+    - machine_id: MC-0387
+      model: M-710iC
+    - machine_id: MC-0388
+      model: R-2000iC
+  - station_id: final-d-33
+    seq: 33
+    name: สถานี 33 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 2.0
+    machines:
+    - machine_id: MC-0389
+      model: M-710iC
+    - machine_id: MC-0390
+      model: R-2000iC
+    - machine_id: MC-0391
+      model: M-710iC
+  - station_id: final-d-34
+    seq: 34
+    name: สถานี 34 สาย final-d
+    buffer_units: 7
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0392
+      model: R-2000iC
+    - machine_id: MC-0393
+      model: M-710iC
+    - machine_id: MC-0394
+      model: R-2000iC
+  - station_id: final-d-35
+    seq: 35
+    name: สถานี 35 สาย final-d
+    buffer_units: 14
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0395
+      model: M-710iC
+    - machine_id: MC-0396
+      model: R-2000iC
+    - machine_id: MC-0397
+      model: M-710iC
+  - station_id: final-d-36
+    seq: 36
+    name: สถานี 36 สาย final-d
+    buffer_units: 0
+    bottleneck_multiplier: 1.0
+    machines:
+    - machine_id: MC-0398
+      model: R-2000iC
+    - machine_id: MC-0399
+      model: M-710iC
+    - machine_id: MC-0400
+      model: R-2000iC
+skills:
+- robot_mechanical
+- robot_controls
+- electrical
+- hydraulics
+skill_names:
+  robot_mechanical: ช่างกลหุ่นยนต์
+  robot_controls: ช่างระบบควบคุมหุ่นยนต์
+  electrical: ช่างไฟฟ้า
+  hydraulics: ช่างไฮดรอลิก
+shifts:
+- shift_id: morning
+  starts_at: 06:00
+  ends_at: '14:00'
+- shift_id: afternoon
+  starts_at: '14:00'
+  ends_at: '22:00'
+- shift_id: night
+  starts_at: '22:00'
+  ends_at: 06:00
+pm_tasks: []
+model_photos:
+  R-2000iC:
+    file: fanuc-welding-robot.jpg
+    credit: Phasmatisnox, CC BY 3.0, Wikimedia Commons
+    sample: true
+  M-710iC:
+    file: fanuc-handling-robot.jpg
+    credit: Mixabest, CC BY-SA 3.0, Wikimedia Commons
+    sample: true

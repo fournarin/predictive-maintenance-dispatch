@@ -49,6 +49,9 @@ export type ShiftBand = {
   open_orders: number;
   held: number;
   summary: string;
+  /** The load gate's boundaries from policy.yaml (ADR-011). */
+  light_below: number;
+  heavy_at_or_above: number;
 };
 
 export type LineOverview = {
