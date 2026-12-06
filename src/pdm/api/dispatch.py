@@ -35,6 +35,7 @@ from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from pdm.api.deps import Confirming, Db, Plant, Rounds, Time, requires
+from pdm.api.readings import Recorded, recorded
 from pdm.contracts import (
     Assignee,
     AssigneeRole,
@@ -44,6 +45,7 @@ from pdm.contracts import (
     MachineModel,
     Role,
     Severity,
+    StepField,
     StepKind,
     SymptomCode,
     Technician,
@@ -184,6 +186,8 @@ class Step(BaseModel):
     hazards: tuple[str, ...] = ()
     isolation_points: tuple[IsolationPoint, ...] = ()
     wait_minutes: int | None = None
+    # What the step records and the range it is judged against (ADR-148).
+    field: StepField | None = None
 
 
 class PointConfirmed(BaseModel):
@@ -363,6 +367,8 @@ class TicketView(BaseModel):
 
     # Isolation, point by point (ADR-135).
     confirmations: tuple[PointConfirmed, ...] = ()
+    # The latest value of each measured step (ADR-148), out of spec judged by the server.
+    readings: tuple[Recorded, ...] = ()
     locks: tuple[LockOn, ...] = ()
     # Lock numbers the reader has used before, for one-tap choices.
     your_lock_numbers: tuple[str, ...] = ()
@@ -1386,6 +1392,7 @@ def ticket(
                 hazards=step.hazards,
                 isolation_points=step.isolation_points,
                 wait_minutes=step.wait_minutes,
+                field=step.field,
             )
             for step in order.playbook_snapshot
         ),
@@ -1406,6 +1413,7 @@ def ticket(
         history=_history(conn, config, work_order_ref, order),
         approval=_approval(conn, order, manuals),
         engineer=_engineer(conn, config, order),
+        readings=tuple(recorded(one) for one in work.readings(conn, work_order_ref)),
         confirmations=tuple(
             PointConfirmed(
                 step=one.step,

@@ -36,6 +36,7 @@ from pdm.contracts import (
 )
 from pdm.contracts.wording import figures
 from pdm.llm.domain import DraftRequest, Evidence, EvidenceRef, Proposal, ProposalKind
+from pdm.playbooks.fields import field_from_text
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -328,6 +329,8 @@ def assemble(
             # the page this step came from, not a number the backend reported
             # about itself.
             confidence=_offered_score(request, step.cites),
+            # A range the step's own words state, for the approver to confirm (ADR-148).
+            field=field_from_text(_LEADING_NUMBER.sub("", step.text).strip()),
         )
         for step in proposal.steps
     )
