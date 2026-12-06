@@ -172,6 +172,8 @@ series), `Avatar` (initials only; no photos of people).
 - Favicon and sidebar mark: the F (SVG in DESIGN-SYSTEM.md 6).
 - Role-aware navigation: show only routes the signed-in role may open (use the
   session role the app already has; do not invent permissions).
+- **Sign-in screen** per [SIGN-IN.md](SIGN-IN.md) (added by the owner after the
+  brief was merged). If M3 is already merged, do it as its own PR next.
 - Acceptance: e2e for collapse/expand and keyboard toggle; existing flows pass.
 
 ### M4. Shift lead's board (`/board`)
@@ -252,8 +254,8 @@ Mockups: `machine.html`, `technicians.html`. Read-only, existing data only
 `/board`, `/work`, `/work/[ref]`, `/report`, `/review`, `/review/[proposalId]`,
 `/overview` (and its action routes), `/manual/[documentId]`, `/gaps`, `/loops`,
 `/notes`, `/sign-in`, `/unreachable`, error and not-found pages, plus new
-`/machines/[id]` and `/technicians`. `/sign-in` and error pages take the tokens
-and type only; no sidebar.
+`/machines/[id]` and `/technicians`. `/sign-in` follows SIGN-IN.md; error pages
+take the tokens and type only; no sidebar.
 
 ---
 
