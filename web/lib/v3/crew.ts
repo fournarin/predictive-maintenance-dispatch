@@ -21,7 +21,11 @@ export const CREW_PILL: Readonly<Record<CrewState, { label: string; tone: Tone }
   off: { label: "ไม่อยู่กะนี้", tone: "neutral" },
 };
 
-/** "every 8,000 h" read as a person would: hours under two days, days under ten weeks, else weeks. */
+/**
+ * "every 8,000 h" read as a person would: hours under two days, days under ten
+ * weeks, else weeks. The cut-offs are display choices only (no source to cite):
+ * they change the unit a PM interval is written in, never the interval.
+ */
 export function intervalText(hours: number): string {
   if (hours < 48) return `ทุก ${fmt(hours)} ชม.`;
   if (hours < 24 * 70) return `ทุก ${fmt(hours / 24)} วัน`;

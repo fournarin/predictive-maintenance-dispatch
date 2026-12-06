@@ -22,7 +22,7 @@ export type Watched = {
   title: string | null;
   metric_name: string;
   metric_title: string | null;
-  comparison: "above" | "below";
+  comparison: string;
   threshold: number;
   severity: "low" | "medium" | "high" | "critical";
   safety_critical: boolean;

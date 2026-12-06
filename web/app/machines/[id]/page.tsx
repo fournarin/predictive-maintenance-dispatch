@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { NotThere, NotYours, Shell } from "@/app/ui/shell";
+import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
 import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs } from "@/app/ui/v3/parts";
 import { OUTCOME, figure, minutesText, plantDay, plantTime } from "@/lib/display";
@@ -42,7 +42,17 @@ export default async function MachinePage({
     return (
       <DeskShell account={account} current="/machines">
         <div className="fl3">
-          <NotThere home="/machines" what={`ไม่มีเครื่อง ${decodeURIComponent(id)} ในผังโรงงาน`} />
+          <PageHeader title="ไม่พบเครื่องนี้" />
+          <div className="fl3-body">
+            <EmptyState>
+              {`ไม่มีเครื่อง ${decodeURIComponent(id)} ในผังโรงงาน (plant.yaml)`}
+              <p>
+                <Link className="btn" href="/machines">
+                  กลับไปรายการเครื่องจักร
+                </Link>
+              </p>
+            </EmptyState>
+          </div>
         </div>
       </DeskShell>
     );
@@ -51,7 +61,8 @@ export default async function MachinePage({
   const tz = round.timezone;
   const here = (t: Tab) => `/machines/${encodeURIComponent(m.machine_id)}${t === "overview" ? "" : `?tab=${t}`}`;
   const live = found.watched.filter((one) => one.live !== null);
-  const top = found.open[0];
+  // The most urgent open order, not the oldest: the one a lead would open first.
+  const top = [...found.open].sort((a, b) => RANK[a.severity] - RANK[b.severity])[0];
 
   return (
     <DeskShell account={account} current="/machines">
@@ -84,7 +95,7 @@ export default async function MachinePage({
             </Link>
           )}
         </PageHeader>
-        {m.photo?.sample && <p className="meta fl3-credit">{`ภาพตัวอย่าง · ${m.photo.credit}`}</p>}
+        {m.photo?.sample && <p className="label fl3-credit">{`ภาพตัวอย่าง · ${m.photo.credit}`}</p>}
         <div className="fl3-tabs">
           <Tabs
             label="ส่วนของเครื่อง"
@@ -134,14 +145,14 @@ function Overview({ found, tz, here }: { found: MachineDetail; tz: string; here:
                   {`เกณฑ์ ${comparison(one)} · rules.yaml`}
                   {one.live?.eta && ` · ถึงเกณฑ์ราว ${plantTime(one.live.eta, tz)} น.`}
                 </p>
-                <p className="meta">{`ตรวจพบ ${plantTime(one.live!.detected_at, tz)} น.`}</p>
+                <p className="label">{`ตรวจพบ ${plantTime(one.live!.detected_at, tz)} น.`}</p>
               </div>
             ))}
           </div>
         ) : (
           <EmptyState>ไม่มีสัญญาณผิดปกติที่เปิดอยู่บนเครื่องนี้ · ระบบยังไม่เก็บค่าที่อ่านย้อนหลัง จึงไม่มีกราฟแนวโน้ม</EmptyState>
         )}
-        <Panel title="ประวัติงานล่าสุด" aside={<Link href={here("history")}>ดูทั้งหมด</Link>} id="hist-h">
+        <Panel title="ประวัติงานล่าสุด" aside={<Link className="fl3-target" href={here("history")}>ดูทั้งหมด</Link>} id="hist-h">
           <HistoryRows found={found} tz={tz} limit={5} />
         </Panel>
       </div>
@@ -256,7 +267,9 @@ function Manuals({ found }: { found: MachineDetail }) {
                 <b>{one.title}</b>
                 <span className="label fl3-sub">{[one.edition ? `ฉบับ ${one.edition}` : null, one.filename].filter(Boolean).join(" · ")}</span>
               </span>
-              <a href={`/manual/${encodeURIComponent(one.document_id)}`}>เปิด</a>
+              <a className="fl3-target" href={`/manual/${encodeURIComponent(one.document_id)}`}>
+                เปิด
+              </a>
             </li>
           ))}
         </ul>
@@ -268,6 +281,9 @@ function Manuals({ found }: { found: MachineDetail }) {
 function Rules({ found }: { found: MachineDetail }) {
   return (
     <Panel title="กฎที่เฝ้าดูรุ่นนี้" aside="rules.yaml" id="rules-h">
+      {found.watched.length === 0 ? (
+        <EmptyState>rules.yaml ยังไม่มีกฎสำหรับรุ่นนี้ ระบบจึงไม่ได้เฝ้าดูสัญญาณของเครื่องนี้</EmptyState>
+      ) : (
       <table className="fl3-table">
         <thead>
           <tr>
@@ -281,10 +297,10 @@ function Rules({ found }: { found: MachineDetail }) {
         <tbody>
           {found.watched.map((one) => (
             <tr key={one.rule_id}>
-              <td>
+              <th scope="row">
                 {one.title ?? one.rule_id}
                 <span className="label mono fl3-sub">{one.rule_id}</span>
-              </td>
+              </th>
               <td className="mono">{one.component}</td>
               <td>
                 {one.metric_title ?? one.metric_name}
@@ -304,6 +320,10 @@ function Rules({ found }: { found: MachineDetail }) {
           ))}
         </tbody>
       </table>
+      )}
     </Panel>
   );
 }
+
+/** Most urgent first; the order the board itself ranks severities in. */
+const RANK: Readonly<Record<string, number>> = { critical: 0, high: 1, medium: 2, low: 3 };

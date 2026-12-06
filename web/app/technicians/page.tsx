@@ -89,15 +89,16 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                   <tbody>
                     {shown.map((one) => (
                       <tr key={one.user} className={one.user === who ? "selected" : undefined}>
-                        <td>
+                        <th scope="row">
                           <Link className="fl3-person" href={href({ who: one.user })} aria-current={one.user === who ? "true" : undefined}>
                             <Avatar name={one.name} size={28} />
                             {one.name}
                           </Link>
-                        </td>
+                        </th>
                         <td>{one.skills.join(", ") || "ไม่ได้ระบุ"}</td>
                         <td>
                           <StatePill value={CREW_PILL[states.get(one.user)!]} />
+                          {!one.on_shift && states.get(one.user) !== "off" && <span className="label fl3-sub">ไม่อยู่กะนี้</span>}
                         </td>
                         <td>
                           {one.holding.length === 0
@@ -115,7 +116,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
                 </table>
               </section>
             )}
-            <p className="meta">{`แสดง ${shown.length} จาก ${crew.length} · เลือกชื่อเพื่อดูว่ากำลังทำอะไร`}</p>
+            <p className="label">{`แสดง ${shown.length} จาก ${crew.length} · เลือกชื่อเพื่อดูว่ากำลังทำอะไร`}</p>
           </div>
           {selected && <Person one={selected} state={states.get(selected.user)!} tz={tz} done={finished.filter((f) => f.by_names.includes(selected.name))} close={href({ who: null })} />}
         </div>
@@ -143,7 +144,7 @@ function Person({
         <span className="fl3-person">
           <Avatar name={one.name} size={48} dark />
           <span>
-            <b>{one.name}</b>
+            <h2 className="fl3-name">{one.name}</h2>
             <span className="label fl3-sub">{[one.skills.join(", "), one.on_shift ? "อยู่กะนี้" : "ไม่อยู่กะนี้"].filter(Boolean).join(" · ")}</span>
           </span>
         </span>
@@ -162,9 +163,11 @@ function Person({
             </p>
             <p className="label fl3-pills">
               <StatePill value={statusPill(job.status)} />
-              {job.steps > 0 && <span>{`ขั้นตอน ${job.step_reached ?? 1} จาก ${job.steps}`}</span>}
+              {job.steps > 0 && job.step_reached !== null && <span>{`ขั้นตอน ${job.step_reached} จาก ${job.steps}`}</span>}
               {job.working_since && <span className="mono">{`เริ่ม ${plantTime(job.working_since, tz)}`}</span>}
-              <Link href={`/machines/${encodeURIComponent(job.machine_id)}`}>{job.machine_id}</Link>
+              <Link className="fl3-target" href={`/machines/${encodeURIComponent(job.machine_id)}`}>
+                {job.machine_id}
+              </Link>
             </p>
           </div>
         ))

@@ -1,11 +1,15 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 import { as, one, workingJob } from "./world";
 
 /**
- * The machine and crew pages (PLAN M9), read-only: what they show is checked
- * against the database the stack runs on, so a page drawing invented figures
- * would fail here.
+ * The machine and crew pages (PLAN M9), read-only. The history count is checked
+ * against the database the stack runs on and a threshold against rules.yaml;
+ * the rest checks that what nothing records (run hours, breaks, an assign
+ * button) is not drawn.
  */
 
 test("the machine list opens one machine, with its open job and its rules", async ({ browser }) => {
@@ -17,8 +21,22 @@ test("the machine list opens one machine, with its open job and its rules", asyn
   await page.waitForURL(new RegExp(`/machines/${machine}$`));
   await expect(page.locator("h1")).toContainText(machine);
   await expect(page.getByRole("region", { name: "ใบงานที่เปิดอยู่" })).toContainText(ref);
+  // History: the closed jobs the database holds for this machine, at most ten.
+  const closed = Number(one(`SELECT count(*) FROM work_order WHERE machine_id = '${machine}' AND status = 'closed'`));
+  await page.getByRole("link", { name: /ประวัติงาน/ }).first().click();
+  if (closed === 0) await expect(page.locator("body")).toContainText("ยังไม่มีงานที่ปิดแล้วบนเครื่องนี้");
+  else await expect(page.locator(".fl3-table tbody tr")).toHaveCount(Math.min(closed, 10));
+  // Rules: the threshold is the one rules.yaml sets, not one the page chose.
   await page.getByRole("link", { name: /กฎและเกณฑ์/ }).click();
-  await expect(page.locator(".fl3-table tbody tr").first()).toBeVisible();
+  // The page header names the model (plant.yaml), so the rule applies only to an R-2000iC.
+  const model = await page.locator("h1").locator("xpath=ancestor::header[1]").innerText();
+  const rules = readFileSync(join(__dirname, "..", "..", "config", "rules.yaml"), "utf8");
+  const block = rules.split("- rule_id: ").find((one) => one.startsWith("R-motor-temp-high\n"));
+  const threshold = block?.match(/threshold: ([0-9.]+)/)?.[1];
+  expect(threshold).toBeTruthy();
+  if (model.includes("R-2000iC")) {
+    await expect(page.locator("tr", { hasText: "R-motor-temp-high" })).toContainText(String(Number(threshold)));
+  }
   expect(await page.locator(".fl3-table tbody tr").count()).toBeGreaterThan(0);
   // Nothing records run hours or a trend, so neither is drawn (DATA-MAP 6).
   await expect(page.locator("body")).not.toContainText("ทำงานมาแล้ว");

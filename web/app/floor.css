@@ -75,14 +75,38 @@
   background: var(--bg-surface);
 }
 
+/* The state is the coloured edge; the text stays on the surface, so every
+   line on the card keeps its 7:1 or 4.5:1 (DESIGN-SYSTEM 2). */
 .fl3-card.danger {
-  border-color: var(--danger-mark);
-  background: var(--danger-tint);
+  border-left: 4px solid var(--danger-mark);
 }
 
 .fl3-card.warn {
-  border-color: var(--warn-mark);
-  background: var(--warn-tint);
+  border-left: 4px solid var(--warn-mark);
+}
+
+.fl3-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+}
+
+.fl3-pager {
+  display: flex;
+  gap: var(--s4);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--s2) var(--s4);
+}
+
+.fl3-name {
+  margin: 0;
+  font-size: var(--text-section);
+}
+
+.fl3-table th[scope="row"] {
+  font-weight: inherit;
+  text-align: left;
 }
 
 .fl3-big {
@@ -212,5 +236,11 @@
 
   .fl3-person-pane {
     position: static;
+  }
+}
+
+@media (max-width: 1023px) {
+  .fl3-target {
+    min-height: var(--target-tablet);
   }
 }
