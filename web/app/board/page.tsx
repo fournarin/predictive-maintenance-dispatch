@@ -163,8 +163,10 @@ export default async function BoardPage({
   const skeleton: Omit<Row, "job">[] = [
     ...queue.map((one) => ({ kind: "proposal" as const, ref: one.ref, proposal: one })),
     ...round.unassigned.map((one) => ({ kind: "unassigned" as const, ref: one.ref, why: one.why })),
-    ...round.held.map((one) => ({ kind: "held" as const, ref: one.ref, why: one.why })),
+    // Set aside before held: the lead's own decisions are the fewer, and the
+    // first a page break would otherwise push off.
     ...round.set_aside.map((one) => ({ kind: "aside" as const, ref: one.ref, why: one.why })),
+    ...round.held.map((one) => ({ kind: "held" as const, ref: one.ref, why: one.why })),
     ...active.map((one) => ({ kind: "active" as const, ref: one.ref, active: one })),
     ...finished.map((one) => ({ kind: "finished" as const, ref: one.ref, finished: one })),
   ];
@@ -250,7 +252,7 @@ export default async function BoardPage({
                   label="ตัวกรองความสำคัญ"
                   chips={chips.map((chip) => ({
                     label: chip.label,
-                    href: href({ p: chip.value === "all" ? null : chip.value, wo: null, page: null }),
+                    href: href({ p: chip.value === "all" ? null : chip.value, wo: null, page: null, hpage: null }),
                     selected: filter === chip.value,
                   }))}
                 />
@@ -307,7 +309,7 @@ export default async function BoardPage({
                   ] as const
                 ).map(([key, label]) => ({
                   label,
-                  href: href({ tab: key === "todo" ? null : key, wo: null, page: null, pane: null }),
+                  href: href({ tab: key === "todo" ? null : key, wo: null, page: null, hpage: null, pane: null }),
                   count: inTab(key).filter((row) => matches(filter, row.job)).length,
                   current: tab === key,
                 }))}
@@ -316,6 +318,7 @@ export default async function BoardPage({
                 rows={listed.rows}
                 tab={tab}
                 waiting={queue.length}
+                totals={Object.fromEntries((["proposal", "unassigned", "held", "aside"] as const).map((k) => [k, shown.filter((row) => row.kind === k).length]))}
                 filtered={filter !== "all" && inTab(tab).length > 0}
                 selected={selected?.ref}
                 href={href}
@@ -357,6 +360,7 @@ function List({
   rows,
   tab,
   waiting,
+  totals,
   filtered,
   selected,
   href,
@@ -369,6 +373,8 @@ function List({
   tab: BoardTab;
   /** Proposals waiting in all, whatever page or filter is showing. */
   waiting: number;
+  /** Each pile's length across pages, for its heading. */
+  totals: Partial<Record<Kind, number>>;
   /** A filter is hiding rows this tab has. */
   filtered: boolean;
   selected: string | undefined;
@@ -401,7 +407,7 @@ function List({
         return (
           <section key={kind} aria-label={GROUP[kind]} className="bd3-group">
             <h2 className="bd3-group-h">
-              {GROUP[kind]} <span className="meta mono">{mine.length}</span>
+              {GROUP[kind]} <span className="meta mono">{totals[kind] ?? mine.length}</span>
             </h2>
             <ul>
               {mine.map((row) => (

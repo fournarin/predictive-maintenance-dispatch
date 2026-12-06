@@ -281,6 +281,8 @@
   align-self: flex-start;
   flex-basis: 8px;
   min-width: 8px;
+  /* the panel's line is about 1100 px at 1440: a gap never exceeds its share of it */
+  max-width: calc(var(--f, 1) * 1100px + 8px);
   margin-top: 22px;
   border-top: 2px solid var(--line-strong);
   text-align: center;
@@ -371,4 +373,10 @@
   .v3 .ov3-jobs {
     grid-column: 1 / -1;
   }
+}
+
+.v3 .ov3-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
 }

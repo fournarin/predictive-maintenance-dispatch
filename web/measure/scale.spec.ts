@@ -43,6 +43,8 @@ test("the overview at 400 machines: no sideways scroll, the line wraps, under th
   }
   record("overview_load_ms", timings);
   expect(await page.locator(".station").count()).toBe(120);
+  // Two health lists, each at most 50 rows however many machines there are.
+  expect(await page.locator(".health-list li").count()).toBeLessThanOrEqual(100);
   expect(await page.evaluate(noSideScroll)).toBe(true);
   // A line longer than the panel wraps onto more rows instead of scrolling.
   const rows = await page.locator(".line").first().evaluate((line) => {

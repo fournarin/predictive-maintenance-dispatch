@@ -17,10 +17,13 @@ import { requireAccount } from "@/lib/session";
 /**
  * Where "monitor and predict" becomes something a person can point at.
  *
- * Every figure comes from `/overview/line`, `/overview/gaps` or
- * `/dispatch/round`. Nothing is computed here and no fourth endpoint exists to
- * summarise them: a screen with its own arithmetic is a second opinion about
- * the shift that nobody can reconcile with the first (ADR-050, ADR-063).
+ * The shift and the line come from `/overview/line` (the round's own figures,
+ * ADR-050), machine health from `/overview/health`, the crew from
+ * `/technicians` and the machines from `/machines` (PLAN M8). The page counts
+ * and filters what those return - stations in a state, who is free by
+ * `crewState` - and works out no figure of its own about the shift: a screen
+ * with its own arithmetic is a second opinion nobody can reconcile with the
+ * first (ADR-063).
  *
  * The line it may not cross is operational state somebody can act on now. The
  * test for every element is one question - when this number is bad, who does
@@ -48,15 +51,22 @@ export default async function OverviewPage() {
   const load =
     shift.load_ratio === null ? null : Math.round(shift.load_ratio * 100);
 
-  const all = await machines().catch(() => []);
+  const all = await machines().catch(() => null);
   const crew = await technicians().catch(() => null);
-  const photoOf = new Map(all.map((m) => [m.machine_id, m.photo ?? null]));
+  const photoOf = new Map((all ?? []).map((m) => [m.machine_id, m.photo ?? null]));
   const stations = overview.lines.flatMap((line) => line.stations);
   const over = stations.filter((one) => one.state === "over_threshold");
   const soon = stations.filter((one) => one.state === "predicted");
   const onShift = crew?.filter((one) => one.on_shift) ?? [];
   const free = onShift.filter((one) => crewState(one) === "free").length;
   const tz = overview.timezone;
+  // At 400 machines a list of every one is 400 rows of "nothing" (PLAN 7.2):
+  // machines with a signal are all listed, quiet ones only while the list is short.
+  const loud = health.by_now.filter((row) => row.now.open_findings > 0);
+  const quiet = health.by_now.filter((row) => row.now.open_findings === 0);
+  const quietShown = loud.length + quiet.length <= HEALTH_ROWS ? quiet : [];
+  const nowRows = [...loud, ...quietShown];
+  const quietCount = quiet.length - quietShown.length;
 
   return (
     <DeskShell account={account} current="/overview">
@@ -68,20 +78,20 @@ export default async function OverviewPage() {
         </p>
         <div className="ov3-body">
           <div className="ov3-kpis">
-            <Kpi label="เครื่องที่เฝ้าดู" value={String(all.length)} sub={`${overview.lines.length} สาย · ${stations.length} สถานี`} />
+            <Kpi label="เครื่องที่เฝ้าดู" value={all ? String(all.length) : "—"} sub={`${overview.lines.length} สาย · ${stations.length} สถานี`} />
             <Kpi label="เกินเกณฑ์ตอนนี้" value={String(over.length)} tone={over.length ? "danger" : undefined} sub="สถานี" />
             <Kpi label="คาดว่าจะเกิน" value={String(soon.length)} tone={soon.length ? "warn" : undefined} sub="สถานี" />
             <Kpi label="ใบงานเปิดอยู่" value={String(shift.open_orders)} sub={shift.held > 0 ? `ระบบกันไว้ ${shift.held}` : undefined} />
             <Kpi
               label={crew ? "ช่างว่างตอนนี้ / ในกะ" : "ช่างในกะ"}
-              value={crew ? `${free} / ${shift.technicians_on_shift}` : String(shift.technicians_on_shift)}
+              value={crew ? `${free} / ${onShift.length}` : String(shift.technicians_on_shift)}
             />
           </div>
 
           <section className="v3-panel" aria-labelledby="load-h">
             <div className="v3-panel-head">
               <h2 id="load-h">ภาระงานของกะ</h2>
-              <span className="meta">{`ใช้ไป ${shift.committed_minutes} จาก ${shift.capacity_minutes} นาที-คน`}</span>
+              <span className="label">{`ใช้ไป ${shift.committed_minutes} จาก ${shift.capacity_minutes} นาที-คน`}</span>
             </div>
             <div className="v3-panel-body ov3-load">
               <div className="ov3-gauge-row">
@@ -97,7 +107,7 @@ export default async function OverviewPage() {
             <section className="v3-panel" aria-labelledby="crew-h">
               <div className="v3-panel-head">
                 <h2 id="crew-h">ช่างในกะ</h2>
-                <Link href="/technicians" className="meta">{`ดูช่างทั้งหมด ${crew.length} คน`}</Link>
+                <Link href="/technicians" className="label ov3-target">{`ดูช่างทั้งหมด ${crew.length} คน`}</Link>
               </div>
               <div className="v3-panel-body">
                 {onShift.length === 0 ? (
@@ -179,7 +189,7 @@ export default async function OverviewPage() {
                       ))}
                     </ul>
                   )}
-                  <Link href="/machines" className="label">{`ดูเครื่องทั้งหมด ${all.length} เครื่อง`}</Link>
+                  <Link href="/machines" className="label ov3-target">{all ? `ดูเครื่องทั้งหมด ${all.length} เครื่อง` : "ดูเครื่องทั้งหมด"}</Link>
                 </div>
               </section>
             </aside>
@@ -207,7 +217,7 @@ export default async function OverviewPage() {
             <div className="card">
               <h3>เสียบ่อยที่สุดในช่วงที่นับ</h3>
               <ol className="health-list">
-                {health.by_history.map((row) => (
+                {health.by_history.slice(0, HEALTH_ROWS).map((row) => (
                   <li key={`history-${row.machine_id}`}>
                     <strong>{row.machine_id}</strong>{" "}
                     <span className="muted">
@@ -232,6 +242,9 @@ export default async function OverviewPage() {
                   </li>
                 ))}
               </ol>
+              {health.by_history.length > HEALTH_ROWS && (
+                <p className="label">{`แสดง ${HEALTH_ROWS} อันดับแรกจาก ${health.by_history.length} เครื่อง`}</p>
+              )}
             </div>
           )}
 
@@ -239,7 +252,7 @@ export default async function OverviewPage() {
             <h3>สัญญาณผิดปกติที่ค้างอยู่ตอนนี้</h3>
             <p className="muted">นับเฉพาะสิ่งที่เซนเซอร์ตรวจพบ งานจากการแจ้งซ่อมและงานตามแผนดูที่กระดานงาน</p>
             <ol className="health-list">
-              {health.by_now.map((row) => (
+              {nowRows.map((row) => (
                 <li key={`now-${row.machine_id}`}>
                   <strong>{row.machine_id}</strong>{" "}
                   <span className="muted">
@@ -252,6 +265,9 @@ export default async function OverviewPage() {
                 </li>
               ))}
             </ol>
+            {quietCount > 0 && (
+              <p className="label">{`อีก ${quietCount} เครื่องไม่มีสัญญาณผิดปกติ · ดูทุกเครื่องที่ `}<Link href="/machines">เครื่องจักร</Link></p>
+            )}
           </div>
         </div>
 
@@ -280,6 +296,9 @@ export default async function OverviewPage() {
     </DeskShell>
   );
 }
+
+/** Rows a list shows before it says how many more there are: the board's page size (PLAN 7.2). */
+const HEALTH_ROWS = 50;
 
 /** The dispatcher's mode, in the words the gate uses (ADR-011). */
 const MODE: Readonly<Record<string, string>> = { light: "งานเบา", normal: "ปกติ", heavy: "งานแน่น" };
@@ -312,7 +331,7 @@ function Gauge({ ratio, light, heavy }: { ratio: number | null; light: number; h
         <span style={{ left: `${light * 100}%` }}>{`${Math.round(light * 100)}%`}</span>
         <span style={{ left: `${heavy * 100}%` }}>{`${Math.round(heavy * 100)}%`}</span>
       </div>
-      <p className="meta">{`เบา ต่ำกว่า ${Math.round(light * 100)}% · ปกติ · แน่น ตั้งแต่ ${Math.round(heavy * 100)}% (policy.yaml)`}</p>
+      <p className="label">{`เบา ต่ำกว่า ${Math.round(light * 100)}% · ปกติ · แน่น ตั้งแต่ ${Math.round(heavy * 100)}% (policy.yaml)`}</p>
     </div>
   );
 }

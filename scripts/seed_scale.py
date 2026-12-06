@@ -58,6 +58,9 @@ def main() -> int:
         print("DATABASE_URL is not set")
         return 1
     config = load_config(Path(os.environ.get("CONFIG_DIR", "config")))
+    if len(config.stations) < 100:
+        print("CONFIG_DIR is not the scale fixture (fewer than 100 stations); see the docstring")
+        return 1
     clock = SystemClock()
     now = clock.now()
     auth = Authentication(LocalAccounts(), clock)
