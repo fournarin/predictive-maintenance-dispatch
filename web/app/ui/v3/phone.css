@@ -484,3 +484,19 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 /* The plate is light since M5 (above): the caption is ink-3 on white, 7.6:1, at the phone's 18 px. */
 .v3.phone .aplate .pl-credit { color: var(--ink-3); font-size: var(--t1); }
 .v3.phone .rp-photo-m { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; }
+
+/* A measured step (ADR-148): the range in the manual's words, the value, and its spec state. */
+.v3.phone .measure { display: grid; gap: 12px; }
+.v3.phone .measure .ms-want { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--ink); font-size: var(--t2); line-height: 1.45; }
+.v3.phone .measure .ms-want small { display: block; color: var(--ink-3); font-size: var(--t1); }
+.v3.phone .measure .ms-form { display: grid; gap: 8px; }
+.v3.phone .measure .ms-label { font-weight: 600; font-size: var(--t2); }
+.v3.phone .measure .ms-unit { color: var(--ink-3); font-weight: 400; }
+.v3.phone .measure .ms-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.v3.phone .measure input { min-height: 56px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--bg-surface); color: var(--ink); font-size: var(--t2); }
+.v3.phone .measure .btn { min-height: 56px; }
+.v3.phone .measure .ms-pf { grid-template-columns: 1fr 1fr; }
+.v3.phone .measure .callout.is-ok { background: var(--ok-tint); color: var(--ink); }
+.v3.phone .measure .callout b { font-size: var(--t2); }
+.v3.phone .measure .callout small { color: var(--ink-3); font-size: var(--t1); }
+.v3.phone .measure .callout p { margin: 4px 0 0; }

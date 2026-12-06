@@ -179,3 +179,4 @@ Three decisions carry most of the system's shape, and the rest follow from them:
   a gate and a score rather than one formula, which is what lets it explain
   itself in a sentence.
 | [147](0147-the-third-generation-look.md) | The third-generation look: tokens, a sidebar on desks, photos as plant data, and the mockup conflicts resolved in favour of tested requirements | |
+| [148](0148-a-step-can-record-a-measured-value.md) | A step can record a measured value: a range quoted from the cited words, read at build time, judged by the server | |

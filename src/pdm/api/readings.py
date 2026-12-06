@@ -35,3 +35,13 @@ def recorded(one: work_repo.StepReading) -> Recorded:
         by=one.recorded_by,
         at=one.recorded_at,
     )
+
+
+class OnTheMachine(Recorded):
+    """A measured step's latest value on one of a machine's orders."""
+
+    ref: str
+
+
+def on_the_machine(one: work_repo.StepReading) -> OnTheMachine:
+    return OnTheMachine(ref=one.work_order_ref, **recorded(one).model_dump())

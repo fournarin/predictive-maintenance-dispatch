@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { NotThere, Shell } from "@/app/ui/shell";
 import { Approved, Clock, PhoneFrame, Plate, Row, Th, signalsAreSynthetic, stationNumber } from "@/app/ui/v2/frame";
 import { moveTo } from "@/app/work/actions";
+import { Measure } from "@/app/work/[ref]/steps/measure";
 import { KindHeader, NotYet, OfflineNote, Points, WaitBox, needed, neededLine, whoFor } from "@/app/work/[ref]/steps/energy";
 import { LockBar } from "@/app/ui/v2/signs";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
@@ -15,7 +16,7 @@ import { pagesNamed } from "@/lib/page-references";
 import { evidence } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { currentRound, lineLamps, ticketAt, type Lamp, type Ticket } from "@/lib/work";
+import { currentRound, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
 
 /**
  * One step at a time, because the other hand is holding a tool - with every step
@@ -124,6 +125,9 @@ export default async function StepsPage({
   const earlier = firstUnfinished(job.steps, job.confirmations ?? [], at, now, whoFor(job, account.user));
   const missing = needed(job, at, now, account.user);
   const waitUntil = current.wait_minutes ? waitEnds(current, at, job.confirmations ?? []) : null;
+  // A measured step is passed by its value, not by moving on (ADR-148); the API refuses as well.
+  const reading = (job.readings ?? []).find((one) => one.step === at);
+  const unmeasured = measured(current) && reading === undefined;
 
   return (
     <PhoneFrame top={top}>
@@ -232,6 +236,7 @@ export default async function StepsPage({
           </a>
         </div>
       )}
+      <Measure order={job.ref} number={at} step={current} reading={reading} timezone={round.timezone} />
       <Points job={job} number={at} you={account.user} now={now} />
       <WaitBox job={job} number={at} now={now} timezone={round.timezone} />
 
@@ -253,6 +258,14 @@ export default async function StepsPage({
             label={last ? "ทำขั้นนี้แล้ว ไปปิดงาน" : "ทำขั้นนี้แล้ว ถัดไป"}
             until={waitUntil && missing.every((one) => one.item === "wait_started") ? `ถัดไปได้เมื่อ ${plantTime(waitUntil.toISOString(), round.timezone)}` : null}
           />
+        ) : unmeasured ? (
+          <>
+            <div className="btn off" aria-disabled>
+              <Lock size={24} aria-hidden />
+              {last ? "ทำขั้นนี้แล้ว ไปปิดงาน" : "ทำขั้นนี้แล้ว ถัดไป"}
+            </div>
+            <p className="miss">บันทึกค่าที่วัดได้ก่อน ไปขั้นถัดไปได้เมื่อมีค่าแล้ว</p>
+          </>
         ) : last ? (
           <Link className="btn pri" href={`${close}?reached=${total}`}>
             <SquareCheck size={24} aria-hidden />

@@ -99,3 +99,14 @@
 .v2.rv .rq-what b { font-weight: 600; }
 .v2.rv .rq-empty, .v2.rv .rq-foot { margin-top: 16px; }
 .v2.rv .rq-top { margin-top: 8px; font-size: var(--t3); }
+
+/* The value a measured step will record, under the step (ADR-148). */
+.v3 .v2.rv .rv3-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 16px;
+}

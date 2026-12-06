@@ -108,8 +108,13 @@ def apply_edits(
     be true of the field and false of the fact (ADR-015, ADR-064).
     """
     rewritten = {edit.index: edit.after for edit in edits}
+    # Validated again, not copied: a measured step's range quotes the step's own
+    # words (ADR-148), and a rewording that drops "4 to 6 mm" would leave a
+    # range the citation no longer proves. Refused rather than kept or dropped.
     return tuple(
-        step.model_copy(update={"text": rewritten[index]}) if index in rewritten else step
+        PlaybookStep.model_validate(step.model_dump() | {"text": rewritten[index]})
+        if index in rewritten
+        else step
         for index, step in enumerate(steps)
     )
 

@@ -71,7 +71,9 @@ estimated_minutes, required_skill, required_technicians,
 source_doc, page, revision, approved_by, approved_at, approver_role, status
 ```
 ```
-steps[] each = { text, text_th?, source_doc, page, confidence }
+steps[] each = { text, text_th?, source_doc, page, confidence,
+                 kind, hazards[], isolation_points[], wait_minutes?, field? }
+field = { kind: checkbox | number | pass_fail, unit?, min?, max?, source_text? }
 ```
 `status` is draft / approved / needs_review.
 
@@ -88,6 +90,14 @@ tuned for recall
 ([ADR-015](adr/0015-recall-at-authoring-precision-at-runtime.md)), which
 raises the chance of a draft mixing steps from two documents. At page level a
 mixed playbook looks ordinary; at step level it reports itself.
+
+`field` is what the step records
+([ADR-148](adr/0148-a-step-can-record-a-measured-value.md)). Absent means a
+checkbox. A `number` field has a unit, at least one limit, and `source_text`:
+the step's own cited words that state the range. The contract refuses a range
+whose words are not in `text`. What a technician records goes to
+`step_reading`, append-only, with `out_of_spec` computed by the server from the
+order's snapshot.
 
 When an operator replaces a manual, every playbook derived from it becomes
 `needs_review` and is still served with a warning until re-approved.

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, ExternalLink, FileWarning } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, FileWarning, Ruler } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -10,6 +10,7 @@ import { ManualViewer, StepCard } from "@/app/ui/v3/parts";
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { flagSteps, locate, type Located, type PageEvidence } from "@/lib/drafts";
 import { evidence, proposal } from "@/lib/review";
+import { rangeText } from "@/lib/work";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 
@@ -241,6 +242,16 @@ export default async function ProposalPage({
                         </span>
                       )}
                     </span>
+                    {/* The range a technician will record against, and the words it was read from (ADR-148). */}
+                    {one.field && one.field.kind !== "checkbox" && (
+                      <span className="rv3-field">
+                        <Ruler size={18} aria-hidden />
+                        {one.field.kind === "number"
+                          ? `ช่างต้องบันทึกค่าที่วัด · เกณฑ์ ${rangeText(one.field)}`
+                          : "ช่างต้องบันทึกว่าผ่านหรือไม่ผ่าน"}
+                        {one.field.source_text && <span lang="en">{` · จากคำว่า “${one.field.source_text}”`}</span>}
+                      </span>
+                    )}
                   </StepCard>
                 );
               })}

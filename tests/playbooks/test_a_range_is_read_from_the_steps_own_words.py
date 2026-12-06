@@ -42,3 +42,16 @@ def test_anything_else_stays_a_checkbox(text: str) -> None:
 
 def test_a_reversed_range_is_not_guessed_at() -> None:
     assert field_from_text("Measure the gap. It must be 6 to 4 mm.") is None
+
+
+def test_a_rewording_that_drops_the_quoted_range_is_refused() -> None:
+    from pdm.contracts import DocumentId, PlaybookStep
+    from pdm.playbooks.domain import StepEdit, apply_edits
+
+    step = PlaybookStep(
+        text=BELT, source_doc=DocumentId("doc"), page=4, confidence=0.9, field=field_from_text(BELT)
+    )
+    kept = apply_edits((step,), (StepEdit(index=0, before=BELT, after=BELT + " Note it."),))
+    assert kept[0].field == step.field
+    with pytest.raises(ValueError, match="not in the step's cited words"):
+        apply_edits((step,), (StepEdit(index=0, before=BELT, after="Measure the belt."),))

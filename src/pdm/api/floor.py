@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pdm.api.deps import Db, Plant, Rounds, requires
 from pdm.api.plant import MachineOnTheFloor, on_the_floor
+from pdm.api.readings import OnTheMachine, on_the_machine
 from pdm.contracts import (
     FindingKind,
     MachineId,
@@ -132,6 +133,9 @@ class MachineDetail(BaseModel):
     watched: tuple[Watched, ...]
     open: tuple[OrderLine, ...]
     history: tuple[PastLine, ...]
+    # The latest value of each measured step on this machine's orders, newest
+    # first (ADR-148): what was measured, against what, and whether it was in spec.
+    readings: tuple[OnTheMachine, ...] = ()
     pm: tuple[PmLine, ...]
     manuals: tuple[ManualLine, ...]
 
@@ -254,6 +258,10 @@ def machine_detail(
         watched=watched,
         open=opened,
         history=history,
+        readings=tuple(
+            on_the_machine(one)
+            for one in work.readings_on_machine(conn, machine, limit=HISTORY_ROWS)
+        ),
         pm=pm,
         manuals=manuals,
     )

@@ -240,3 +240,17 @@ def test_the_value_stays_on_the_closed_order(world: dict[str, Any]) -> None:
     assert closed.status_code == 200, closed.text
     readings = client.get(f"/work-orders/{ref}").json()["readings"]
     assert readings and readings[0]["value"] == 7.5 and readings[0]["out_of_spec"] is True
+
+
+def test_the_value_is_on_the_machine_page(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=7.5).status_code == 200
+    client.cookies.clear()
+    client.post("/sessions", json={"user": str(ENGINEER), "password": PASSWORD})
+    machine = client.get("/machines/MC-012")
+    assert machine.status_code == 200, machine.text
+    readings = machine.json()["readings"]
+    assert [(one["ref"], one["step"], one["value"], one["out_of_spec"]) for one in readings] == [
+        (ref, 2, 7.5, True)
+    ]
