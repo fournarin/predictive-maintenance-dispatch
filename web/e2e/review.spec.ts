@@ -27,6 +27,8 @@ test("the engineer reads a draft beside its page and sends it back", async ({ br
   await strip.getByRole("link", { name: String(pages[1]) }).click();
   await expect(page).toHaveURL(/\?step=1$/);
   await expect(viewer).toHaveAttribute("aria-label", new RegExp(`หน้า ${pages[1]}$`));
+  await expect(viewer).toContainText("ยังไม่ได้ถูก ingest เข้าดัชนี");
+  await expect(viewer.locator("mark")).toHaveCount(0);
 
   // Sending back keeps its required note and leaves the queue.
   await page.getByLabel("ผิดตรงไหน (จะกลายเป็นคำถามของการร่างรอบหน้า)").fill("e2e: ร่างจากหน้าอื่น");

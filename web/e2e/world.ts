@@ -18,6 +18,7 @@ export const PASSWORDS: Record<string, string> = {
   "tech-1": "demo-technician",
   "tech-2": "demo-technician-2",
   "tech-3": "demo-technician-3",
+  "eng-1": "demo-engineer",
 };
 
 const PSQL = process.env.PSQL ?? "psql";
@@ -119,19 +120,22 @@ export async function axe(page: Page): Promise<Scan> {
  * strip has two pages to offer.
  */
 export function fileDraft(): { id: string; pages: number[]; quoted: string } {
-  const cited = rows(
+  // The first indexed page of an active manual: step 1 quotes it word for word,
+  // so the exact match the highlight performs (ADR-146) has something true to
+  // find. Step 2 cites the next page of the same manual, which the e2e world
+  // has not indexed: the page strip has two pages, and the second shows the
+  // "not ingested" state rather than any text (principle 5).
+  const [document, page, model, text] = rows(
     `SELECT c.document_id, c.page, d.machine_model, c.text FROM chunk c JOIN document d USING (document_id)
-      WHERE d.status = 'active' AND length(c.text) > 60 AND c.ordinal = 0
-        AND c.document_id = (SELECT c2.document_id FROM chunk c2 JOIN document d2 USING (document_id)
-                              WHERE d2.status = 'active' GROUP BY c2.document_id HAVING count(DISTINCT c2.page) > 1
-                              ORDER BY c2.document_id LIMIT 1)
-      ORDER BY c.page LIMIT 2`,
-  );
-  if (cited.length !== 2) throw new Error("the seeded index has no document with two indexed pages");
-  const model = cited[0]![2]!;
-  // A sentence-sized piece of the page's own first chunk: found by the exact match, word for word.
-  const quote = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 50).trim();
-  const steps = cited.map(([document, page, , text]) => ({ text: quote(text!), source_doc: document, page: Number(page), confidence: 0.9 }));
+      WHERE d.status = 'active' AND length(c.text) > 60 ORDER BY c.document_id, c.page, c.ordinal LIMIT 1`,
+  )[0] ?? [];
+  if (!document || !text) throw new Error("the seeded index has no page of an active manual");
+  const quoted = text.replace(/\s+/g, " ").trim().slice(0, 50).trim();
+  const first = Number(page);
+  const steps = [
+    { text: quoted, source_doc: document, page: first, confidence: 0.9 },
+    { text: "a step the e2e world cannot find on its page", source_doc: document, page: first + 1, confidence: 0.5 },
+  ];
   const id = one(
     `INSERT INTO playbook_proposal (symptom_code, machine_model, origin, outcome, steps, tools, proposed_skill,
                                     proposed_minutes, rejected, reason, created_at, status)
@@ -139,5 +143,5 @@ export function fileDraft(): { id: string; pages: number[]; quoted: string } {
              '{}', NULL, 20, '[]'::jsonb, 'e2e: the review screen', now(), 'pending')
      RETURNING proposal_id`,
   );
-  return { id, pages: steps.map((s) => s.page), quoted: steps[0]!.text };
+  return { id, pages: [first, first + 1], quoted };
 }
