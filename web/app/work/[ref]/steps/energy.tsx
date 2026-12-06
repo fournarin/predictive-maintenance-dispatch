@@ -25,10 +25,10 @@ const ENERGY: Record<string, string> = {
 };
 
 // ISO 7010 warnings whose harm is death or serious injury: the DANGER signal word.
-const DANGER = new Set(["W012"]);
+export const DANGER: ReadonlySet<string> = new Set(["W012"]);
 
 // The hazard a sign stands for, as the step's title says it.
-const HAZARD_TITLE: Record<string, string> = {
+export const HAZARD_TITLE: Readonly<Record<string, string>> = {
   W017: "ขั้นพื้นผิวร้อน",
   W012: "ขั้นอันตรายจากไฟฟ้า",
 };

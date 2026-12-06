@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
+import { DANGER, HAZARD_TITLE } from "@/app/work/[ref]/steps/energy";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { Approved, Clock, Legend, PhoneFrame, Plate, Prio, Row, Th, Who, signalsAreSynthetic } from "@/app/ui/v2/frame";
 import { FirstVisit } from "@/app/ui/v2/guide";
@@ -214,29 +215,14 @@ export default async function WorkPage({
         }))}
       />
       <Legend lamps={Boolean(lamps)} />
-      <Tabs
-        label="ส่วนของงาน"
-        tabs={[
-          { label: "รายละเอียด", href: here("details"), current: tab === "details" },
-          { label: total > 0 ? `ขั้นตอน ${inProgress ? `${at}/${total}` : total}` : "ขั้นตอน", href: here("steps"), current: tab === "steps" },
-          { label: "ประวัติ", href: here("history"), count: history.length, current: tab === "history" },
-        ]}
-      />
-      {tab === "steps" && <StepList job={job} at={at} started={inProgress} />}
-      {tab === "history" && <HistoryList job={job} timezone={round.timezone} />}
-      {tab === "details" && (
-        <>
-
-      {/* What the reporter saw, before the walk to the machine (trial-kong, ADR-142). */}
-      {job.photo && (
-        <a className="mref v-note" href={`/work/${encodeURIComponent(job.ref)}/photo`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- served through this origin from the API; nothing to optimise */}
-          <img className="thumb" src={`/work/${encodeURIComponent(job.ref)}/photo`} alt="" />
-          <span className="t">
-            รูปจากคนแจ้ง
-            <small>แตะเพื่อดูเต็มจอ</small>
-          </span>
-        </a>
+      {/* Above the tabs, so no tab can hide them (REQ-H-05, ADR-142). */}
+      {job.missing_verify && (
+        <div className="callout is-bad v-note" role="alert">
+          <CircleAlert size={20} aria-hidden />
+          <div>
+            <b>ขาดการตรวจยืนยันพลังงานเป็นศูนย์</b> · แจ้งหัวหน้ากะก่อนเริ่ม
+          </div>
+        </div>
       )}
       {job.recurrence?.status === "superseded" && (
         <div className="callout is-bad v-note">
@@ -261,6 +247,30 @@ export default async function WorkPage({
             <b>คู่มือของเครื่องนี้เพิ่งถูกเปลี่ยน</b> · ขั้นตอนชุดนี้รอวิศวกรตรวจใหม่ ให้เทียบกับคู่มือก่อนลงมือ
           </div>
         </div>
+      )}
+      <Tabs
+        label="ส่วนของงาน"
+        tabs={[
+          { label: "รายละเอียด", href: here("details"), current: tab === "details" },
+          { label: total > 0 ? `ขั้นตอน ${inProgress ? `${at}/${total}` : total}` : "ขั้นตอน", href: here("steps"), current: tab === "steps" },
+          { label: "ประวัติ", href: here("history"), count: history.length, current: tab === "history" },
+        ]}
+      />
+      {tab === "steps" && <StepList job={job} at={at} started={inProgress} />}
+      {tab === "history" && <HistoryList job={job} timezone={round.timezone} />}
+      {tab === "details" && (
+        <>
+
+      {/* What the reporter saw, before the walk to the machine (trial-kong, ADR-142). */}
+      {job.photo && (
+        <a className="mref v-note" href={`/work/${encodeURIComponent(job.ref)}/photo`}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served through this origin from the API; nothing to optimise */}
+          <img className="thumb" src={`/work/${encodeURIComponent(job.ref)}/photo`} alt="" />
+          <span className="t">
+            รูปจากคนแจ้ง
+            <small>แตะเพื่อดูเต็มจอ</small>
+          </span>
+        </a>
       )}
 
       <div className="go">
@@ -518,6 +528,9 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
  * job has got to, and isolation steps in red. Doing a step happens on the
  * one-step screen, which keeps the lock flow (ADR-135); a card opens it.
  */
+/** The energy steps' signal words, as the step page names them. */
+const ENERGY_WORD: Readonly<Record<string, string>> = { isolation: "ตัดพลังงาน", verify: "ตรวจพลังงานเป็นศูนย์", restore: "คืนพลังงาน" };
+
 function StepList({ job, at, started }: { job: Ticket; at: number; started: boolean }) {
   const steps = `/work/${encodeURIComponent(job.ref)}/steps`;
   if (job.steps.length === 0) {
@@ -536,13 +549,23 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
       {job.steps.map((step, index) => {
         const n = index + 1;
         const state = stepState(n, at, started);
-        const energy = (step.kind ?? "normal") !== "normal";
+        const kind = step.kind ?? "normal";
+        const energy = kind === "isolation" || kind === "verify" || kind === "restore";
+        const hazards = step.hazards ?? [];
+        const signal = energy
+          ? { word: ENERGY_WORD[kind]!, tone: "sig-danger" }
+          : kind === "hazard" || hazards.length > 0
+            ? {
+                word: HAZARD_TITLE[hazards[0] ?? ""] ?? "ขั้นที่มีอันตราย",
+                tone: hazards.some((code) => DANGER.has(code)) ? "sig-danger" : "sig-caution",
+              }
+            : null;
         return (
-          <li key={n} className={`v3-stepcard ${state}${energy ? " energy" : ""}`}>
+          <li key={n} className={`v3-stepcard ${state}${signal ? " energy" : ""}`}>
             <div className="v3-stepcard-h">
               <span className="v3-stepcard-n">{n}</span>
               <span className="v3-stepcard-t">
-                {energy && <span className="sig sig-danger">{step.kind === "isolation" ? "ตัดพลังงาน" : step.kind === "verify" ? "ตรวจพลังงานเป็นศูนย์" : "คืนพลังงาน"}</span>}
+                {signal && <span className={`sig ${signal.tone}`}>{signal.word}</span>}
                 <Th>{step.text_th ?? step.text}</Th>
               </span>
               <a className="v3-stepcard-p" href={`/work/${encodeURIComponent(job.ref)}/manual?doc=${encodeURIComponent(step.source_doc)}&page=${step.page}&step=${n}`}>
@@ -551,9 +574,9 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
             </div>
             <div className="v3-stepcard-s">
               {state === "done" ? (
-                <span className="v3-stepcard-done">
-                  <CircleCheck size={20} aria-hidden /> ทำแล้ว
-                </span>
+                // A bookmark, not a record that the step was done: the locks and
+                // checks are confirmed on the step itself (lib/energy.ts).
+                <span className="muted">ผ่านมาแล้ว</span>
               ) : state === "current" && started ? (
                 <Link className="btn pri" href={`${steps}?step=${n}`}>
                   {energy ? "ทำขั้นนี้ ทีละจุด" : "ทำขั้นนี้"}

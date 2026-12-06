@@ -120,7 +120,13 @@ export function Plate({ job, sub, lamps, photo }: { job: Ticket; sub: ReactNode;
   return (
     <div className="aplate">
       <div className="pl">
-        {photo && <MachinePhoto photo={photo} size={56} alt="" />}
+        {photo && (
+          <span>
+            <MachinePhoto photo={photo} size={56} alt="" />
+            {/* A phone shows no tooltip, so the licence credit is a caption (PLAN 7.3). */}
+            {photo.sample && <small className="pl-credit">ภาพตัวอย่าง</small>}
+          </span>
+        )}
         {number !== null && (
           <div className="no" role="img" aria-label={job.station ?? undefined}>
             <small>สถานี</small>
