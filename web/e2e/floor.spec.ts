@@ -58,6 +58,16 @@ test("the crew list says who is working from an open stretch of work", async ({ 
   await context.close();
 });
 
+test("the board's machine field opens the machine's page", async ({ browser }) => {
+  const { ref } = workingJob();
+  const machine = one(`SELECT machine_id FROM work_order WHERE work_order_ref = '${ref}'`);
+  const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
+  await page.goto(`/board?tab=active&wo=${ref}`);
+  await page.locator(".bd3-mlink", { hasText: machine }).click();
+  await page.waitForURL(new RegExp(`/machines/${machine}$`));
+  await context.close();
+});
+
 test("a technician is not shown the desk's machine page", async ({ browser }) => {
   const { context, page } = await as(browser, "tech-1", { width: 390, height: 844 });
   await page.goto("/machines");

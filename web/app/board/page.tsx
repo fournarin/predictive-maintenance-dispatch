@@ -617,7 +617,10 @@ function Detail({
                     <span className="bd3-machine">
                       <MachinePhoto photo={machine?.photo} size={32} alt="" />
                       <span>
-                        <span className="mono">{job.machine_id}</span>
+                        {/* The machine's own page: its rules, history and manuals (PLAN M9). */}
+                        <Link className="mono bd3-mlink" href={`/machines/${encodeURIComponent(job.machine_id)}`}>
+                          {job.machine_id}
+                        </Link>
                         {job.machine_model && <span className="label">{` · ${job.machine_model}`}</span>}
                       </span>
                     </span>
