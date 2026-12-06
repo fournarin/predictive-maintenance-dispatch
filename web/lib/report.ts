@@ -16,6 +16,8 @@ export type Machine = {
   seq: number;
   /** The floor's name for the station, when plant.yaml gives one (REQ-P-03). */
   station_name?: string | null;
+  /** The machine's photograph from the plant data, if any (ADR-147); never a drawing in its place. */
+  photo?: { src: string; credit: string; sample: boolean } | null;
 };
 
 export async function machines(): Promise<Machine[]> {

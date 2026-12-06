@@ -5,6 +5,7 @@ import { ReportForm } from "@/app/report/report-form";
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { Clock, PhoneFrame, Th, Who } from "@/app/ui/v2/frame";
+import { MachinePhoto } from "@/app/ui/v3/parts";
 import { homeFor } from "@/lib/screens";
 import { type Machine, type Reported, machines, myReports } from "@/lib/report";
 import { requireAccount } from "@/lib/session";
@@ -99,9 +100,29 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               <span className="st">
                 <Th>{station.name ?? station.id}</Th>
               </span>
-              <span className="mc">{machine ? <span className="code">{machine.machine_id}</span> : `${station.machines.length} เครื่อง · เลือกเครื่องที่เห็นปัญหา`}</span>
+              <span className="mc">
+                {machine ? (
+                  <>
+                    <span className="code">{machine.machine_id}</span> · {machine.model}
+                  </>
+                ) : (
+                  `${station.machines.length} เครื่อง · เลือกเครื่องที่เห็นปัญหา`
+                )}
+              </span>
             </div>
+            {machine && back && (
+              <Link className="rp-change" href={back}>
+                เปลี่ยน
+              </Link>
+            )}
           </div>
+          {/* The machine as it looks, so the person can tell they picked the right one (PLAN M6). */}
+          {machine?.photo && (
+            <figure className="rp-photo-m">
+              <MachinePhoto photo={machine.photo} size={72} alt={`เครื่อง ${machine.machine_id}`} />
+              {machine.photo.sample && <figcaption className="pl-credit">{`ภาพตัวอย่าง · ${machine.photo.credit}`}</figcaption>}
+            </figure>
+          )}
         </div>
       )}
 
