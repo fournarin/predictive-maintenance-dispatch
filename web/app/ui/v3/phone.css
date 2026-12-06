@@ -478,7 +478,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .pl-credit { display: block; color: var(--ink-3); font-size: 14px; }
 
 /* The report's machine card (PLAN M6): the photo and a way back to pick again. */
-.v3.phone .rp-change { display: inline-flex; align-items: center; min-height: 56px; margin-left: auto; padding: 0 12px; color: var(--on-andon); font-size: var(--t2); font-weight: 600; }
-/* On the dark plate the caption takes the plate's own secondary ink (about 11:1). */
-.v3.phone .aplate .pl-credit { color: var(--on-andon-2); font-size: var(--t1); }
+.v3.phone .pl a.rp-change { display: inline-flex; align-items: center; min-height: 56px; margin-left: auto; padding: 0 12px; color: var(--primary); font-size: var(--t2); font-weight: 600; }
+/* The plate is light since M5 (above): the caption is ink-3 on white, 7.6:1, at the phone's 18 px. */
+.v3.phone .aplate .pl-credit { color: var(--ink-3); font-size: var(--t1); }
 .v3.phone .rp-photo-m { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; }
