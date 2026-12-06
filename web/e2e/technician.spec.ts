@@ -92,7 +92,12 @@ test("a technician works the isolation job through to closed, closing offline", 
   expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("in_progress");
 
   await context.setOffline(false);
-  await page.getByRole("button", { name: "ลองส่งเดี๋ยวนี้" }).click();
+  // The page drains the outbox itself on the "online" event, and may do it
+  // before this line runs; the button is pressed only if it is still offered.
+  await page
+    .getByRole("button", { name: "ลองส่งเดี๋ยวนี้" })
+    .click({ timeout: 3_000 })
+    .catch(() => undefined);
   await expect(page.locator("body")).toContainText("ส่งการปิดงานแล้ว");
   expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("closed");
   await context.close();

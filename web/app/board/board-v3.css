@@ -1,0 +1,492 @@
+/* The shift lead's board, third generation (ADR-147, PLAN M4). Tokens only. */
+.bd3 {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.bd3 > .bd3-split {
+  flex: 1;
+}
+
+/* Shown only while the API is out of reach (OfflineWatch sets data-offline). */
+.bd3-offline {
+  display: none;
+  margin: 0;
+  padding: var(--s2) var(--s6);
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+html[data-offline] .bd3-offline {
+  display: block;
+}
+
+.v3 .bd3-pager,
+.v3 .bd3-page {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+}
+
+.bd3-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.bd3-views {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+
+.v3 .bd3-views a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+  padding: 0 var(--s3);
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  text-decoration: none;
+}
+
+.v3 .bd3-views a + a {
+  border-left: 1px solid var(--line-strong);
+}
+
+.v3 .bd3-views a[aria-current="page"] {
+  background: var(--bg-selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bd3-said {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s6) 0;
+}
+
+.bd3-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+}
+
+.bd3-callout svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.bd3-callout.ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+
+.bd3-callout.bad {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.bd3-callout.warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.bd3-split {
+  display: grid;
+  grid-template-columns: var(--list-w) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.bd3-list {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s6);
+  border-right: 1px solid var(--line);
+  background: var(--bg-page);
+  min-width: 0;
+}
+
+.bd3-groups {
+  display: grid;
+  gap: var(--s4);
+}
+
+.bd3-group {
+  display: grid;
+  gap: var(--s2);
+}
+
+.bd3-group-h {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-label);
+}
+
+.bd3-group ul {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd3-why {
+  display: -webkit-box;
+  margin: 4px var(--s3) 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bd3-none {
+  margin: 0;
+}
+
+.bd3-count {
+  margin: 0;
+}
+
+.bd3-detail {
+  display: grid;
+  align-content: start;
+  gap: var(--s4);
+  padding: var(--s4) var(--s6) var(--s8);
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.v3 .bd3-back {
+  display: none;
+}
+
+.bd3-dhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.bd3-dtitle {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bd3-h {
+  font-family: var(--font-head);
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+}
+
+.bd3-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.bd3-acts form {
+  margin: 0;
+}
+
+.bd3-menu {
+  position: relative;
+}
+
+.bd3-menu > summary {
+  list-style: none;
+}
+
+.bd3-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bd3-menu-panel {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--s2);
+  width: 280px;
+  margin-top: var(--s1);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+  box-shadow: var(--paper-shadow);
+}
+
+.bd3-menu-panel ul {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd3-menu-panel .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.bd3-body {
+  display: grid;
+  gap: var(--s5);
+}
+
+.bd3-pills,
+.bd3-machine,
+.bd3-person {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.bd3-who {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.bd3-text {
+  display: grid;
+  gap: var(--s1);
+}
+
+.bd3-text h3 + p {
+  margin-bottom: var(--s2);
+}
+
+.bd3-ctx {
+  display: grid;
+  gap: var(--s3);
+}
+
+.bd3-ctx ul {
+  margin: 0;
+  padding-left: var(--s5);
+}
+
+.bd3-history {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: var(--s2);
+}
+
+.bd3-history li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: var(--s3);
+}
+
+.bd3-pb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.bd3-pb-title {
+  font-weight: 600;
+}
+
+.bd3-activity {
+  display: grid;
+  gap: var(--s3);
+}
+
+.bd3-form {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-subtle);
+}
+
+.bd3-form label {
+  display: grid;
+  gap: var(--s1);
+}
+
+.bd3-form .btn {
+  justify-self: start;
+}
+
+.bd3-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--warn-tint);
+}
+
+.bd3-note {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card);
+  background: var(--bg-subtle);
+}
+
+.bd3-steps {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd3-steps li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: var(--s3);
+  align-items: baseline;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+/* Isolation keeps its red emphasis on every screen (PLAN rule 12). */
+.bd3-steps li.isolation {
+  border: 2px solid var(--danger);
+  background: var(--danger-tint);
+}
+
+.bd3-n {
+  color: var(--ink-3);
+}
+
+.bd3-page {
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.bd3-crew {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  padding: var(--s4) var(--s6) var(--s8);
+}
+
+.bd3-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bd3-table th {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+  text-align: left;
+}
+
+.bd3-table td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.bd3-sub {
+  display: block;
+}
+
+.bd3-foot {
+  margin-top: var(--s3);
+}
+
+.bd3-locks {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd3-locks li {
+  display: grid;
+}
+
+/* First-visit guide (ADR-145) in the v3 frame. */
+.v3 .guide {
+  display: flex;
+  gap: var(--s3);
+  margin: var(--s3) var(--s6) 0;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+.v3 .guide ol {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s5);
+}
+
+.v3 .guide .guide-ok {
+  min-height: 40px;
+  margin-top: var(--s2);
+  padding: 0 var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg-surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Below a desk: list first, the job as its own page (DESIGN-SYSTEM 4.4). */
+@media (max-width: 1023px) {
+  .bd3-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bd3-split.has-detail .bd3-list {
+    display: none;
+  }
+
+  /* No job picked: the list only; a job opens as its own page (DESIGN-SYSTEM 4.4). */
+  .bd3-split.no-pick .bd3-detail {
+    display: none;
+  }
+
+  .v3 .bd3-views a,
+  .v3 .bd3-pager,
+  .v3 .bd3-page {
+    min-height: var(--target-tablet);
+  }
+
+  .v3 .bd3-back {
+    display: inline-flex;
+    min-height: var(--target-tablet);
+    align-items: center;
+  }
+
+  .bd3-list {
+    border-right: 0;
+  }
+
+  .bd3-detail,
+  .bd3-crew {
+    padding: var(--s3) var(--s4) var(--s6);
+  }
+}

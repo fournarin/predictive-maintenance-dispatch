@@ -56,8 +56,10 @@ test("shift lead board", async ({ browser }) => {
   const { context, page } = await as(browser, "sup-1", DESK);
   await page.goto("/board");
   await scan("board@1280", page);
-  await page.locator(".focal details.sheet.dw > summary").click();
-  await scan("board-drawer@1280", page);
+  await page.goto("/board?pane=playbook");
+  await scan("board-playbook@1280", page);
+  await page.goto("/board?view=crew");
+  await scan("board-crew@1280", page);
   await context.close();
   const phone = await as(browser, "sup-1", PHONE);
   await phone.page.goto("/board");
