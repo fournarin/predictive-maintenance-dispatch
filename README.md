@@ -38,7 +38,7 @@ usable without it - and able to load it later without code changes.
 | | |
 |---|---|
 | **Detects and predicts** | Rules catch faults that have happened; a trend forecast estimates when a reading will cross its limit, so work can be planned before the line stops. |
-| **Writes the ticket from approved steps** | Steps come from the machine's manual, with the page cited on every step and an engineer's approval behind each playbook. An LLM may draft at build time; **none writes instructions while a technician waits** ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md)). |
+| **Writes the ticket from approved steps** | Steps come from the machine's manual, with the page cited on every step and an engineer's approval behind each playbook. An LLM may draft at build time; **none writes instructions while a technician waits** ([ADR-003](docs/adr/0003-no-llm-generated-repair-text-at-runtime.md)). A step that says to measure asks for the value and checks it against the limits written on the manual page ([ADR-148](docs/adr/0148-a-step-can-record-a-measured-value.md)). |
 | **Says when it doesn't know** | A symptom with no approved steps gets "not found - see the manual or ask an engineer", never a guess. |
 | **Ranks against the shift's load** | A dispatch round (OR-Tools CP-SAT) proposes who does what; the shift lead confirms each placement with one tap, and every ticket says why this job, why now and why this technician. |
 | **Fits the plant's systems** | Signals, technicians and shifts load from files; tickets go to the system's own screens, a CMMS adapter or a file. |
