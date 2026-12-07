@@ -308,7 +308,8 @@ def stored(proposal_id: int) -> dict[str, object]:
     """What a decision wrote, read back from the database rather than a screen."""
     with connect(os.environ["DATABASE_URL"]) as conn:
         row = conn.execute(
-            "SELECT status, decision_note, edits, review_seconds, opened_at IS NOT NULL "
+            "SELECT status, decision_note, edits, review_seconds, opened_at IS NOT NULL, "
+            "step_changes "
             "FROM playbook_proposal WHERE proposal_id = %s",
             (proposal_id,),
         ).fetchone()
@@ -319,6 +320,7 @@ def stored(proposal_id: int) -> dict[str, object]:
         "edits": row[2],
         "review_seconds": row[3],
         "opened": row[4],
+        "step_changes": row[5],
     }
 
 
@@ -386,6 +388,11 @@ def main() -> None:
             ("required_skill", "robot_mechanical"),
             ("estimated_minutes", "45"),
             ("required_technicians", "1"),
+            # The corrected words are not on page 142, so the screen holds the
+            # approval until the approver confirms that step (ADR-150); this is
+            # the tick, for step 2 only.
+            ("confirm_unmatched", "yes"),
+            ("unmatched_steps", "2"),
         ],
     )
     expect("คิวรีวิว" in readable(approved), "approving lands back on the queue")
@@ -399,9 +406,14 @@ def main() -> None:
         "and how long the review took was measured without a timer on screen",
     )
     edits = written["edits"]
-    assert isinstance(edits, list)
+    changes = written["step_changes"]
+    assert isinstance(edits, list) and isinstance(changes, list)
     expect(len(edits) == 1, "one step was rewritten, and only that one is in the diff")
     expect(edits[0]["after"] == corrected, "with the reviewer's wording")
+    expect(
+        [(one["index"], one["what"]) for one in changes] == [(1, "off_page")],
+        "and the confirmation that its words are not on the page is on the record (ADR-150)",
+    )
 
     served = served_playbook()
     expect(served is not None, "and the playbook is now servable")
