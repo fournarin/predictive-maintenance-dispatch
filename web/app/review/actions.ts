@@ -3,8 +3,16 @@
 import { redirect } from "next/navigation";
 
 import { callApi } from "@/lib/api";
+import { locate } from "@/lib/drafts";
+import { evidence, proposal } from "@/lib/review";
 
-export type DecisionState = { error: string | null; thai?: string[]; thaiTools?: string[] };
+export type DecisionState = {
+  error: string | null;
+  thai?: string[];
+  thaiTools?: string[];
+  /** Step numbers whose edited words are not on their cited page; approving needs a tick (ADR-150). */
+  unmatched?: number[];
+};
 
 /**
  * What the API said, turned into something a reviewer can act on.
@@ -93,6 +101,33 @@ export async function approve(
   if (notMeasured.length > 0) {
     body.not_measured = notMeasured;
   }
+  // What each step records, sent only where the approver changed it (ADR-150).
+  const kinds = form.getAll("range_kind").map(String);
+  const words = form.getAll("range_words").map((one) => String(one).trim());
+  const originals = form.getAll("range_original").map(String);
+  const ranges = kinds.flatMap((kind, index) =>
+    `${kind}|${words[index] ?? ""}` !== originals[index]
+      ? [{ step: index + 1, kind, words: kind === "number" ? words[index] ?? "" : null }]
+      : [],
+  );
+  if (ranges.length > 0) {
+    body.ranges = ranges;
+  }
+
+  // ADR-146's check, on the approver's own words: a rewording that is no longer
+  // on the cited page is said before approval and needs a tick, because the
+  // citation would then prove words nobody can find there (ADR-150).
+  if (changed && form.get("confirm_unmatched") !== "yes") {
+    const unmatched = await notOnTheirPage(id, rewritten, original);
+    if (unmatched.length > 0) {
+      return {
+        error: `ข้อความที่แก้ของขั้นที่ ${unmatched.join(", ")} ไม่พบในหน้าคู่มือที่อ้าง ตรวจอีกครั้ง หรือติ๊กยืนยันแล้วกดอนุมัติ`,
+        unmatched,
+        thai: form.getAll("thai").map(String),
+        thaiTools: form.getAll("thai_tool").map(String),
+      };
+    }
+  }
 
   const response = await callApi(`/playbooks/queue/${id}/approve`, {
     method: "POST",
@@ -168,4 +203,20 @@ export async function dismiss(
     return { error: await refusal(response), thai: form.getAll("thai").map(String) };
   }
   redirect("/review?done=dismissed");
+}
+
+/** Step numbers whose rewritten words are not found on the page the step cites. */
+async function notOnTheirPage(id: number, rewritten: string[], original: string[]): Promise<number[]> {
+  const draft = await proposal(id);
+  if (!draft) return [];
+  const found: number[] = [];
+  for (const [index, text] of rewritten.entries()) {
+    if (text === original[index]) continue;
+    const step = draft.steps[index];
+    if (!step) continue;
+    const page = await evidence(step.source_doc, step.page).catch(() => null);
+    // A page the index never read cannot be checked: said by the screen already, not a refusal here.
+    if (page?.text && locate(page.text, text) === null) found.push(index + 1);
+  }
+  return found;
 }

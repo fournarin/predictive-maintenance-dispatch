@@ -145,3 +145,39 @@ def condition_from_text(text: str, earlier: Sequence[StepField | None]) -> StepC
         measure_again=again is not None,
         again_text=again.group(0) if again else None,
     )
+
+
+def field_from_quote(text: str, kind: FieldKind, words: str | None) -> StepField | None:
+    """The field an approver sets on a step, from words they quote out of it (ADR-150).
+
+    The approver decides *that* a step is a measurement - the reading above
+    only offers one when the step asks for it - but not *what* the range is:
+    that is still read from the manual's own words, which must be in the step
+    and must state exactly one range with a unit. A checkbox has no field.
+    """
+    if kind is FieldKind.CHECKBOX:
+        return None
+    if kind is FieldKind.PASS_FAIL:
+        return StepField(kind=FieldKind.PASS_FAIL)
+    quoted = (words or "").strip()
+    if not quoted or quoted not in text:
+        raise ValueError(f"คำที่ยกมา “{quoted}” ไม่อยู่ในข้อความของขั้นนี้ ต้องยกคำจากขั้นนั้นตรงตัว")
+    found = [
+        match
+        for match in _RANGE.finditer(quoted)
+        if (match["sep"] != "and" or match["between"])
+        and not _CHAINED.search(quoted[: match.start()])
+    ]
+    if len(found) != 1:
+        raise ValueError(f"ในคำ “{quoted}” ต้องมีช่วงค่าพร้อมหน่วยหนึ่งช่วงพอดี เช่น “4 to 6 mm”")
+    match = found[0]
+    low, high = float(match["low"]), float(match["high"])
+    if low > high:
+        raise ValueError(f"ช่วง “{match.group(0)}” ค่าต่ำกว่ามากกว่าค่าสูง")
+    return StepField(
+        kind=FieldKind.NUMBER,
+        unit=match["unit"],
+        min=low,
+        max=high,
+        source_text=quoted[match.start("low") : match.end()],
+    )

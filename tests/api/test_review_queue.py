@@ -689,3 +689,30 @@ class TestAnApprovalKeepsConditionsWhole:
         steps = conn.execute("SELECT steps FROM playbook WHERE symptom_code = 'PM-belt'").fetchone()
         assert steps is not None and steps[0][1].get("when") is None
         assert steps[0][0]["field"]["min"] == 4
+
+    def test_the_approver_sets_a_range_from_quoted_words_and_it_is_recorded(
+        self, client: TestClient, setup: dict[str, Any], conn: Connection[Any]
+    ) -> None:
+        proposal_id = self._measured_draft(conn, setup)
+        _log_in(client, Role.ENGINEER)
+        refused = client.post(
+            f"/playbooks/queue/{proposal_id}/approve",
+            json={"ranges": [{"step": 1, "kind": "number", "words": "4 to 5 mm"}]},
+        )
+        assert refused.status_code == 422 and self._status(conn, proposal_id) == "pending"
+        # Step 1 removed: step 2's condition would read nothing, so refused as a whole.
+        removed = client.post(
+            f"/playbooks/queue/{proposal_id}/approve",
+            json={"ranges": [{"step": 1, "kind": "checkbox"}]},
+        )
+        assert removed.status_code == 422 and self._status(conn, proposal_id) == "pending"
+        body = {"ranges": [{"step": 2, "kind": "pass_fail"}]}
+        response = client.post(f"/playbooks/queue/{proposal_id}/approve", json=body)
+        assert response.status_code == 200, response.text
+        row = conn.execute(
+            "SELECT step_changes FROM playbook_proposal WHERE proposal_id = %s", (proposal_id,)
+        ).fetchone()
+        assert row is not None
+        assert [(one["index"], one["what"], one["before"]) for one in row[0]] == [
+            (1, "field", None)
+        ]

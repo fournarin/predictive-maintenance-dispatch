@@ -373,11 +373,7 @@ export default async function ProposalPage({
             proposedMinutes={draft.proposed_minutes}
             tools={draft.tools}
             skills={draft.skills ?? []}
-            measured={draft.steps.flatMap((one, index) =>
-              one.field && one.field.kind !== "checkbox"
-                ? [{ number: index + 1, range: one.field.kind === "number" ? rangeText(one.field) : "ผ่าน/ไม่ผ่าน" }]
-                : [],
-            )}
+            fields={draft.steps.map((one) => ({ kind: one.field?.kind ?? "checkbox", words: one.field?.source_text ?? "" }))}
           />
         ) : (
           <p className="muted">

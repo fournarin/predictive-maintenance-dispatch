@@ -24,7 +24,7 @@ from pdm.contracts import MachineModel, PlaybookStep, Role, SkillId, SymptomCode
 from pdm.platform.auth.domain import Account
 from pdm.platform.jobs import JobKind
 from pdm.playbooks import asking
-from pdm.playbooks.domain import Proposal
+from pdm.playbooks.domain import Proposal, RangeEdit
 from pdm.playbooks.repo import NothingToApply
 from pdm.playbooks.service import NotADraft, NotAnEngineer, PlaybookStore
 
@@ -155,6 +155,9 @@ class Approval(BaseModel):
     # Step numbers whose drafted range the approver says is not a value to
     # record: they become checkboxes (ADR-148). It never adds or changes one.
     not_measured: tuple[int, ...] = ()
+    # What a step records, set by the approver: checkbox, pass/fail, or a range
+    # read from words they quote out of the step itself (ADR-150).
+    ranges: tuple[RangeEdit, ...] = ()
 
     @field_validator("steps")
     @classmethod
@@ -358,6 +361,7 @@ def approve(
             thai_steps=approval.thai_steps,
             thai_tools=approval.thai_tools,
             not_measured=approval.not_measured,
+            ranges=approval.ranges,
         )
         # The orders already waiting on this symptom get the steps now, rather
         # than a technician being told none exist (ADR-102).

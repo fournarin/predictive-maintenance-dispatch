@@ -30,6 +30,7 @@ from pdm.playbooks.domain import (
     Proposal,
     ProposalOrigin,
     ProposalStatus,
+    StepChange,
     StepEdit,
     cited_documents,
     energy_problems,
@@ -452,6 +453,7 @@ def decide(
     decided_at: datetime,
     note: str | None,
     edits: tuple[StepEdit, ...] = (),
+    changes: tuple[StepChange, ...] = (),
 ) -> Proposal:
     """Record that a person looked at this and what they concluded.
 
@@ -472,7 +474,7 @@ def decide(
             """
             UPDATE playbook_proposal
                SET status = %s, decided_by = %s, decided_at = %s, decision_note = %s,
-                   edits = %s,
+                   edits = %s, step_changes = %s,
                    review_seconds = CASE
                        WHEN opened_at IS NULL THEN NULL
                        -- greatest(0, ...) rather than a bare subtraction: a
@@ -489,6 +491,7 @@ def decide(
                 decided_at,
                 note,
                 Jsonb([edit.model_dump(mode="json") for edit in edits]),
+                Jsonb([change.model_dump(mode="json") for change in changes]),
                 decided_at,
                 proposal_id,
             ),
