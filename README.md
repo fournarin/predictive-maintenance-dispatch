@@ -16,10 +16,10 @@ or manufacturer manuals ([limitations](#limitations)).
 </p>
 
 <p align="center">
-<img src="docs/images/demo.gif" width="720" alt="The core flow in nine captioned frames: an operator reports a fault, the shift lead confirms the technician the dispatch round proposed, and the technician opens repair steps that cite a manual page, then the cited page">
+<img src="docs/images/demo.gif" width="720" alt="The core flow in nine captioned frames: an operator reports a fault, the shift lead confirms the technician the dispatch round proposed, and that technician's phone shows the job under way with the confirmed one queued next, a repair step citing its manual page, and the cited page">
 </p>
 
-<p align="center"><sub>The core flow, recorded from the running system on the seeded demo (<code>scripts/rehearse.py</code>). The screens are in Thai, for the plant's technicians; captions are added.</sub></p>
+<p align="center"><sub>The core flow, recorded from the running system on seeded synthetic data (API, worker and web app on PostgreSQL, without Docker). The screens are in Thai, for the plant's technicians; captions are added.</sub></p>
 
 ## The problem
 
@@ -79,22 +79,26 @@ Every figure is produced by a script in this repository on synthetic data.
 
 ## Screens
 
-Each role lands on its own work, not on a menu. The shift lead's board:
+Each role lands on its own work. The shift lead's board:
 
-<img src="docs/images/board.png" alt="The shift lead's board: four decisions waiting, the most important on top with the cars lost if it waits and the technician the round proposes, the rest in a list with one confirm button each">
+<img src="docs/images/board.png" alt="The shift lead's board: jobs waiting for a decision listed on the left, most important first; the selected job on the right with its status buttons, why it exists, why it is ranked there and the cars lost if it waits, the technician the round proposes and why, and one confirm button">
+
+The overview, where a shift lead or an engineer sees the line, the shift's load against the bands in `policy.yaml`, and what to look at first:
+
+<img src="docs/images/overview.png" alt="The overview: counts of machines watched, over threshold, predicted, open orders and free technicians; the shift's load against the light and heavy bands from policy.yaml; the crew on shift; the line in station order with each station's state; and the machines to look at first">
 
 The technician's phone and the operator's report:
 
 <table>
 <tr>
-<td><img src="docs/images/tech-job.png" width="200" alt="Technician's job on a phone: station 3, motor over temperature, predicted to reach the threshold around 16:55 (plus or minus two hours), with the reading, the threshold and the rate"></td>
-<td><img src="docs/images/tech-step-isolation.png" width="200" alt="An energy-isolation step: open breaker CP-3 and fit your own lock, with the manual page it comes from"></td>
-<td><img src="docs/images/tech-manual.png" width="200" alt="The cited manual page opened from a step, so the technician can read the source"></td>
+<td><img src="docs/images/tech-job.png" width="200" alt="Technician's phone: the job under way at station 4, machine MC-018, cabinet fan running slow, step 2 of 10, with the status buttons and one button to carry on at step 2"></td>
+<td><img src="docs/images/tech-step-isolation.png" width="200" alt="An energy-isolation step marked as a hazard: open breaker CP-7 and fit your own lock and tag, with the manual page it comes from and the manual's own sentence"></td>
+<td><img src="docs/images/tech-manual.png" width="200" alt="The cited manual page, M-710iC page 2, safety and lockout, opened from the step so the technician can read the source"></td>
 <td><img src="docs/images/tech-no-steps.png" width="200" alt="A job with no approved steps: the screen says so and offers to call the engineer, hand over or close, instead of guessing"></td>
-<td><img src="docs/images/report.png" width="200" alt="An operator reporting a fault from the station: machine still running, leak, how urgent"></td>
+<td><img src="docs/images/report.png" width="200" alt="An operator reporting a fault at station 3: machine still running, an abnormal noise, how urgent, and an optional photo"></td>
 </tr>
 <tr>
-<td><sub>A job: why now, and the trend behind it</sub></td>
+<td><sub>The job under way</sub></td>
 <td><sub>An isolation step, cited to the manual page</sub></td>
 <td><sub>The cited page itself</sub></td>
 <td><sub>No approved steps: it says so</sub></td>
@@ -104,7 +108,7 @@ The technician's phone and the operator's report:
 
 <sub>All screenshots are the running system on seeded synthetic data, hence the "ข้อมูลจำลอง" (simulated data) banner. A first visit shows a short guide and a legend ([ADR-145](docs/adr/0145-a-first-visit-reads-without-a-guide.md)).</sub>
 
-<img src="docs/images/engineer-review.png" alt="The engineer's review screen on a desk: a drafted repair procedure, each step marked found or not found on the manual page it cites, the selected step's page on the right with the copied span highlighted, and approve, send back and dismiss below">
+<img src="docs/images/engineer-review.png" alt="The engineer's review screen on a desk: a drafted repair procedure as step cards, each marked found on the manual page it cites, and that page beside them with the selected step's words highlighted">
 
 <sub>The engineer's review screen: each drafted step is a card marked found or not found on the manual page it cites, beside that page with the copied words highlighted, before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). Every screen is in the third-generation look ([ADR-147](docs/adr/0147-the-third-generation-look.md)).</sub>
 
