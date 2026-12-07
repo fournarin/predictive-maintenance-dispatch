@@ -32,6 +32,7 @@ from pdm.api import (
     plant,
     playbooks,
     sessions,
+    settings,
     work_orders,
 )
 from pdm.dispatch.service import Confirmations, DispatchRounds
@@ -88,6 +89,9 @@ def create_app(
     # for. The API is the second reader of this file after the workers, and both
     # have to fail the same way.
     config = load_config(config_dir)
+    # What was loaded, file by file, so the settings screen can say when a file
+    # on disk has changed since and takes effect only on restart (ADR-151).
+    digests = {name: settings.digest_of(config_dir / name) for name in settings.FILES}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -96,6 +100,8 @@ def create_app(
         # model whose manual answers for it (ADR-027). One copy, loaded above, so
         # the API and the workers cannot be reading different plants.
         app.state.config = config
+        app.state.config_dir = config_dir
+        app.state.config_digests = digests
         # The single time port (ADR-028), for the few writes a handler makes on
         # its own account rather than through a service that already holds one.
         app.state.clock = the_clock
@@ -206,6 +212,7 @@ def create_app(
     app.include_router(plant.router)
     app.include_router(floor.router)
     app.include_router(loops.router)
+    app.include_router(settings.router)
 
     @app.get("/health", tags=["health"])
     def health(request: Request) -> JSONResponse:

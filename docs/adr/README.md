@@ -182,3 +182,4 @@ Three decisions carry most of the system's shape, and the rest follow from them:
 | [148](0148-a-step-can-record-a-measured-value.md) | A step can record a measured value: a range quoted from the cited words, read at build time, judged by the server | |
 | [149](0149-a-step-can-depend-on-what-was-measured.md) | A step can depend on what was measured: a condition quoted from the step's words, decided by a pure function of the snapshot and the values, a loop capped in policy.yaml | |
 | [150](0150-the-engineer-edits-the-draft.md) | The engineer edits the draft: sets what a step records from quoted words, every change recorded before and after, an edited step checked against its page before approval | |
+| [151](0151-the-settings-are-shown-not-edited.md) | The settings are shown read-only, the files with their comments, a validation report and a download; editing from a screen is proposed for the owner | |
