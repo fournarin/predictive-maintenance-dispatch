@@ -90,7 +90,7 @@ export function Decisions({
 
             {/* ADR-150: what each step asks the technician to record. The approver decides that a step is a
                 measurement; the range itself is still read from words quoted out of the step. */}
-            <details>
+            <details open={approval.steps !== undefined}>
               <summary>ค่าที่ให้ช่างบันทึก</summary>
               <p className="muted">
                 เลือกว่าขั้นไหนให้ช่างบันทึกค่า ถ้าเป็นตัวเลข ให้ยกคำจากขั้นนั้นที่บอกช่วงค่าพร้อมหน่วยตรงตัว เช่น “4 to 6 mm”
@@ -104,14 +104,20 @@ export function Decisions({
                       ขั้นที่ {index + 1} <small className="muted">· {text}</small>
                     </span>
                     <input type="hidden" name="range_original" value={`${drafted.kind}|${drafted.words}`} />
-                    <select name="range_kind" defaultValue={drafted.kind} aria-label={`ขั้นที่ ${index + 1} ให้บันทึก`}>
+                    <select
+                      name="range_kind"
+                      key={`kind-${index}-${approval.rangeKinds?.[index] ?? ""}`}
+                      defaultValue={approval.rangeKinds?.[index] ?? drafted.kind}
+                      aria-label={`ขั้นที่ ${index + 1} ให้บันทึก`}
+                    >
                       <option value="checkbox">ไม่ต้องบันทึกค่า</option>
                       <option value="number">ตัวเลขตามช่วงในคู่มือ</option>
                       <option value="pass_fail">ผ่าน / ไม่ผ่าน</option>
                     </select>
                     <input
                       name="range_words"
-                      defaultValue={drafted.words}
+                      key={`words-${index}-${approval.rangeWords?.[index] ?? ""}`}
+                      defaultValue={approval.rangeWords?.[index] ?? drafted.words}
                       lang="en"
                       placeholder="คำจากขั้นนี้ที่บอกช่วงค่า"
                       aria-label={`ขั้นที่ ${index + 1} คำที่บอกช่วงค่า`}
@@ -129,7 +135,7 @@ export function Decisions({
               </label>
             )}
 
-            <details>
+            <details open={approval.steps !== undefined}>
               <summary>แก้ข้อความก่อนอนุมัติ</summary>
               <p className="muted">
                 แก้ได้เฉพาะข้อความ ที่มาของแต่ละขั้น (เอกสารและหน้า) ติดไปกับขั้นนั้นเสมอ
@@ -146,7 +152,12 @@ export function Decisions({
                       with and nothing rests on it: the diff it produces is stored
                       beside the text that was actually approved. */}
                   <input type="hidden" name="original" value={text} />
-                  <textarea name="step" rows={3} defaultValue={text} />
+                  <textarea
+                    name="step"
+                    rows={3}
+                    key={`step-${index}-${approval.steps?.[index] ?? ""}`}
+                    defaultValue={approval.steps?.[index] ?? text}
+                  />
                 </label>
               ))}
             </details>

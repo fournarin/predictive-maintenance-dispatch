@@ -12,6 +12,10 @@ export type DecisionState = {
   thaiTools?: string[];
   /** Step numbers whose edited words are not on their cited page; approving needs a tick (ADR-150). */
   unmatched?: number[];
+  /** What the approver typed, handed back so a held approval keeps it (ADR-150). */
+  steps?: string[];
+  rangeKinds?: string[];
+  rangeWords?: string[];
 };
 
 /**
@@ -125,6 +129,9 @@ export async function approve(
         unmatched,
         thai: form.getAll("thai").map(String),
         thaiTools: form.getAll("thai_tool").map(String),
+        steps: rewritten,
+        rangeKinds: kinds,
+        rangeWords: words,
       };
     }
   }
@@ -141,6 +148,9 @@ export async function approve(
       error: await refusal(response),
       thai: form.getAll("thai").map(String),
       thaiTools: form.getAll("thai_tool").map(String),
+      steps: rewritten,
+      rangeKinds: kinds,
+      rangeWords: words,
     };
   }
   redirect("/review?done=approved");
