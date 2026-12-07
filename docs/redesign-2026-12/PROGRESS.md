@@ -35,7 +35,7 @@ owner._
 
 | Item | Status | PR | Notes |
 |---|---|---|---|
-| 1 Measured-value steps | merging | this PR | ADR-148. A step may carry a `number` or `pass_fail` field, its unit and limits read from the step's own words with the quoted source kept (`pdm.playbooks.fields`); the engineer sees and approves it on the review card. Values go to an append-only `step_reading`, out of spec computed by the server; the API refuses to move past a step with no value, and the phone shows why. Values show on the board's job and on the machine page. Acceptance e2e `web/e2e/measured.spec.ts`: 7.5 against 4–6 mm is out of spec, re-measured 5 is in spec, both rows kept, visible after close. |
+| 1 Measured-value steps | merging | this PR | ADR-148. A step may carry a `number` or `pass_fail` field, its unit and limits read from the step's own words with the quoted source kept (`pdm.playbooks.fields`); the engineer sees and approves it on the review card. Values go to an append-only `step_reading`, out of spec computed by the server; the API refuses to move past a step with no value, and the phone shows why. Closing as "fixed" is refused while a measured step has no value. The approver can correct a range by rewording the step (the range is read again from the new words) or mark it "not a measurement". Values show on the board's job and on the machine page, and a worked job says which measured steps have no value. Acceptance e2e `web/e2e/measured.spec.ts`: 7.5 against 4–6 mm is out of spec, re-measured 5 is in spec, both rows kept, visible after close. |
 | 2 Conditional steps | not started | | |
 | 3 Engineer edits the draft | not started | | |
 | 4 Back office, read-only | not started | | |

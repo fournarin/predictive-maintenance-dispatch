@@ -95,8 +95,9 @@ mixed playbook looks ordinary; at step level it reports itself.
 ([ADR-148](adr/0148-a-step-can-record-a-measured-value.md)). Absent means a
 checkbox. A `number` field has a unit, at least one limit, and `source_text`:
 the step's own cited words that state the range. The contract refuses a range
-whose words are not in `text`. What a technician records goes to
-`step_reading`, append-only, with `out_of_spec` computed by the server from the
+whose words are not in `text`, or whose figures and unit are not in those words.
+What a technician records goes to `step_reading`, append-only (a trigger
+refuses UPDATE and DELETE), with `out_of_spec` computed by the server from the
 order's snapshot.
 
 When an operator replaces a manual, every playbook derived from it becomes
