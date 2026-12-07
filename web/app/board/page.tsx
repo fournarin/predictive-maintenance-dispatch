@@ -25,6 +25,7 @@ import {
   type Activity,
   type Photo,
 } from "@/app/ui/v3/parts";
+import { ReadingsTable } from "@/app/ui/v3/readings";
 import { callApi } from "@/lib/api";
 import { bannerFor, type Pressed } from "@/lib/banners";
 import { OUTCOME, UNIT, bandFor, figure, minutesText, plantTime, seenLine } from "@/lib/display";
@@ -644,6 +645,12 @@ function Detail({
                 </>
               )}
             </section>
+          )}
+
+          {job && (job.readings ?? []).length > 0 && (
+            <Panel title="ค่าที่ช่างวัดได้" aside="จากขั้นตอนที่ให้บันทึกค่า" id="read-h">
+              <ReadingsTable rows={job.readings ?? []} timezone={tz} />
+            </Panel>
           )}
 
           {job && <Context job={job} tz={tz} now={now} />}
