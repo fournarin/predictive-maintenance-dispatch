@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
+import { ReadingsTable } from "@/app/ui/v3/readings";
 import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs, photoCredit } from "@/app/ui/v3/parts";
 import { OUTCOME, figure, minutesText, plantDay, plantTime } from "@/lib/display";
 import { machineDetail, type MachineDetail, type Watched } from "@/lib/floor";
@@ -152,6 +153,11 @@ function Overview({ found, tz, here }: { found: MachineDetail; tz: string; here:
           </div>
         ) : (
           <EmptyState>ไม่มีสัญญาณผิดปกติที่เปิดอยู่บนเครื่องนี้ · ระบบยังไม่เก็บค่าที่อ่านย้อนหลัง จึงไม่มีกราฟแนวโน้ม</EmptyState>
+        )}
+        {(found.readings ?? []).length > 0 && (
+          <Panel title="ค่าที่วัดจากขั้นตอนซ่อม" aside="ค่าล่าสุดของแต่ละขั้น" id="read-h">
+            <ReadingsTable rows={found.readings ?? []} timezone={tz} withRef />
+          </Panel>
         )}
         <Panel title="ประวัติงานล่าสุด" aside={<Link className="fl3-target" href={here("history")}>ดูทั้งหมด</Link>} id="hist-h">
           <HistoryRows found={found} tz={tz} limit={5} />

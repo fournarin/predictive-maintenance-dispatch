@@ -38,6 +38,7 @@ from pdm.playbooks.domain import (
     edits_between,
     energy_problems,
     primary_source,
+    unmeasured,
 )
 
 
@@ -127,6 +128,7 @@ class PlaybookStore:
         rewritten_steps: tuple[str, ...] | None = None,
         thai_steps: tuple[str, ...] | None = None,
         thai_tools: tuple[str, ...] | None = None,
+        not_measured: tuple[int, ...] = (),
     ) -> Playbook:
         """Apply a pending proposal to the served row.
 
@@ -173,6 +175,9 @@ class PlaybookStore:
         # been marked applied would leave a decided row with no playbook.
         edits = () if rewritten_steps is None else edits_between(pending.steps, rewritten_steps)
         steps = apply_edits(pending.steps, edits)
+        # "Not a measurement": the drafted range stays on the proposal row and
+        # the approved steps go without it, so the difference names the approver.
+        steps = unmeasured(steps, not_measured)
         if thai_steps is not None:
             steps = in_thai(steps, thai_steps)
         tools_th = tools_in_thai(pending.tools, thai_tools) if thai_tools is not None else ()

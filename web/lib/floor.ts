@@ -3,6 +3,7 @@
  * Shapes mirror src/pdm/api/floor.py; nothing here computes a figure.
  */
 import { callApi } from "@/lib/api";
+import type { StepReading } from "@/lib/work";
 
 export type Photo = { src: string; credit: string; sample: boolean };
 
@@ -42,12 +43,17 @@ export type PastLine = { ref: string; title: string; closed_at: string; outcome:
 export type PmLine = { pm_task_ref: string; title: string | null; interval_hours: number; due_at: string; last_done_at: string | null };
 export type ManualLine = { document_id: string; title: string; edition: string | null; filename: string };
 
+/** A measured step's latest value on one of the machine's orders (ADR-148); out of spec is the server's judgement. */
+export type MeasuredOnMachine = StepReading & { ref: string };
+
 export type MachineDetail = {
   machine: MachineOnTheFloor;
   components: string[];
   watched: Watched[];
   open: OrderLine[];
   history: PastLine[];
+  // The latest value of each measured step on this machine's orders, newest first (ADR-148).
+  readings?: MeasuredOnMachine[];
   pm: PmLine[];
   manuals: ManualLine[];
 };

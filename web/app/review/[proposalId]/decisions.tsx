@@ -29,9 +29,12 @@ export function Decisions({
   proposedMinutes,
   tools,
   skills,
+  measured = [],
 }: {
   proposalId: number;
   steps: string[];
+  /** Steps with a drafted range: the approver may say one is not a value to record (ADR-148). */
+  measured?: { number: number; range: string }[];
   proposedSkill: string | null;
   proposedMinutes: number | null;
   tools: string[];
@@ -84,6 +87,22 @@ export function Decisions({
                 </label>
               ))}
             </fieldset>
+
+            {measured.length > 0 && (
+              <fieldset>
+                <legend>ค่าที่ให้ช่างบันทึก</legend>
+                <p className="muted">
+                  ระบบอ่านเกณฑ์จากคำในขั้นนั้นเอง ถ้าขั้นไหนไม่ใช่ค่าที่ช่างต้องวัด ให้ติ๊กไว้ ขั้นนั้นจะเป็นขั้นธรรมดา
+                  ถ้าเกณฑ์ผิด ให้แก้ข้อความของขั้นนั้นด้านล่าง ระบบจะอ่านเกณฑ์ใหม่จากข้อความที่แก้
+                </p>
+                {measured.map((one) => (
+                  <label className="field check" key={one.number} style={{ padding: "0 0.75rem" }}>
+                    <input type="checkbox" name="not_measured" value={one.number} />
+                    <span>{`ขั้นที่ ${one.number} ไม่ใช่ค่าที่ต้องวัด (เกณฑ์ที่อ่านได้ ${one.range})`}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
 
             <details>
               <summary>แก้ข้อความก่อนอนุมัติ</summary>

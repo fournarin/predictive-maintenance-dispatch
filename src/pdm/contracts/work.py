@@ -17,6 +17,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 from pdm.contracts.enums import (
     AssigneeRole,
     BlockedReason,
+    FieldKind,
     FindingKind,
     FindingStatus,
     PlaybookStatus,
@@ -156,6 +157,51 @@ class IsolationPoint(BaseModel):
     energy: str = Field(pattern="^(electrical|pneumatic|hydraulic|mechanical|thermal|gravity)$")
 
 
+class StepField(BaseModel):
+    """What a step records, and the range it is judged against (ADR-148).
+
+    The unit and the limits are safety-relevant constants, so they come from
+    the cited page and nowhere else: `source_text` is the manual's own words
+    the range was read from, and it must appear in the step's `text`, which is
+    the span the page citation proves (invariant 4). No source, no field.
+    """
+
+    model_config = _FROZEN
+
+    kind: FieldKind = FieldKind.CHECKBOX
+    unit: str | None = Field(default=None, min_length=1, max_length=16)
+    min: float | None = None
+    max: float | None = None
+    source_text: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _a_number_has_its_range_and_its_source(self) -> StepField:
+        if self.kind is FieldKind.NUMBER:
+            if self.unit is None or (self.min is None and self.max is None):
+                raise ValueError("a measured step needs a unit and at least one limit")
+            if self.min is not None and self.max is not None and self.min > self.max:
+                raise ValueError(f"the lower limit {self.min} is above the upper limit {self.max}")
+            if self.source_text is None:
+                raise ValueError("a measured step's range must quote the page it came from")
+            # The quoted words are the source of every figure and the unit, not
+            # just somewhere near them: "4 to 6 mm" cannot carry 40-60.
+            stated = [f"{one:g}" for one in (self.min, self.max) if one is not None]
+            missing = [one for one in [*stated, self.unit] if one not in self.source_text]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(missing)} is not in the quoted words {self.source_text!r}"
+                )
+        elif self.unit is not None or self.min is not None or self.max is not None:
+            raise ValueError(f"a {self.kind.value} step has no unit or limits")
+        return self
+
+    def out_of_spec(self, value: float) -> bool:
+        """Outside the stated range; a limit the page does not state is not checked."""
+        return (self.min is not None and value < self.min) or (
+            self.max is not None and value > self.max
+        )
+
+
 class PlaybookStep(BaseModel):
     """One instruction, carrying its own source.
 
@@ -185,6 +231,9 @@ class PlaybookStep(BaseModel):
     isolation_points: tuple[IsolationPoint, ...] = ()
     # A hazard that passes with time - a surface cooling, a bus discharging.
     wait_minutes: int | None = Field(default=None, ge=1, le=24 * 60)
+    # What the technician records at this step; None is a checkbox, today's
+    # behaviour (ADR-148). Approved by the engineer like the rest of the step.
+    field: StepField | None = None
 
     @model_validator(mode="after")
     def _energy_steps_name_their_points(self) -> PlaybookStep:
@@ -193,6 +242,15 @@ class PlaybookStep(BaseModel):
             raise ValueError(f"a {self.kind.value} step must name the points it works through")
         if self.kind not in energy and self.isolation_points:
             raise ValueError("only isolation, verify and restore steps name isolation points")
+        if (
+            self.field is not None
+            and self.field.source_text is not None
+            and self.field.source_text not in self.text
+        ):
+            raise ValueError(
+                f"the range {self.field.source_text!r} is not in the step's cited words, "
+                "so the page citation does not prove it"
+            )
         return self
 
 

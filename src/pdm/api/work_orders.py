@@ -32,6 +32,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from pdm.api.deps import Db, Plant, Time, authentication, requires
+from pdm.api.readings import Recorded, recorded
 from pdm.contracts import (
     BlockedReason,
     DocumentId,
@@ -377,6 +378,40 @@ def progress(
     except (NoSuchOrder, TransitionRefused, ValueError) as error:
         raise _translate(error) from error
     return StepReached(ref=work_order_ref, step=step)
+
+
+class Recording(BaseModel):
+    """What a measured step found (ADR-148): a number, or pass/fail - never both."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value: float | None = None
+    passed: bool | None = None
+
+
+@router.post("/work-orders/{work_order_ref}/steps/{step}/reading", response_model=Recorded)
+def record_reading(
+    work_order_ref: str,
+    step: int,
+    recording: Recording,
+    conn: Db,
+    orders: Orders,
+    account: Annotated[Account, Depends(requires(*_MAY_WORK, action="record_step_reading"))],
+) -> Recorded:
+    """The value a measured step found. Out of spec is the server's judgement,
+    from the order's own snapshot, and is returned so the screen shows it."""
+    try:
+        one = orders.record_reading(
+            conn,
+            work_order_ref,
+            user=account.user,
+            step=step,
+            value=recording.value,
+            passed=recording.passed,
+        )
+    except (NoSuchOrder, TransitionRefused, ValueError) as error:
+        raise _translate(error) from error
+    return recorded(one)
 
 
 class Confirming(BaseModel):

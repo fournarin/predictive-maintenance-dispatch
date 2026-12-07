@@ -40,6 +40,8 @@ export type DraftStep = {
   source_doc: string;
   page: number;
   confidence: number;
+  // What the step would record, read from its own words at drafting (ADR-148).
+  field?: { kind: "checkbox" | "number" | "pass_fail"; unit: string | null; min: number | null; max: number | null; source_text: string | null } | null;
 };
 
 /**

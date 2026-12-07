@@ -25,6 +25,7 @@ import {
   type Activity,
   type Photo,
 } from "@/app/ui/v3/parts";
+import { ReadingsTable } from "@/app/ui/v3/readings";
 import { callApi } from "@/lib/api";
 import { bannerFor, type Pressed } from "@/lib/banners";
 import { OUTCOME, UNIT, bandFor, figure, minutesText, plantTime, seenLine } from "@/lib/display";
@@ -646,6 +647,16 @@ function Detail({
             </section>
           )}
 
+          {job && (job.readings ?? []).length + unrecorded(job).length > 0 && (
+            <Panel title="ค่าที่ช่างวัดได้" aside="จากขั้นตอนที่ให้บันทึกค่า" id="read-h">
+              {(job.readings ?? []).length > 0 && <ReadingsTable rows={job.readings ?? []} timezone={tz} />}
+              {/* A measured step with no value is said, not left out (ADR-148). */}
+              {unrecorded(job).length > 0 && (
+                <p className="meta">{`ยังไม่ได้บันทึกค่า: ขั้นที่ ${unrecorded(job).join(", ")}`}</p>
+              )}
+            </Panel>
+          )}
+
           {job && <Context job={job} tz={tz} now={now} />}
 
           {job && (
@@ -739,6 +750,16 @@ function Assignee({ row, job, tz, now, roundAt }: { row: Row; job: Ticket | null
         {row.proposal?.assigned_because && <p className="label">{`ได้งานนี้เพราะ ${row.proposal.assigned_because}`}</p>}
       </div>
     </div>
+  );
+}
+
+/** Measured steps of this job with no value recorded, 1-based (ADR-148). */
+function unrecorded(job: Ticket): number[] {
+  // Only once somebody has worked it: a job not started has nothing missing yet.
+  if (job.status !== "in_progress" && job.status !== "handed_over" && job.status !== "closed") return [];
+  const done = new Set((job.readings ?? []).map((one) => one.step));
+  return job.steps.flatMap((one, index) =>
+    one.field && one.field.kind !== "checkbox" && !done.has(index + 1) ? [index + 1] : [],
   );
 }
 

@@ -200,6 +200,19 @@ class StepKind(StrEnum):
     HAZARD = "hazard"
 
 
+class FieldKind(StrEnum):
+    """What a step asks the technician to record (ADR-148, PHASE-2 item 1).
+
+    A checkbox is today's step: moving on is the record. A number is a
+    measurement against the range the cited page states; pass/fail is a check
+    with a result. Out of spec is computed from the range, never typed.
+    """
+
+    CHECKBOX = "checkbox"
+    NUMBER = "number"
+    PASS_FAIL = "pass_fail"
+
+
 class LockState(StrEnum):
     """The answer every close and handover gives about locks (REQ-H-06, ADR-135)."""
 

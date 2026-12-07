@@ -54,7 +54,46 @@ export type Step = {
   hazards?: string[];
   isolation_points?: IsolationPoint[];
   wait_minutes?: number | null;
+  // What the step records and the range it is judged against (ADR-148); absent or null is a checkbox.
+  field?: StepField | null;
 };
+
+/** A measured step's range, quoting the cited words it came from (ADR-148). */
+export type StepField = {
+  kind: "checkbox" | "number" | "pass_fail";
+  unit: string | null;
+  min: number | null;
+  max: number | null;
+  source_text: string | null;
+};
+
+/** The latest value of a measured step; out of spec is the server's judgement. */
+export type StepReading = {
+  step: number;
+  kind: "number" | "pass_fail";
+  value: number | null;
+  passed: boolean | null;
+  unit: string | null;
+  min: number | null;
+  max: number | null;
+  out_of_spec: boolean;
+  by: string;
+  at: string;
+};
+
+/** Whether a step asks for a value at all. */
+export function measured(step: Step): boolean {
+  return step.field != null && step.field.kind !== "checkbox";
+}
+
+/** "4–6 mm", "≤ 70 °C": the range as the screens print it. */
+export function rangeText(field: { min: number | null; max: number | null; unit: string | null }): string {
+  const unit = field.unit ? ` ${field.unit}` : "";
+  if (field.min !== null && field.max !== null) return `${field.min}–${field.max}${unit}`;
+  if (field.max !== null) return `ไม่เกิน ${field.max}${unit}`;
+  if (field.min !== null) return `ไม่ต่ำกว่า ${field.min}${unit}`;
+  return "";
+}
 
 export type StepKind = "normal" | "isolation" | "verify" | "restore" | "hazard";
 export type IsolationPoint = { point_id: string; label: string; energy: string };
@@ -134,6 +173,8 @@ export type Ticket = {
   engineer?: string | null;
   // Isolation, point by point (ADR-135).
   confirmations?: PointConfirmed[];
+  // The latest value of each measured step (ADR-148).
+  readings?: StepReading[];
   locks?: LockOn[];
   your_lock_numbers?: string[];
   missing_verify?: boolean;

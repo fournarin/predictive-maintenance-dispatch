@@ -11,6 +11,7 @@ pure function of its inputs (invariant 10).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -20,6 +21,7 @@ from psycopg import Connection
 from pdm.contracts import (
     Assignee,
     BlockedReason,
+    FieldKind,
     Finding,
     FindingRef,
     LockState,
@@ -440,6 +442,10 @@ class WorkOrders:
         blocked = self._unfinished(conn, ref, order, user, before=step, now=now)
         if blocked is not None:
             raise TransitionRefused(f"ขั้นที่ {blocked} ยังยืนยันไม่ครบ ไปขั้นถัดไปไม่ได้")
+        # A measured step is not passed by moving on (ADR-148): its value is the record.
+        unmeasured = self._unmeasured(conn, ref, order, before=step)
+        if unmeasured is not None:
+            raise TransitionRefused(f"ขั้นที่ {unmeasured} ยังไม่ได้บันทึกค่าที่วัด ไปขั้นถัดไปไม่ได้")
         repo.record_step(conn, ref, step=step, user=user, now=now)
         # A wait starts when the step is reached, so leaving the page does not stop the clock.
         if order.playbook_snapshot[step - 1].wait_minutes is not None:
@@ -447,6 +453,68 @@ class WorkOrders:
                 conn, ref, step=step, point_id="", item=locks.WAIT_STARTED, user=user, now=now
             )
         return step
+
+    def _unmeasured(
+        self, conn: Connection[Any], ref: str, order: WorkOrder, *, before: int
+    ) -> int | None:
+        """The first measured step before `before` with no value recorded, 1-based."""
+        recorded = {one.step for one in repo.readings(conn, ref)}
+        for index, one in enumerate(order.playbook_snapshot[: before - 1], start=1):
+            measured = one.field is not None and one.field.kind is not FieldKind.CHECKBOX
+            if measured and index not in recorded:
+                return index
+        return None
+
+    def record_reading(
+        self,
+        conn: Connection[Any],
+        ref: str,
+        *,
+        user: UserId,
+        step: int,
+        value: float | None = None,
+        passed: bool | None = None,
+    ) -> repo.StepReading:
+        """What a measured step found, judged against the range in the snapshot (ADR-148).
+
+        Only by somebody on the job and only on a step they have reached. The
+        range is the order's own, from `playbook_snapshot`, so a playbook
+        re-approved since cannot change what this job's value is judged
+        against; out of spec is computed here and never sent by a screen.
+        """
+        order = self._live(conn, ref)
+        if not domain.holds_it(order, user):
+            raise TransitionRefused(f"คุณยังไม่ได้รับงาน {ref} กด “รับงานและเริ่มทำ” ก่อน")
+        if not 1 <= step <= len(order.playbook_snapshot):
+            raise ValueError(f"ใบงาน {ref} มี {len(order.playbook_snapshot)} ขั้น ไม่มีขั้นที่ {step}")
+        if step > (repo.step_reached(conn, ref) or 1):
+            raise TransitionRefused(f"ยังไม่ถึงขั้นที่ {step} บันทึกค่าของขั้นนี้ไม่ได้")
+        field = order.playbook_snapshot[step - 1].field
+        if field is None or field.kind is FieldKind.CHECKBOX:
+            raise ValueError(f"ขั้นที่ {step} ไม่ได้ให้บันทึกค่า")
+        if field.kind is FieldKind.NUMBER:
+            if value is None or passed is not None or not math.isfinite(value):
+                raise ValueError(f"ขั้นที่ {step} ต้องบันทึกเป็นตัวเลข ({field.unit})")
+            out = field.out_of_spec(value)
+        else:
+            if passed is None or value is not None:
+                raise ValueError(f"ขั้นที่ {step} ต้องบันทึกว่าผ่านหรือไม่ผ่าน")
+            out = not passed
+        reading = repo.StepReading(
+            work_order_ref=ref,
+            step=step,
+            kind=field.kind.value,
+            value=value,
+            passed=passed,
+            unit=field.unit,
+            min_value=field.min,
+            max_value=field.max,
+            out_of_spec=out,
+            recorded_by=str(user),
+            recorded_at=self.clock.now(),
+        )
+        repo.add_reading(conn, reading)
+        return reading
 
     def _unfinished(
         self,
@@ -748,6 +816,14 @@ class WorkOrders:
             )
         if blocked_minutes > 0 and not blocked_reason:
             raise ValueError("ถ้ามีเวลารอ ต้องเลือกเหตุผลด้วย: รออะไหล่ รอสายหยุด หรือรอคนช่วย")
+        # "Fixed" says the procedure was done, and a measured step is done by its
+        # value (ADR-148): a last step's value is not guarded by moving on, so here.
+        if outcome is WorkOutcome.FIXED:
+            unmeasured = self._unmeasured(conn, ref, order, before=len(order.playbook_snapshot) + 1)
+            if unmeasured is not None:
+                raise ValueError(
+                    f"ขั้นที่ {unmeasured} ยังไม่ได้บันทึกค่าที่วัด จึงปิดว่าแก้แล้วไม่ได้ บันทึกค่าก่อน หรือเลือกผลอื่น"
+                )
         # Agreed with the register, and carried at the top of the note (REQ-H-06, ADR-135).
         technician_feedback = self._lock_answer(
             conn, ref, order, user, lock_state, lock_reason, technician_feedback

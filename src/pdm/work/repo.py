@@ -1073,3 +1073,68 @@ def adopt_playbook(
             },
         )
         return [row[0] for row in cur.fetchall()]
+
+
+class StepReading(NamedTuple):
+    """One value recorded at a measured step (ADR-148)."""
+
+    work_order_ref: str
+    step: int
+    kind: str
+    value: float | None
+    passed: bool | None
+    unit: str | None
+    min_value: float | None
+    max_value: float | None
+    out_of_spec: bool
+    recorded_by: str
+    recorded_at: datetime
+
+
+def add_reading(conn: Connection[Any], reading: StepReading) -> None:
+    """Append a recording; the latest per step is the step's value."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO step_reading (work_order_ref, step, kind, value, passed, unit,
+                                      min_value, max_value, out_of_spec, recorded_by, recorded_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            tuple(reading),
+        )
+
+
+def readings(conn: Connection[Any], work_order_ref: str) -> list[StepReading]:
+    """The latest recording of each measured step of one order, in step order."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT DISTINCT ON (step) work_order_ref, step, kind, value, passed, unit,
+                   min_value, max_value, out_of_spec, recorded_by, recorded_at
+              FROM step_reading WHERE work_order_ref = %s
+             ORDER BY step, recorded_at DESC, reading_id DESC
+            """,
+            (work_order_ref,),
+        )
+        return [StepReading(*row) for row in cur.fetchall()]
+
+
+def readings_on_machine(
+    conn: Connection[Any], machine_id: MachineId, *, limit: int
+) -> list[StepReading]:
+    """The latest value of each measured step on this machine's orders, newest first."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT * FROM (
+                SELECT DISTINCT ON (r.work_order_ref, r.step) r.work_order_ref, r.step, r.kind,
+                       r.value, r.passed, r.unit, r.min_value, r.max_value, r.out_of_spec,
+                       r.recorded_by, r.recorded_at
+                  FROM step_reading r JOIN work_order w USING (work_order_ref)
+                 WHERE w.machine_id = %s
+                 ORDER BY r.work_order_ref, r.step, r.recorded_at DESC, r.reading_id DESC
+            ) latest ORDER BY recorded_at DESC LIMIT %s
+            """,
+            (machine_id, limit),
+        )
+        return [StepReading(*row) for row in cur.fetchall()]

@@ -86,6 +86,32 @@ export async function confirmPoint(ref: string, step: number, point: string, ite
   redirect(response.ok ? back : `${back}&error=${encodeURIComponent(await reason(response))}`);
 }
 
+/**
+ * What a measured step found (ADR-148): a number, or pass/fail. The API judges
+ * it against the order's own range and says out of spec; nothing here does.
+ * Bound and always redirecting back to the step, like `confirmPoint`.
+ */
+export async function recordReading(ref: string, step: number, kind: "number" | "pass_fail", form: FormData): Promise<void> {
+  const back = `/work/${encodeURIComponent(ref)}/steps?step=${step}`;
+  let body: { value: number } | { passed: boolean };
+  if (kind === "number") {
+    const typed = String(form.get("value") ?? "").trim().replace(",", ".");
+    const value = Number(typed);
+    if (typed === "" || !Number.isFinite(value)) {
+      redirect(`${back}&error=${encodeURIComponent("พิมพ์ค่าที่วัดได้เป็นตัวเลข")}`);
+    }
+    body = { value };
+  } else {
+    body = { passed: String(form.get("passed")) === "yes" };
+  }
+  const response = await callApi(`/work-orders/${encodeURIComponent(ref)}/steps/${step}/reading`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  redirect(response.ok ? back : `${back}&error=${encodeURIComponent(await reason(response))}`);
+}
+
 export type HandoverState = { error: string | null };
 
 /**

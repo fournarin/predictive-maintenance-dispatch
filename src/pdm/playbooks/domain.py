@@ -25,6 +25,7 @@ from pdm.contracts import (
     SymptomCode,
     UserId,
 )
+from pdm.playbooks.fields import field_from_text
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -109,8 +110,45 @@ def apply_edits(
     """
     rewritten = {edit.index: edit.after for edit in edits}
     return tuple(
-        step.model_copy(update={"text": rewritten[index]}) if index in rewritten else step
+        _reworded(step, rewritten[index]) if index in rewritten else step
         for index, step in enumerate(steps)
+    )
+
+
+def _reworded(step: PlaybookStep, text: str) -> PlaybookStep:
+    """A step with the approver's words, its measured field read again from them.
+
+    A measured step's range quotes the step's own words (ADR-148). A rewording
+    that keeps the quoted range keeps the field; one that changes it gets the
+    field the new words state, or none, so an approver who corrects "4 to 6 mm"
+    to "4 to 5 mm" corrects the range too, and one who removes the figure
+    removes the measurement. What the screen shows before approval is the same
+    reading (`field_from_text`), so nothing changes behind the approver's back.
+    """
+    field = step.field
+    if field is not None and field.source_text is not None and field.source_text not in text:
+        field = field_from_text(text)
+    return PlaybookStep.model_validate(step.model_dump() | {"text": text, "field": field})
+
+
+def unmeasured(
+    steps: tuple[PlaybookStep, ...], numbers: tuple[int, ...]
+) -> tuple[PlaybookStep, ...]:
+    """The steps with the approver's "not a measurement" applied (ADR-148).
+
+    A range read from the words can be a range the step does not ask anyone
+    to check. The approver is the one who can say, and saying so makes the
+    step a checkbox again; it never adds or changes a range.
+    """
+    for number in numbers:
+        if not 1 <= number <= len(steps):
+            raise ValueError(f"there is no step {number} to change")
+        if steps[number - 1].field is None:
+            raise ValueError(f"step {number} records no value; there is no measurement to remove")
+    drop = set(numbers)
+    return tuple(
+        step.model_copy(update={"field": None}) if number in drop else step
+        for number, step in enumerate(steps, start=1)
     )
 
 

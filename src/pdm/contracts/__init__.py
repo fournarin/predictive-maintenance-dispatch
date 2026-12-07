@@ -17,6 +17,7 @@ given.
 from pdm.contracts.enums import (
     AssigneeRole,
     BlockedReason,
+    FieldKind,
     FindingKind,
     FindingStatus,
     LockState,
@@ -65,6 +66,7 @@ from pdm.contracts.work import (
     Playbook,
     PlaybookStep,
     Signal,
+    StepField,
     WorkOrder,
     WorkSegment,
 )
@@ -77,6 +79,7 @@ __all__ = [
     "BlockedReason",
     "ComponentLabel",
     "DocumentId",
+    "FieldKind",
     "Finding",
     "FindingKind",
     "FindingRef",
@@ -104,6 +107,7 @@ __all__ = [
     "SkillId",
     "Station",
     "StationId",
+    "StepField",
     "StepKind",
     "SymptomCode",
     "Technician",
