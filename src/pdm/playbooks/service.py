@@ -34,12 +34,17 @@ from pdm.playbooks.domain import (
     Proposal,
     ProposalOrigin,
     ProposalStatus,
+    RangeEdit,
     Served,
     apply_edits,
     edits_between,
     energy_problems,
+    off_page_changes,
     primary_source,
+    reread_conditions,
+    step_changes,
     unmeasured,
+    with_ranges,
 )
 
 
@@ -130,6 +135,8 @@ class PlaybookStore:
         thai_steps: tuple[str, ...] | None = None,
         thai_tools: tuple[str, ...] | None = None,
         not_measured: tuple[int, ...] = (),
+        ranges: tuple[RangeEdit, ...] = (),
+        off_page: tuple[int, ...] = (),
     ) -> Playbook:
         """Apply a pending proposal to the served row.
 
@@ -179,6 +186,9 @@ class PlaybookStore:
         # "Not a measurement": the drafted range stays on the proposal row and
         # the approved steps go without it, so the difference names the approver.
         steps = unmeasured(steps, not_measured)
+        # What a step records, set by the approver from words quoted out of it (ADR-150).
+        steps = with_ranges(steps, ranges)
+        steps = reread_conditions(steps, {edit.index for edit in edits})
         if thai_steps is not None:
             steps = in_thai(steps, thai_steps)
         tools_th = tools_in_thai(pending.tools, thai_tools) if thai_tools is not None else ()
@@ -230,6 +240,7 @@ class PlaybookStore:
             decided_at=now,
             note=note,
             edits=edits,
+            changes=step_changes(pending.steps, steps) + off_page_changes(steps, off_page),
         )
 
         # Built through the contract, so invariant 4 - every step in an approved

@@ -36,3 +36,25 @@ test("the engineer reads a draft beside its page and sends it back", async ({ br
   await expect.poll(() => one(`SELECT status FROM playbook_proposal WHERE proposal_id = ${id}`)).not.toBe("pending");
   await context.close();
 });
+
+test("an edited step not on its page is held until the engineer says so, and the edit is kept", async ({ browser }) => {
+  const { id } = fileDraft();
+  const { context, page } = await as(browser, "eng-1", DESK);
+  await page.goto(`/review/${id}`);
+  await page.getByText("แก้ข้อความก่อนอนุมัติ").click();
+  const reworded = "Replace the widget with a new one.";
+  await page.locator('textarea[name="step"]').first().fill(reworded);
+  await page.locator('select[name="required_skill"]').selectOption({ index: 1 });
+  await page.getByRole("button", { name: "อนุมัติ", exact: true }).click();
+  // ADR-150: said before approving, with the edit still in the box.
+  await expect(page.locator("form p.error")).toContainText("ไม่พบในหน้าคู่มือที่อ้าง");
+  expect(one(`SELECT status FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe("pending");
+  await expect(page.locator('textarea[name="step"]').first()).toHaveValue(reworded);
+  await page.getByLabel(/อนุมัติทั้งที่ข้อความที่แก้ของขั้นที่ 1/).check();
+  await page.getByRole("button", { name: "อนุมัติ", exact: true }).click();
+  await expect.poll(() => one(`SELECT status FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe("applied");
+  expect(one(`SELECT edits->0->>'after' FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe(reworded);
+  // The confirmation is on the record, with the words approved.
+  expect(one(`SELECT step_changes->0->>'what' FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe("off_page");
+  await context.close();
+});

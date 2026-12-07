@@ -11,11 +11,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from pdm.contracts import (
     DocumentId,
+    FieldKind,
     MachineModel,
     Playbook,
     PlaybookStatus,
@@ -26,7 +28,7 @@ from pdm.contracts import (
     SymptomCode,
     UserId,
 )
-from pdm.playbooks.fields import condition_from_text, field_from_text
+from pdm.playbooks.fields import condition_from_text, field_from_quote, field_from_text
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -137,13 +139,138 @@ def _reworded(step: PlaybookStep, text: str, earlier: Sequence[StepField | None]
     # again from the new words when they go - so rewording is how a wrongly read
     # condition is corrected or removed.
     when = step.when
-    if when is not None and (
-        when.source_text not in text
+    if (
+        when is None
+        or when.source_text not in text
         or (when.again_text is not None and when.again_text not in text)
     ):
+        # Read again from the new words: kept, changed, removed - or set, when
+        # the rewording is what makes the step conditional.
         when = condition_from_text(text, earlier)
     return PlaybookStep.model_validate(
         step.model_dump() | {"text": text, "field": field, "when": when}
+    )
+
+
+class RangeEdit(BaseModel):
+    """What one step records, as the approver set it (ADR-150).
+
+    `kind` checkbox removes a field; pass_fail sets a check; number sets a range
+    read from `words`, which the approver quotes from the step itself.
+    """
+
+    model_config = _FROZEN
+
+    step: int = Field(ge=1)
+    kind: FieldKind
+    words: str | None = None
+
+
+def with_ranges(
+    steps: tuple[PlaybookStep, ...], ranges: tuple[RangeEdit, ...]
+) -> tuple[PlaybookStep, ...]:
+    """The steps with the approver's fields applied, each read from quoted words."""
+    by_step: dict[int, RangeEdit] = {}
+    for one in ranges:
+        if not 1 <= one.step <= len(steps):
+            raise ValueError(f"there is no step {one.step} to change")
+        if one.step in by_step:
+            raise ValueError(f"step {one.step} is set twice")
+        by_step[one.step] = one
+    if not by_step:
+        return steps
+    with_set = tuple(
+        step.model_copy(
+            update={
+                "field": field_from_quote(step.text, by_step[number].kind, by_step[number].words)
+            }
+        )
+        if number in by_step
+        else step
+        for number, step in enumerate(steps, start=1)
+    )
+    return with_set
+
+
+def reread_conditions(
+    steps: tuple[PlaybookStep, ...], indexes: set[int]
+) -> tuple[PlaybookStep, ...]:
+    """The reworded steps' conditions read again against the final fields (ADR-150).
+
+    Only the steps the approver reworded: their words are the approver's own,
+    on the card they edited, so "If deflection is outside that range" typed in
+    the same approval that makes the step before a measurement becomes the
+    condition it says. A step the approver did not touch is never given a
+    condition they did not see; a change that leaves one reading nothing is
+    refused instead (`condition_problems`).
+    """
+    out: list[PlaybookStep] = []
+    for index, step in enumerate(steps):
+        if index in indexes:
+            when = condition_from_text(step.text, [one.field for one in out])
+            step = step if when == step.when else step.model_copy(update={"when": when})
+        out.append(step)
+    return tuple(out)
+
+
+class StepChange(BaseModel):
+    """A change to what a step records or when it applies, before and after (ADR-150).
+
+    Text edits are `StepEdit` (ADR-064) and feed the edit rate; these are the
+    rest of what an approver can change, kept on the proposal for the same
+    reason: the playbook row is overwritten on the next approval.
+    """
+
+    model_config = _FROZEN
+
+    index: int = Field(ge=0)
+    what: str = Field(pattern="^(field|condition|off_page)$")
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+
+
+def step_changes(
+    drafted: tuple[PlaybookStep, ...], approved: tuple[PlaybookStep, ...]
+) -> tuple[StepChange, ...]:
+    """Every field and condition the approval changed, position for position."""
+    found: list[StepChange] = []
+    for index, (before, after) in enumerate(zip(drafted, approved, strict=True)):
+        for what, old, new in (
+            ("field", before.field, after.field),
+            ("condition", before.when, after.when),
+        ):
+            if old != new:
+                found.append(
+                    StepChange(
+                        index=index,
+                        what=what,
+                        before=None if old is None else old.model_dump(mode="json"),
+                        after=None if new is None else new.model_dump(mode="json"),
+                    )
+                )
+    return tuple(found)
+
+
+def off_page_changes(
+    steps: tuple[PlaybookStep, ...], numbers: tuple[int, ...]
+) -> tuple[StepChange, ...]:
+    """The steps approved although their words were not found on the cited page (ADR-150).
+
+    The review screen finds them (ADR-146's check on the approver's words) and
+    holds the approval until the approver confirms; the confirmation is kept
+    here, with the words as approved, so the record says it was a decision.
+    """
+    for number in numbers:
+        if not 1 <= number <= len(steps):
+            raise ValueError(f"there is no step {number}")
+    return tuple(
+        StepChange(
+            index=number - 1,
+            what="off_page",
+            before=None,
+            after={"text": steps[number - 1].text, "page": steps[number - 1].page},
+        )
+        for number in sorted(set(numbers))
     )
 
 

@@ -29,12 +29,15 @@ export function Decisions({
   proposedMinutes,
   tools,
   skills,
-  measured = [],
+  fields = [],
+  cites = [],
 }: {
   proposalId: number;
   steps: string[];
-  /** Steps with a drafted range: the approver may say one is not a value to record (ADR-148). */
-  measured?: { number: number; range: string }[];
+  /** Each step's citation as "document#page", for the found-on-page check on the approver's words. */
+  cites?: string[];
+  /** What each step records as drafted, position for position (ADR-148, ADR-150). */
+  fields?: { kind: "checkbox" | "number" | "pass_fail"; words: string }[];
   proposedSkill: string | null;
   proposedMinutes: number | null;
   tools: string[];
@@ -88,23 +91,55 @@ export function Decisions({
               ))}
             </fieldset>
 
-            {measured.length > 0 && (
-              <fieldset>
-                <legend>ค่าที่ให้ช่างบันทึก</legend>
-                <p className="muted">
-                  ระบบอ่านเกณฑ์จากคำในขั้นนั้นเอง ถ้าขั้นไหนไม่ใช่ค่าที่ช่างต้องวัด ให้ติ๊กไว้ ขั้นนั้นจะเป็นขั้นธรรมดา
-                  ถ้าเกณฑ์ผิด ให้แก้ข้อความของขั้นนั้นด้านล่าง ระบบจะอ่านเกณฑ์ใหม่จากข้อความที่แก้
-                </p>
-                {measured.map((one) => (
-                  <label className="field check" key={one.number} style={{ padding: "0 0.75rem" }}>
-                    <input type="checkbox" name="not_measured" value={one.number} />
-                    <span>{`ขั้นที่ ${one.number} ไม่ใช่ค่าที่ต้องวัด (เกณฑ์ที่อ่านได้ ${one.range})`}</span>
-                  </label>
-                ))}
-              </fieldset>
+            {/* ADR-150: what each step asks the technician to record. The approver decides that a step is a
+                measurement; the range itself is still read from words quoted out of the step. */}
+            <details open={approval.steps !== undefined || fields.some((one) => one.kind !== "checkbox")}>
+              <summary>ค่าที่ให้ช่างบันทึก</summary>
+              <p className="muted">
+                เลือกว่าขั้นไหนให้ช่างบันทึกค่า ถ้าเป็นตัวเลข ให้ยกคำจากขั้นนั้นที่บอกช่วงค่าพร้อมหน่วยตรงตัว เช่น “4 to 6 mm”
+                ระบบอ่านเกณฑ์จากคำที่ยกมาเท่านั้น ไม่รับตัวเลขที่พิมพ์เอง
+              </p>
+              {steps.map((text, index) => {
+                const drafted = fields[index] ?? { kind: "checkbox" as const, words: "" };
+                return (
+                  <div className="field" key={index} style={{ padding: "0 0.75rem" }}>
+                    <span>
+                      ขั้นที่ {index + 1} <small className="muted">· {text}</small>
+                    </span>
+                    <input type="hidden" name="range_original" value={`${drafted.kind}|${drafted.words}`} />
+                    <select
+                      name="range_kind"
+                      key={`kind-${index}-${approval.rangeKinds?.[index] ?? ""}`}
+                      defaultValue={approval.rangeKinds?.[index] ?? drafted.kind}
+                      aria-label={`ขั้นที่ ${index + 1} ให้บันทึก`}
+                    >
+                      <option value="checkbox">ไม่ต้องบันทึกค่า</option>
+                      <option value="number">ตัวเลขตามช่วงในคู่มือ</option>
+                      <option value="pass_fail">ผ่าน / ไม่ผ่าน</option>
+                    </select>
+                    <input
+                      name="range_words"
+                      key={`words-${index}-${approval.rangeWords?.[index] ?? ""}`}
+                      defaultValue={approval.rangeWords?.[index] ?? drafted.words}
+                      lang="en"
+                      placeholder="คำจากขั้นนี้ที่บอกช่วงค่า"
+                      aria-label={`ขั้นที่ ${index + 1} คำที่บอกช่วงค่า`}
+                    />
+                  </div>
+                );
+              })}
+            </details>
+
+            {approval.unmatched && (
+              // ADR-146's check on the approver's own words: said before approving, not after.
+              <label className="field check" style={{ padding: "0 0.75rem" }}>
+                <input type="hidden" name="unmatched_steps" value={approval.unmatched.join(",")} />
+                <input type="checkbox" name="confirm_unmatched" value="yes" />
+                <span>{`อนุมัติทั้งที่ข้อความที่แก้ของขั้นที่ ${approval.unmatched.join(", ")} ไม่พบในหน้าคู่มือที่อ้าง`}</span>
+              </label>
             )}
 
-            <details>
+            <details open={approval.steps !== undefined}>
               <summary>แก้ข้อความก่อนอนุมัติ</summary>
               <p className="muted">
                 แก้ได้เฉพาะข้อความ ที่มาของแต่ละขั้น (เอกสารและหน้า) ติดไปกับขั้นนั้นเสมอ
@@ -121,7 +156,13 @@ export function Decisions({
                       with and nothing rests on it: the diff it produces is stored
                       beside the text that was actually approved. */}
                   <input type="hidden" name="original" value={text} />
-                  <textarea name="step" rows={3} defaultValue={text} />
+                  <input type="hidden" name="cite" value={cites[index] ?? ""} />
+                  <textarea
+                    name="step"
+                    rows={3}
+                    key={`step-${index}-${approval.steps?.[index] ?? ""}`}
+                    defaultValue={approval.steps?.[index] ?? text}
+                  />
                 </label>
               ))}
             </details>
@@ -158,7 +199,12 @@ export function Decisions({
                 "robot_mechanical", and anything else is refused (invariant 13). */}
             <label className="field">
               <span>ทักษะที่ต้องใช้</span>
-              <select name="required_skill" defaultValue={proposedSkill ?? ""} required>
+              <select
+                name="required_skill"
+                key={`skill-${approval.skill ?? ""}`}
+                defaultValue={approval.skill ?? proposedSkill ?? ""}
+                required
+              >
                 {proposedSkill === null && <option value="">เลือกทักษะ</option>}
                 {skills.map((one) => (
                   <option key={one.skill} value={one.skill}>
@@ -177,7 +223,8 @@ export function Decisions({
                 name="estimated_minutes"
                 type="number"
                 min={1}
-                defaultValue={proposedMinutes ?? ""}
+                key={`minutes-${approval.minutes ?? ""}`}
+                defaultValue={approval.minutes || (proposedMinutes ?? "")}
                 required={proposedMinutes === null}
               />
             </label>
@@ -186,7 +233,14 @@ export function Decisions({
                   and nothing drafts this, so leaving it at one quietly makes
                   load_ratio read low. */}
               <span>ต้องใช้ช่างกี่คน</span>
-              <input name="required_technicians" type="number" min={1} max={4} defaultValue={1} />
+              <input
+                name="required_technicians"
+                type="number"
+                min={1}
+                max={4}
+                key={`technicians-${approval.technicians ?? ""}`}
+                defaultValue={approval.technicians || 1}
+              />
             </label>
 
             <button type="submit" disabled={approving}>

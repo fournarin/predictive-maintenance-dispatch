@@ -3,8 +3,23 @@
 import { redirect } from "next/navigation";
 
 import { callApi } from "@/lib/api";
+import { locate } from "@/lib/drafts";
+import { evidence } from "@/lib/review";
 
-export type DecisionState = { error: string | null; thai?: string[]; thaiTools?: string[] };
+export type DecisionState = {
+  error: string | null;
+  thai?: string[];
+  thaiTools?: string[];
+  /** Step numbers whose edited words are not on their cited page; approving needs a tick (ADR-150). */
+  unmatched?: number[];
+  /** What the approver typed, handed back so a held approval keeps it (ADR-150). */
+  steps?: string[];
+  rangeKinds?: string[];
+  rangeWords?: string[];
+  skill?: string;
+  minutes?: string;
+  technicians?: string;
+};
 
 /**
  * What the API said, turned into something a reviewer can act on.
@@ -93,6 +108,47 @@ export async function approve(
   if (notMeasured.length > 0) {
     body.not_measured = notMeasured;
   }
+  // What each step records, sent only where the approver changed it (ADR-150).
+  const kinds = form.getAll("range_kind").map(String);
+  const words = form.getAll("range_words").map((one) => String(one).trim());
+  const originals = form.getAll("range_original").map(String);
+  const ranges = kinds.flatMap((kind, index) =>
+    `${kind}|${words[index] ?? ""}` !== originals[index]
+      ? [{ step: index + 1, kind, words: kind === "number" ? words[index] ?? "" : null }]
+      : [],
+  );
+  if (ranges.length > 0) {
+    body.ranges = ranges;
+  }
+
+  // ADR-146's check, on the approver's own words: a rewording that is no longer
+  // on the cited page is said before approval and needs a tick, because the
+  // citation would then prove words nobody can find there (ADR-150).
+  // The citations travel with the form: reading the proposal again would mark it
+  // opened and reset the review timer the report measures (ADR-064).
+  const unmatched = changed ? await notOnTheirPage(form.getAll("cite").map(String), rewritten, original) : [];
+  // A tick confirms the steps it named and no others: a step reworded after it was shown is held again.
+  const confirmed =
+    form.get("confirm_unmatched") === "yes"
+      ? String(form.get("unmatched_steps") ?? "").split(",").filter(Boolean).map(Number)
+      : [];
+  if (unmatched.length > 0) {
+    body.off_page = unmatched;
+  }
+  if (unmatched.some((number) => !confirmed.includes(number))) {
+    return {
+      error: `ข้อความที่แก้ของขั้นที่ ${unmatched.join(", ")} ไม่พบในหน้าคู่มือที่อ้าง ตรวจอีกครั้ง หรือติ๊กยืนยันแล้วกดอนุมัติ`,
+      unmatched,
+      thai: form.getAll("thai").map(String),
+      thaiTools: form.getAll("thai_tool").map(String),
+      steps: rewritten,
+      rangeKinds: kinds,
+      rangeWords: words,
+      skill,
+      minutes,
+      technicians,
+    };
+  }
 
   const response = await callApi(`/playbooks/queue/${id}/approve`, {
     method: "POST",
@@ -106,6 +162,12 @@ export async function approve(
       error: await refusal(response),
       thai: form.getAll("thai").map(String),
       thaiTools: form.getAll("thai_tool").map(String),
+      steps: rewritten,
+      rangeKinds: kinds,
+      rangeWords: words,
+      skill,
+      minutes,
+      technicians,
     };
   }
   redirect("/review?done=approved");
@@ -168,4 +230,20 @@ export async function dismiss(
     return { error: await refusal(response), thai: form.getAll("thai").map(String) };
   }
   redirect("/review?done=dismissed");
+}
+
+/** Step numbers whose rewritten words are not found on the page the step cites ("doc#page"). */
+async function notOnTheirPage(cites: string[], rewritten: string[], original: string[]): Promise<number[]> {
+  const found: number[] = [];
+  for (const [index, text] of rewritten.entries()) {
+    if (text === original[index]) continue;
+    const cite = cites[index];
+    if (!cite || !cite.includes("#")) continue;
+    const doc = cite.slice(0, cite.lastIndexOf("#"));
+    const pageNumber = Number(cite.slice(cite.lastIndexOf("#") + 1));
+    const page = await evidence(doc, pageNumber).catch(() => null);
+    // A page the index never read cannot be checked: said by the screen already, not a refusal here.
+    if (page?.text && locate(page.text, text) === null) found.push(index + 1);
+  }
+  return found;
 }
