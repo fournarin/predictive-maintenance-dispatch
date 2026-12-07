@@ -113,10 +113,10 @@ pre-redesign review, gaps, loops, notes and health screens still work in the old
 | E-05 | Edit Thai line by line | Spec; Old UI | WC review |
 | E-06 | Approve only when every step is checked | Spec; Old UI | WC review |
 | E-07 | Unapproved draft labelled | Built (2026-12-05, ADR-146): "ร่าง ยังไม่อนุมัติ" on the draft and in the queue | PT test_review_queue |
-| E-08 | "No steps yet" split into 4 reasons | Spec; Old UI | spec eng-gaps |
-| E-09 | Loops as a table | Spec; Old UI | PT test_the_improvement_loops |
-| E-10 | Machine health as a sortable table | Spec; Old UI | PT test_machine_health_on_the_overview |
-| E-11 | Filter technician notes | Spec; Old UI | WT notes.test.ts |
+| E-08 | "No steps yet" split into 4 reasons | Built (2026-12-07, PLAN M10): four panels with counts - symptoms, PM tasks, drafts waiting, steps to re-check after a manual changed; an empty one says "ไม่มี" | E2E a11y gaps@1280, gaps-engineer@1280 |
+| E-09 | Loops as a table | Partial (2026-12-07, PLAN M10): one table per loop in the third-generation look, a safety refusal first in its row; the fit of 5 short rows at 1280×800 not measured | PT test_the_improvement_loops; E2E a11y loops |
+| E-10 | Machine health as a sortable table | Partial (2026-12-07, PLAN M8): two lists of at most 50 rows on the overview, never blended; not a sortable table | PT test_machine_health_on_the_overview |
+| E-11 | Filter technician notes | Partial (2026-12-07, PLAN M10): notes as a table by symptom; no filter | WT notes.test.ts |
 | E-12 | Audit trail by WO number, printable | Spec | spec eng-audit |
 | E-13 | Open orders affected by an approval; refuse steps with no evidence | Spec | - |
 | E-14 | Safety-word hints only on the review page | Spec | - |
@@ -141,8 +141,8 @@ Cut from the build. The calm line overview is a spec (design/system line.py; sho
 
 | REQ | Status | Evidence |
 |---|---|---|
-| L-01 station plan in seq order | Spec; Old UI | spec line-overview; PT test_the_line_as_the_overview_draws_it |
-| L-02 open work never shown as "no signal" | Spec; Old UI | PT test_the_line_as_the_overview_draws_it |
+| L-01 station plan in seq order | Built (2026-12-07, PLAN M8): stations in `seq` order with buffers between them, the bottleneck by word, normal stations grey; a long line wraps instead of scrolling | PT test_the_line_as_the_overview_draws_it; web/measure/scale.spec.ts |
+| L-02 open work never shown as "no signal" | Partial (2026-12-07, PLAN M8): the overview's sensor list says above it that reports and planned work are on the board, but a machine with an open report and no Finding still reads "ไม่มีสัญญาณผิดปกติ" in that list | PT test_the_line_as_the_overview_draws_it |
 | L-03 ETA date + time + ± | Built on technician screens; Spec on the overview | SS set1 "ถึงเกณฑ์ราว ... ±2 ชม." |
 | L-04 shift load in words with its base | Spec; Old UI | WC check-the-overview-screen |
 | L-05 ETA in shift language | Future | - |
@@ -182,4 +182,4 @@ Cut from the build. The calm line overview is a spec (design/system line.py; sho
 
 ## Counts
 
-Of the 107 requirements: built 55, partial 23, spec 13, future 6, not verified 5, report 3, old ui 2. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.
+Of the 107 requirements: built 57, partial 27, spec 7, future 6, not verified 5, report 3, old ui 2. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.

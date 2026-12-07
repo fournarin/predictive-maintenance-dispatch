@@ -237,9 +237,11 @@
   align-items: center;
   min-width: 56px;
   padding: 4px 6px;
-  border: 1px solid var(--ok-mark);
+  /* A station running normally is grey: colour is kept for a state a person
+     must act on (DESIGN-SYSTEM 1, ISA-101; REQ-L-01). */
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-control);
-  background: var(--ok-tint);
+  background: var(--bg-subtle);
 }
 
 .v3 .ov3 .station.predicted {
@@ -253,7 +255,7 @@
 }
 
 .v3 .ov3 .marker {
-  color: var(--ok);
+  color: var(--ink-3);
   font-size: 18px;
   line-height: 1;
 }

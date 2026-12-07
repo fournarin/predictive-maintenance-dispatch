@@ -106,7 +106,7 @@ The technician's phone and the operator's report:
 
 <img src="docs/images/engineer-review.png" alt="The engineer's review screen on a desk: a drafted repair procedure, each step marked found or not found on the manual page it cites, the selected step's page on the right with the copied span highlighted, and approve, send back and dismiss below">
 
-<sub>The engineer's review screen, on synthetic data seeded by its screen check (`web/check-the-review-screen.py`): each drafted step is checked against the manual page it cites before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). The engineer's other screens (`/gaps`, `/loops`, `/notes`) and `/overview` still have the first-generation look.</sub>
+<sub>The engineer's review screen: each drafted step is a card marked found or not found on the manual page it cites, beside that page with the copied words highlighted, before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). Every screen is in the third-generation look ([ADR-147](docs/adr/0147-the-third-generation-look.md)).</sub>
 
 <details>
 <summary>Every screen, by role</summary>
@@ -116,7 +116,9 @@ The technician's phone and the operator's report:
 | `/work` | technician | My jobs - steps with page citations, isolation points, close, handover, print |
 | `/report` | everyone | Report a fault (the only screen an operator has) |
 | `/board` | shift lead | Confirm or reassign what the dispatch round proposed, with the reason |
-| `/overview` | shift lead, engineer | The line - stations, machine health, what is coming |
+| `/overview` | shift lead, engineer | The line - counts, the shift's load, stations, machine health, what is coming |
+| `/machines` | shift lead, engineer | One machine: what watches it, its readings, open and closed jobs, PM, manuals (read-only) |
+| `/technicians` | shift lead, engineer | The crew on shift and what each is on (read-only) |
 | `/review` | engineer | Approve drafted repair steps against the manual, one machine model at a time |
 | `/gaps` | engineer | Symptoms that reached a ticket with no approved steps |
 | `/loops` | engineer | What closed jobs and false alarms propose - shown, never applied automatically |
@@ -205,7 +207,7 @@ uv run ruff check . && uv run mypy && uv run lint-imports
   `ReplaySource` loads a CSV export ([plant-data](plant-data/README.md)); a live
   OPC UA source does not exist.
 - **Not yet tried by a technician.** One production-line engineer reviewed the
-  first screens, which led to the rebuild; the new screens cover 55 of 107
+  first screens, which led to the rebuild; the new screens cover 57 of 107
   requirements ([traceability](docs/design/TRACEABILITY.md), [ADR-014](docs/adr/0014-report-and-technician-trial-are-reserved-unconditionally.md)).
 - **Drafting is not measured on the plant's manuals**, which are under NDA. The
   two-manual figures (9/9, 8/9) came after fixes made on those same questions.
@@ -213,6 +215,10 @@ uv run ruff check . && uv run mypy && uv run lint-imports
   deployed but unused.
 - **PM history is unknown**, so on day one every PM task is due; real dates load
   with `scripts/import_plant_data.py --pm-history`.
+- **No reading history is stored**, so there are no trend charts: a screen shows
+  a Finding's own reading, threshold, rate and ETA as numbers. Parts and stock,
+  run hours and break times have no source and are not shown
+  ([PROGRESS](docs/redesign-2026-12/PROGRESS.md#left-out-on-purpose-no-data-source)).
 - **The improvement loops only propose.** Duration and threshold changes are
   shown to an engineer and applied by hand
   ([ADR-087](docs/adr/0087-the-improvement-loops-get-a-screen-and-no-write-path.md)).

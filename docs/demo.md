@@ -83,12 +83,16 @@ flag; a plant machine should not.
 
 | Sign in as | Password | Role | Offered |
 |---|---|---|---|
-| `tech-1` | `demo-technician` | สมชาย, technician | งานของฉัน · แจ้งซ่อม |
+| `tech-1` | `demo-technician` | สมชาย, technician | งานของฉัน · แจ้งซ่อม (phone screens, no sidebar) |
 | `tech-2` | `demo-technician-2` | วิชัย, technician | งานของฉัน · แจ้งซ่อม |
 | `tech-3` | `demo-technician-3` | พิมพ์ชนก, technician | งานของฉัน · แจ้งซ่อม |
-| `eng-1` | `demo-engineer` | ปราณี, engineer | อนุมัติขั้นตอน · ยังไม่มีขั้นตอน · สายการผลิต · ข้อเสนอปรับค่า |
-| `sup-1` | `demo-supervisor` | อนันต์, supervisor | กระดานงาน · สายการผลิต · แจ้งซ่อม |
+| `eng-1` | `demo-engineer` | ปราณี, engineer | ภาพรวม · เครื่องจักร · ช่าง, and under วิศวกร: ตรวจขั้นตอน · ยังไม่มีขั้นตอน · ข้อเสนอปรับค่า · บันทึกจากช่าง |
+| `sup-1` | `demo-supervisor` | อนันต์, supervisor | ภาพรวม · ใบงาน · เครื่องจักร · ช่าง · แจ้งซ่อม |
 | `op-1` | `demo-operator` | มาลี, operator | แจ้งซ่อม |
+
+The desk roles get these as a sidebar on the left, which can be collapsed and
+remembers that per browser; Ctrl+K (⌘K on a Mac) searches routes and machine IDs.
+A technician and an operator get phone screens with a back button and no sidebar.
 
 The web app is at **http://localhost:3000**, the API at
 **http://localhost:8000** (its `/docs` is the interactive one).
@@ -113,18 +117,22 @@ The web app is at **http://localhost:3000**, the API at
    PM due on the machine does not count - with one button to say it is a
    different fault. That is what stops four people seeing one stopped line from producing
    four tickets.
-2. **Sign in as `eng-1`** → tab **สายการผลิต** (`/overview`). The line drawn in
-   station order with its buffers to scale, a marker per station, what the shift
-   can absorb, and machine health as two lists that are never blended (ADR-063,
-   ADR-072).
+2. **Sign in as `eng-1`** → **ภาพรวม** (`/overview`). A row of counts (machines
+   watched, over threshold, predicted, open orders, technicians free), the shift's
+   load against the two bands `policy.yaml` sets, the line drawn in station order
+   with its buffers, a lamp per station, and machine health as two lists that are
+   never blended (ADR-063, ADR-072). **เครื่องจักร** opens any machine: what
+   `rules.yaml` watches on it, what an open Finding read, its open and closed jobs,
+   its PM tasks and its manuals. **ช่าง** lists the crew on shift and what each is
+   on. Both are read-only.
 3. **Still as `eng-1`**, ask for a draft and then approve it. This is the walk
    that makes ADR-003 something a person watches rather than a claim they are
    asked to accept.
 
-   Tab **ยังไม่มีขั้นตอน** (`/gaps`) lists the symptoms nothing serves. Open
-   **ให้ระบบร่างขั้นตอนจากคู่มือ** under one of them and type what to ask the manual - the
-   field is there because `SYM-014` retrieves nothing and "belt motor running
-   above 85 degrees" retrieves the page (ADR-040). The button is an engineer's
+   **ยังไม่มีขั้นตอน** (`/gaps`) lists the symptoms nothing serves. Open
+   **ขอร่างใหม่** on one of them and say what to ask the manual - the field
+   starts with the symptom's own words, because `SYM-014` retrieves nothing and
+   "belt motor running above 85 degrees" retrieves the page (ADR-040, ADR-121). The button is an engineer's
    only: drafting runs the reranker on the authoring worker, about 20-30 seconds
    a draft on CPU (ADR-097).
 
@@ -137,8 +145,10 @@ The web app is at **http://localhost:3000**, the API at
    ("กระแสแกน 1 เกิน 12.5 แอมป์ ทำอย่างไร"). Keep the figure in the question: it
    is what the drafter uses to choose the page (ADR-089).
 
-   Then tab **อนุมัติขั้นตอน** (`/review`): the draft beside the page it was
-   drafted from, provenance per step, and approve / edit / send back (ADR-064).
+   Then **ตรวจขั้นตอน** (`/review`): each drafted step as a card, marked found or
+   not found on the page it cites, beside that page in the manual viewer with
+   the copied words highlighted (ADR-146), and approve (with an optional edit of
+   the text first), send back or dismiss (ADR-064).
    Approve it, and the next ticket for that symptom carries those steps with
    their page numbers instead of a fallback estimate - which is principle 2 in
    one screen.
@@ -156,9 +166,13 @@ The web app is at **http://localhost:3000**, the API at
    สูงขึ้นเกิน 62 วินาที" on the M-710iC. The queue files it as **not found**
    rather than a draft, which is principle 5 on screen: a gap in the manuals is
    something a person has to see, not a guess to reject.
-4. **Sign in as `sup-1`**: the shift lead lands on **กระดานงาน** (`/board`), a
-   whiteboard of three columns - **รอคุณยืนยัน**, **ระบบกันไว้ก่อน** and
-   **ช่างกำลังทำ** (ADR-093). The report from step 1 is in the queue behind this
+4. **Sign in as `sup-1`**: the shift lead lands on **ใบงาน** (`/board`), a list
+   on the left and the selected job on the right. The tabs **ต้องทำ**,
+   **กำลังซ่อม** and **เสร็จแล้ว** split the work, and ต้องทำ groups it under
+   **รอคุณตัดสินใจ**, **ระบบกันไว้ก่อน** and **คุณพักไว้** (ADR-093). The job on
+   the right says why it exists and why it is ranked there, kept apart (ADR-005),
+   with the technician the round proposes and why, and the playbook the
+   technician will get. The report from step 1 is in the queue behind this
    panel: the job the operator raised reaches a technician only once somebody
    here has released it, which is the whole of the sentence above. Every placement a round decides waits here for the
    shift lead, which is what the advisor asked for on 2026-08-23 - a person
@@ -168,19 +182,21 @@ The web app is at **http://localhost:3000**, the API at
 5. **Sign in as `tech-1`**: the technician lands on **งานของฉัน** (`/work`). One job, why it exists, why
    it is ranked where it is, its steps, and closing it in two taps (ADR-061,
    ADR-062). Open this one on a phone if there is one in the room; it is built
-   for a screen at a machine, without JavaScript. **🖨️ พิมพ์ใบงาน** prints the
+   for a screen at a machine, without JavaScript. **พิมพ์ใบงาน** prints the
    same ticket on one page.
 
 ## What the demo cannot show yet, and why
 
 Say these rather than letting somebody find them.
 
-- **The review queue starts empty, and fills when somebody asks.** `seed_demo.py`
+- **The review queue starts empty, and fills as tickets arrive.** `seed_demo.py`
   queues each manual for indexing as it stores it, so retrieval has something to
-  find - but a draft is written only when an engineer asks for one, from the gaps
-  panel in step 3. Nothing drafts speculatively: every draft costs 20-30 seconds
-  of the authoring worker's CPU (ADR-097), and a queue that fills itself is a
-  queue its owner does not control.
+  find. A draft is written the first time a ticket is issued for a symptom with
+  no approved steps on that machine model, with the rule's own title as the
+  question (ADR-121), or when an engineer asks for one from the gaps panel in
+  step 3. It asks once per symptom and model, and never again by itself after a
+  draft has come back: each draft costs 20-30 seconds of the authoring worker's
+  CPU (ADR-097).
 
   It is **not** waiting on a model server. `worker-authoring` builds its drafter
   as `ExtractiveDrafter()` - the backend with no model in it (ADR-037 §9) - and
