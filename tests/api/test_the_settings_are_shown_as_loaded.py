@@ -25,7 +25,12 @@ pytestmark = pytest.mark.db
 
 NOW = datetime(2026, 3, 3, 8, 0, tzinfo=UTC)
 PASSWORD = "correct horse battery staple"
-PEOPLE = {Role.ENGINEER: "eng-1", Role.SUPERVISOR: "sup-1", Role.TECHNICIAN: "tech-1"}
+PEOPLE = {
+    Role.ENGINEER: "eng-1",
+    Role.SUPERVISOR: "sup-1",
+    Role.TECHNICIAN: "tech-1",
+    Role.OPERATOR: "op-1",
+}
 
 
 @pytest.fixture
@@ -96,6 +101,7 @@ def test_download_gives_the_file_as_it_is(world: dict[str, Any]) -> None:
     assert response.status_code == 200
     assert response.text == (config / "rules.yaml").read_text(encoding="utf-8")
     assert "attachment" in response.headers["content-disposition"]
+    # Starlette refuses a slash in the name; the list of three refuses the rest.
     assert client.get("/settings/..%2Fpyproject.toml").status_code == 404
     assert client.get("/settings/secrets.yaml").status_code == 404
 
@@ -105,3 +111,33 @@ def test_a_technician_is_not_shown_the_settings(world: dict[str, Any]) -> None:
     _as(client, Role.TECHNICIAN)
     assert client.get("/settings").status_code == 403
     assert client.get("/settings/plant.yaml").status_code == 403
+
+
+def test_a_missing_file_is_reported_not_a_failed_page(world: dict[str, Any]) -> None:
+    client, config = world["client"], world["config"]
+    _as(client, Role.ENGINEER)
+    (config / "rules.yaml").unlink()
+    body = client.get("/settings").json()
+    rules = next(one for one in body["files"] if one["name"] == "rules.yaml")
+    assert rules["readable"] is False and body["valid"] is False
+    assert any("rules.yaml" in problem for problem in body["problems"])
+    assert client.get("/settings/rules.yaml").status_code == 404
+
+
+def test_a_broken_file_gives_its_problems_one_each_without_a_header(
+    world: dict[str, Any],
+) -> None:
+    client, config = world["client"], world["config"]
+    _as(client, Role.ENGINEER)
+    (config / "policy.yaml").write_text("foo: [1,\n", encoding="utf-8")
+    problems = client.get("/settings").json()["problems"]
+    assert len(problems) == 1 and "policy.yaml" in problems[0]
+    assert "configuration is not usable" not in problems[0]
+
+
+def test_an_operator_and_nobody_are_not_shown_the_settings(world: dict[str, Any]) -> None:
+    client = world["client"]
+    _as(client, Role.OPERATOR)
+    assert client.get("/settings").status_code == 403
+    client.cookies.clear()
+    assert client.get("/settings").status_code == 401

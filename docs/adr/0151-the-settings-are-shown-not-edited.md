@@ -19,8 +19,12 @@ the owner's decision.
 1. **`GET /settings`** (engineer and shift lead, logged as `read_settings`)
    returns:
    - the three files as they are on disk, comments included, each with its
-     SHA-256 and whether it is the file the running API loaded at boot;
-   - the loader run again on the files on disk, with its problems;
+     SHA-256 and whether it is the file the running API loaded at boot. The
+     workers load the same files at their own boot, which the API cannot
+     see, so the screen speaks for the API and says a change needs both
+     restarted;
+   - the loader run again on the files on disk, with its problems. A missing
+     or unreadable file is reported, not a failed page;
    - the tables the loaded `Config` resolved: machines with station and line,
      shifts, skills, rules with threshold and severity, and two policy values
      a reader looks for first.

@@ -4,7 +4,7 @@
  */
 import { callApi } from "@/lib/api";
 
-export type ConfigFile = { name: string; text: string; sha256: string; as_loaded: boolean };
+export type ConfigFile = { name: string; text: string; sha256: string; as_loaded: boolean; readable: boolean };
 
 export type Settings = {
   timezone: string;

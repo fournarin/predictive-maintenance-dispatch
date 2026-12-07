@@ -17,12 +17,13 @@ export function GET(
     const one = sectionOf((await context.params).section);
     if (!one) return new Response("not found", { status: 404 });
     const response = await callApi(`/settings/${one.file}`);
-    return new Response(await response.text(), {
-      status: response.status,
-      headers: {
-        "content-type": response.headers.get("content-type") ?? "text/plain; charset=utf-8",
-        "content-disposition": response.headers.get("content-disposition") ?? `attachment; filename="${one.file}"`,
-      },
-    });
+    const headers: Record<string, string> = {
+      "content-type": response.headers.get("content-type") ?? "text/plain; charset=utf-8",
+    };
+    // Only the file itself is an attachment: an expired session's error is not saved as plant.yaml.
+    if (response.ok) {
+      headers["content-disposition"] = response.headers.get("content-disposition") ?? `attachment; filename="${one.file}"`;
+    }
+    return new Response(await response.text(), { status: response.status, headers });
   });
 }

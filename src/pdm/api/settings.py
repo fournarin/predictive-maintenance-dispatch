@@ -34,9 +34,12 @@ class ConfigFile(BaseModel):
     name: str
     text: str
     sha256: str
-    # False when the file on disk is not the one the running system loaded:
-    # a changed file takes effect only on restart.
+    # False when the file on disk is not the one the API loaded at boot: a
+    # changed file takes effect only on restart. The workers load the same
+    # files at their own boot, which this cannot see (ADR-151).
     as_loaded: bool
+    # False when the file is missing or cannot be read as UTF-8 text.
+    readable: bool = True
 
 
 class MachineRow(BaseModel):
@@ -108,17 +111,27 @@ def settings(
     directory = _directory(request)
     loaded: dict[str, str] = request.app.state.config_digests
     files = []
+    unreadable: list[str] = []
     for name in FILES:
-        text = (directory / name).read_text(encoding="utf-8")
+        try:
+            text = (directory / name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            # The case the report is for: say so, rather than fail the page.
+            unreadable.append(f"{name}: อ่านไฟล์ไม่ได้ ({type(error).__name__})")
+            files.append(ConfigFile(name=name, text="", sha256="", as_loaded=False, readable=False))
+            continue
         digest = _digest(text)
         files.append(
             ConfigFile(name=name, text=text, sha256=digest, as_loaded=loaded.get(name) == digest)
         )
-    try:
-        load_config(directory)
-        problems: tuple[str, ...] = ()
-    except ConfigError as error:
-        problems = tuple(str(error).splitlines()) or (str(error),)
+    problems: tuple[str, ...] = tuple(unreadable)
+    if not problems:
+        try:
+            load_config(directory)
+        except ConfigError as error:
+            problems = tuple(error.problems)
+        except (OSError, UnicodeDecodeError) as error:
+            problems = (f"อ่านไฟล์ตั้งค่าไม่ได้ ({type(error).__name__})",)
     return Settings(
         timezone=config.plant.timezone,
         files=tuple(files),
@@ -181,7 +194,10 @@ def download(
     """One file as it is on disk, comments and all, for "download as YAML"."""
     if name not in FILES:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"there is no settings file {name}")
-    text = (_directory(request) / name).read_text(encoding="utf-8")
+    try:
+        text = (_directory(request) / name).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"อ่านไฟล์ {name} ไม่ได้") from error
     return PlainTextResponse(
         text,
         media_type="application/yaml",

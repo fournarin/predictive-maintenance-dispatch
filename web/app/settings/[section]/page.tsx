@@ -64,9 +64,13 @@ export default async function SettingsSection({ params }: { params: Promise<{ se
               </div>
               <p className="meta" style={{ padding: "0 1rem" }}>
                 ไฟล์ทั้งไฟล์ รวมหมายเหตุที่บอกที่มาของแต่ละค่า
-                {file.as_loaded ? "" : " · ไฟล์นี้เปลี่ยนไปจากที่ระบบโหลดไว้ ค่าที่ใช้อยู่ยังเป็นของเดิมจนกว่าจะเริ่มระบบใหม่"}
+                {!file.readable
+                  ? " · อ่านไฟล์นี้ไม่ได้"
+                  : file.as_loaded
+                    ? ""
+                    : " · ไฟล์นี้เปลี่ยนไปจากที่ API โหลดไว้ ค่าที่ใช้อยู่ยังเป็นของเดิมจนกว่าจะเริ่มระบบใหม่"}
               </p>
-              <pre className="mono" tabIndex={0} aria-label={`เนื้อหาไฟล์ ${file.name}`} style={{ margin: 0, padding: "0.75rem 1rem", overflowX: "auto", whiteSpace: "pre", fontSize: "0.8125rem", lineHeight: 1.5 }}>
+              <pre className="mono" role="region" tabIndex={0} aria-label={`เนื้อหาไฟล์ ${file.name}`} style={{ margin: 0, padding: "0.75rem 1rem", overflowX: "auto", whiteSpace: "pre", fontSize: "0.8125rem", lineHeight: 1.5 }}>
                 {file.text}
               </pre>
             </section>
@@ -92,15 +96,15 @@ function Report({ all }: { all: Settings }) {
             ? `ไฟล์ทั้ง ${all.files.length} ไฟล์ตรวจผ่านด้วยตัวตรวจเดียวกับที่ระบบใช้ตอนเริ่ม`
             : "ไฟล์บนดิสก์ตรวจไม่ผ่าน ระบบที่ทำงานอยู่ยังใช้ค่าที่โหลดไว้ แต่จะเริ่มใหม่ไม่ได้จนกว่าจะแก้:"}
         </li>
-        {all.problems.map((problem) => (
-          <li key={problem} className="mono">
+        {all.problems.map((problem, index) => (
+          <li key={index} className="mono" style={{ whiteSpace: "pre-wrap" }}>
             {problem}
           </li>
         ))}
         <li>
           {changed.length === 0
-            ? "ค่าที่ระบบใช้อยู่ตรงกับไฟล์บนดิสก์"
-            : `${changed.join(", ")} เปลี่ยนไปจากที่ระบบโหลดไว้ มีผลเมื่อเริ่มระบบใหม่`}
+            ? "ไฟล์บนดิสก์ตรงกับที่ API โหลดไว้ตอนเริ่ม (worker โหลดไฟล์เดียวกันเมื่อเริ่มของมันเอง)"
+            : `${changed.join(", ")} เปลี่ยนไปจากที่ API โหลดไว้ มีผลเมื่อเริ่มระบบใหม่ทั้ง API และ worker`}
         </li>
       </ul>
     </section>
