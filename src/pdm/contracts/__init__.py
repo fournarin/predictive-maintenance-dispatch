@@ -25,6 +25,7 @@ from pdm.contracts.enums import (
     Role,
     Severity,
     StepKind,
+    StepOutcome,
     WorkOrderOrigin,
     WorkOrderStatus,
     WorkOutcome,
@@ -66,9 +67,11 @@ from pdm.contracts.work import (
     Playbook,
     PlaybookStep,
     Signal,
+    StepCondition,
     StepField,
     WorkOrder,
     WorkSegment,
+    condition_problems,
 )
 
 __all__ = [
@@ -107,8 +110,10 @@ __all__ = [
     "SkillId",
     "Station",
     "StationId",
+    "StepCondition",
     "StepField",
     "StepKind",
+    "StepOutcome",
     "SymptomCode",
     "Technician",
     "UserId",
@@ -118,6 +123,7 @@ __all__ = [
     "WorkOrderStatus",
     "WorkOutcome",
     "WorkSegment",
+    "condition_problems",
     "shift_at",
     "shift_capacity_minutes",
 ]

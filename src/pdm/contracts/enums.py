@@ -213,6 +213,17 @@ class FieldKind(StrEnum):
     PASS_FAIL = "pass_fail"
 
 
+class StepOutcome(StrEnum):
+    """What an earlier measured step found, as a condition reads it (ADR-149).
+
+    Out of spec is the server's own judgement of the recorded value against the
+    snapshot's range (ADR-148); a pass/fail step's "fail" is out of spec.
+    """
+
+    OUT_OF_SPEC = "out_of_spec"
+    IN_SPEC = "in_spec"
+
+
 class LockState(StrEnum):
     """The answer every close and handover gives about locks (REQ-H-06, ADR-135)."""
 

@@ -9,6 +9,7 @@ visible at the call site.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Annotated
 
@@ -24,6 +25,7 @@ from pdm.contracts.enums import (
     Role,
     Severity,
     StepKind,
+    StepOutcome,
     WorkOrderOrigin,
     WorkOrderStatus,
     WorkOutcome,
@@ -202,6 +204,65 @@ class StepField(BaseModel):
         )
 
 
+class StepCondition(BaseModel):
+    """When a step applies, on what an earlier measured step found (ADR-149).
+
+    "If deflection is outside that range, slacken the motor mount bolts": the
+    step is done when the value recorded at `step` is out of spec, and skipped
+    when it is in spec. `source_text` is the manual's own words for the
+    condition and must appear in this step's `text`, which the page citation
+    proves; a condition with no words on the page is not a condition anyone
+    may follow (autonomy rule 8, principle 5).
+
+    `measure_again` sends the technician back to `step` for a new value after
+    this step, "re-measure after re-tensioning", and `again_text` is the words
+    that say so. Only an approver sets it, and the number of times round is
+    capped by `policy.yaml` (`safety.measure_attempts`), after which the job
+    goes to an engineer instead of round again.
+    """
+
+    model_config = _FROZEN
+
+    step: int = Field(ge=1)
+    when: StepOutcome
+    source_text: str = Field(min_length=1)
+    measure_again: bool = False
+    again_text: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _going_round_again_is_written_down(self) -> StepCondition:
+        if self.measure_again != (self.again_text is not None):
+            raise ValueError("measuring again needs the manual's words that say so, and only then")
+        return self
+
+
+def condition_problems(steps: Sequence[PlaybookStep]) -> list[str]:
+    """What is wrong with the steps' conditions taken together (ADR-149).
+
+    A condition reads a measured step before it; an energy step is never
+    skipped, because the lock register and the restore checks assume every
+    isolation that was written is done (ADR-135); a step that sends the
+    technician back to measure is itself conditional on that measurement, so a
+    loop always has a way out when the value comes back in spec.
+    """
+    found: list[str] = []
+    for number, one in enumerate(steps, start=1):
+        rule = one.when
+        if rule is None:
+            continue
+        if rule.step >= number:
+            found.append(f"step {number}: a condition reads an earlier step, not step {rule.step}")
+            continue
+        decided = steps[rule.step - 1].field
+        if decided is None or decided.kind is FieldKind.CHECKBOX:
+            found.append(f"step {number}: step {rule.step} records no value to decide on")
+        if one.kind is not StepKind.NORMAL and one.kind is not StepKind.HAZARD:
+            found.append(f"step {number}: a {one.kind.value} step is never skipped")
+        if rule.measure_again and rule.when is not StepOutcome.OUT_OF_SPEC:
+            found.append(f"step {number}: going back to measure is only for a value out of spec")
+    return found
+
+
 class PlaybookStep(BaseModel):
     """One instruction, carrying its own source.
 
@@ -234,6 +295,9 @@ class PlaybookStep(BaseModel):
     # What the technician records at this step; None is a checkbox, today's
     # behaviour (ADR-148). Approved by the engineer like the rest of the step.
     field: StepField | None = None
+    # When this step applies, on an earlier step's value; None is always
+    # (ADR-149). Read from the step's own words and approved like them.
+    when: StepCondition | None = None
 
     @model_validator(mode="after")
     def _energy_steps_name_their_points(self) -> PlaybookStep:
@@ -251,6 +315,13 @@ class PlaybookStep(BaseModel):
                 f"the range {self.field.source_text!r} is not in the step's cited words, "
                 "so the page citation does not prove it"
             )
+        if self.when is not None:
+            for words in (self.when.source_text, self.when.again_text):
+                if words is not None and words not in self.text:
+                    raise ValueError(
+                        f"the condition {words!r} is not in the step's cited words, "
+                        "so the page citation does not prove it"
+                    )
         return self
 
 
@@ -304,6 +375,9 @@ class Playbook(BaseModel):
         after an accident, and the traceability the whole design is built on
         (principle 2) is gone for that job.
         """
+        problems = condition_problems(self.steps)
+        if problems:
+            raise ValueError("; ".join(problems))
         if self.status is not PlaybookStatus.APPROVED:
             return self
         if not self.steps:
