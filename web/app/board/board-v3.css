@@ -490,3 +490,9 @@ html[data-offline] .bd3-offline {
     padding: var(--s3) var(--s4) var(--s6);
   }
 }
+
+.v3 .bd3-mlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+}

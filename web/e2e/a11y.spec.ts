@@ -76,6 +76,19 @@ test("engineer review", async ({ browser }) => {
   await context.close();
 });
 
+test("machine and crew pages", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", DESK);
+  await page.goto("/machines");
+  await scan("machines@1280", page);
+  await page.goto("/machines/MC-012");
+  await scan("machine@1280", page);
+  await page.goto("/machines/MC-012?tab=rules");
+  await scan("machine-rules@1280", page);
+  await page.goto("/technicians");
+  await scan("technicians@1280", page);
+  await context.close();
+});
+
 test("technician screens", async ({ browser }) => {
   const { ref, user } = workingJob();
   const { context, page } = await as(browser, user, PHONE);

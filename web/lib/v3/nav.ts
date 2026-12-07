@@ -3,7 +3,9 @@
  *
  * Which screens a role is *shown* is decided here; what it may *do* is decided
  * by each endpoint (ADR-024, ADR-036 point 5). The list follows `lib/screens.ts`
- * - a route is offered only to the roles whose home tabs already include it.
+ * - a route is offered only to the roles whose home tabs already include it -
+ * plus the read-only machine and technician pages (PLAN M9), offered to the
+ * two desk roles their endpoints admit.
  */
 import type { Role } from "@/lib/session";
 
@@ -18,13 +20,13 @@ const GAPS = { href: "/gaps", label: "ยังไม่มีขั้นตอ
 const LOOPS = { href: "/loops", label: "ข้อเสนอปรับค่า" };
 const NOTES = { href: "/notes", label: "บันทึกจากช่าง" };
 const WORK = { href: "/work", label: "งานของฉัน" };
+const MACHINES = { href: "/machines", label: "เครื่องจักร" };
+const TECHNICIANS = { href: "/technicians", label: "ช่าง" };
 
 const NAV: Readonly<Record<Role, NavGroup[]>> = {
-  // The machine and technician pages join these lists in the milestone that
-  // builds them (PLAN M9): a link to a page that is not there is a dead end.
-  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, REPORT] }],
+  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, MACHINES, TECHNICIANS, REPORT] }],
   engineer: [
-    { heading: null, items: [OVERVIEW] },
+    { heading: null, items: [OVERVIEW, MACHINES, TECHNICIANS] },
     { heading: "วิศวกร", items: [REVIEW, GAPS, LOOPS, NOTES] },
   ],
   technician: [{ heading: null, items: [WORK, REPORT] }],

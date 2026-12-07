@@ -275,14 +275,22 @@ export type Photo = { src: string; credit: string; sample: boolean };
 
 /**
  * A machine's photograph from plant data (ADR-147 item 5), or nothing. A demo
- * photo says "ภาพตัวอย่าง" and carries its credit (assets/ATTRIBUTION.md).
+ * photo says "ภาพตัวอย่าง" and carries its credit (assets/ATTRIBUTION.md); a
+ * screen that shows it decoratively prints `photoCredit` beside it instead.
  */
+export function photoCredit(photo: Photo | null | undefined): string | null {
+  if (!photo) return null;
+  return photo.sample ? `ภาพตัวอย่าง · ${photo.credit}` : photo.credit;
+}
+
 export function MachinePhoto({ photo, size, alt }: { photo: Photo | null | undefined; size: number; alt: string }) {
   if (!photo) return null;
-  const note = photo.sample ? `ภาพตัวอย่าง · ${photo.credit}` : photo.credit;
+  const note = photoCredit(photo);
   return (
+    // A decorative photo (alt="") takes no title either: a title would become
+    // its accessible name, and a link around it would read the credit first.
     // eslint-disable-next-line @next/next/no-img-element -- a plant's own file, served as is; no optimiser on an offline box
-    <img className="v3-photo" src={photo.src} width={size} height={size} alt={alt} title={note} />
+    <img className="v3-photo" src={photo.src} width={size} height={size} alt={alt} title={alt && note ? note : undefined} />
   );
 }
 
