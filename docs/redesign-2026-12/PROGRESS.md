@@ -22,12 +22,13 @@ _None yet._
 | M1 ADR and tokens | merged | #207 → `755446a` | `cbfbd09` (CI green on the same head) | ADR-147; tokens scoped under `.v3`. |
 | M2 Components | merged | #209 → `668cbb0` | `6499818`; CI green on head `5b76595` after update-branch | Catalogue page. My local db gate was cut short by another run of mine against the same database, and CI tier 1 ran it green. Two more PRs merged at this stage: #208 → `946994a` (the check reads the queue heading) and #210 → `ca86562` (machine photos as plant data; gated `73b0fd5`, CI green on `dcd19b6`). |
 | M3 Desk shell and logo | merged | #211 → `197dcaa` | `4cb5a7f` (CI green on the same head) | Sidebar with a collapse cookie, Ctrl/Cmd+K search, favicon. Review findings fixed before merge. |
-| M4 Board | in progress | | | Review done, fixes in. |
-| M5 Technician | in progress | | | |
-| M6 Report | not started | | | |
-| M7 Engineer review | not started | | | |
+| Sign-in screen (SIGN-IN.md) | merged | #216 → `1148fb6` | `a0e9d66` (CI green on the same head) | Added by the owner after the brief (#213). SSO, sign-up, remember-me and password reset left out (ADR-024). |
+| M4 Board | merged | #215 → `0b9733c` | `dd45e07`; CI green on head `1cdb4eb` after update-branch | List and detail, tabs from proposals, active and finished orders, playbook tab from the snapshot. Review findings fixed before merge. |
+| M5 Technician | merged | #217 → `793f41f` | `dd3c050`; CI green on head `ad9f9f8` after update-branch | Phone frame, status buttons with reasons, isolation steps keep their lock flow. Review: hazard steps named as hazards, safety callouts above the tabs, 56 px targets. |
+| M6 Report | merged | #218 → `10361fe` | `037e977` (CI green on the same head) | The machine's photo with its credit, a way to pick the machine again. Review fixed a caption at 2.3:1 contrast. |
+| M7 Engineer review | merged | #219 → `6c20496` | `f48e7e8` (CI green on the same head) | Steps as read-only cards beside the manual viewer; the exact-match highlight of ADR-146. |
 | M8 Overview and scale fixture | in progress | | | |
-| M9 Machine detail and technicians | in progress | API #212 → `7e53fde` | API `e21b6b5`; CI green on head `110de53` | Backend merged (GET /machines/{id}, GET /technicians). Screens on `feat/v3-floor-screens`. |
+| M9 Machine detail and technicians | merged | API #212 → `7e53fde`; screens #220 → `f4d9639` | API `e21b6b5`, CI green on head `110de53`; screens `48c170f` (CI green on the same head) | `/machines`, `/machines/[id]` and `/technicians`, read-only. The board's machine field links to the machine. |
 | M10 Remaining screens, README, GIF | not started | | | |
 
 ## Phase 2
@@ -57,9 +58,13 @@ the DATA-MAP tag._
 | Machine detail | Parts tab | No parts data. |
 | Desk header | Plant name | Not in `plant.yaml`, and the report never names the company. |
 | Board | Rule id beside a condition job | `Ticket` has no rule id field. |
+| Engineer review | Page images in the thumbnails | The API stores page text, not page images; rasterising a PDF needs a new dependency (ADR-008). The strip shows page numbers. |
+| Engineer review | Library of approved playbooks | No route lists approved playbooks; only `/playbooks/queue`. |
 
 ## Log
 
 _One line per event: time, what happened._
 
 - 2026-12-05: M1–M3 merged (#207, #209, #211), with #208 and #210 alongside. M9 backend merged (#212).
+- 2026-12-06: M4 (#215), the sign-in screen (#216), M5 (#217), M6 (#218) and M7 (#219) merged. The session stopped at its usage limit with M8, M9 screens and M10 committed in worktrees, unpushed.
+- 2026-12-07: a new session resumed from this file. It rebased M9, M8 and M10 onto main (one conflict in `e2e/a11y.spec.ts`, where both sides were kept) and merged the M9 screens (#220).
