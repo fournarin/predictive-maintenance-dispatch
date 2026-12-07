@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
-import { as, one } from "./world";
+import { as, axe, one } from "./world";
 
 /**
  * A measured step (ADR-148, PHASE-2 item 1), on the PM belt job the e2e world
@@ -9,6 +9,15 @@ import { as, one } from "./world";
  * value, a re-measurement is a new value, and the value is on the closed order
  * the shift lead reads and on the machine's page.
  */
+
+/** Serious and critical axe violations fail, as in a11y.spec.ts (ADR-144). */
+async function clean(name: string, page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  const scanned = await axe(page);
+  expect(scanned.passed, `${name}: axe ran no rules`).toBeGreaterThan(0);
+  const bad = scanned.violations.filter((one) => one.impact === "serious" || one.impact === "critical");
+  expect.soft(bad, `${name}: ${bad.map((one) => `${one.id} (${one.nodes})`).join(", ")}`).toEqual([]);
+}
 
 /** The job under way whose snapshot has a number field, its technician and that step's number. */
 function measuredJob(): { ref: string; user: string; step: number; machine: string } {
@@ -43,6 +52,7 @@ test("a measured step: 7.5 against 4-6 mm is out of spec, never passed without a
   await measure.locator("input[name=value]").fill("7.5");
   await measure.getByRole("button", { name: "บันทึก" }).click();
   await expect(measure.getByRole("status")).toContainText("7.5 mm · นอกเกณฑ์");
+  await clean("measured-step-out-of-spec@390", page);
   expect(one(`SELECT out_of_spec FROM step_reading WHERE work_order_ref = '${ref}' ORDER BY reading_id DESC LIMIT 1`)).toBe("t");
 
   // Re-tensioned and measured again: a new row, in spec, and the step can be passed.
@@ -54,18 +64,20 @@ test("a measured step: 7.5 against 4-6 mm is out of spec, never passed without a
 
   // The rest of the procedure, then close.
   for (let guard = 0; guard < 20; guard += 1) {
-    const close = page.getByRole("link", { name: /ปิดงาน/ });
-    if ((await next.count()) === 0 && (await close.count()) > 0) {
-      await close.first().click();
+    const close = page.getByRole("link", { name: "ครบทุกขั้น ปิดงาน" });
+    if ((await close.count()) > 0) {
+      await close.click();
       break;
     }
+    // A tap redraws the page on the next step's URL; wait for it, not for the old button.
+    const before = page.url();
     await next.click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForURL((url) => url.toString() !== before);
   }
   await page.waitForURL(/\/close/);
   await page.locator("label.ch:has(input[name=outcome][value=fixed])").click();
-  const locks = page.locator("label.ch:has(input[name=lock_state][value=released])");
-  if ((await locks.count()) > 0) await locks.click();
+  // The lock answer the register allows: no lock was recorded on this job, so only "not isolated" is open.
+  await page.locator("label.ch:has(input[name=lock_state]:not([disabled]))").first().click();
   await page.locator(".submit button[type=submit]").click();
   await page.getByRole("button", { name: "ยืนยันปิดงาน" }).click();
   await expect.poll(() => one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("closed");
@@ -77,9 +89,11 @@ test("a measured step: 7.5 against 4-6 mm is out of spec, never passed without a
   const onBoard = lead.page.getByRole("region", { name: "ค่าที่ช่างวัดได้" });
   await expect(onBoard).toContainText("5 mm");
   await expect(onBoard).toContainText("อยู่ในเกณฑ์");
+  await clean("board-readings@1440", lead.page);
   await lead.page.goto(`/machines/${machine}`);
   const onMachine = lead.page.getByRole("region", { name: "ค่าที่วัดจากขั้นตอนซ่อม" });
   await expect(onMachine).toContainText(ref);
   await expect(onMachine).toContainText("4–6 mm");
+  await clean("machine-readings@1440", lead.page);
   await lead.context.close();
 });

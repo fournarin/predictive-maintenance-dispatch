@@ -495,6 +495,8 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .measure .ms-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .v3.phone .measure input { min-height: 56px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--bg-surface); color: var(--ink); font-size: var(--t2); }
 .v3.phone .measure .btn { min-height: 56px; }
+/* .btn is width 100%, which an auto grid column collapses: the row's button sizes to its word. */
+.v3.phone .measure .ms-row .btn { width: auto; padding: 8px 24px; white-space: nowrap; }
 .v3.phone .measure .ms-pf { grid-template-columns: 1fr 1fr; }
 .v3.phone .measure .callout.is-ok { background: var(--ok-tint); color: var(--ink); }
 .v3.phone .measure .callout b { font-size: var(--t2); }
