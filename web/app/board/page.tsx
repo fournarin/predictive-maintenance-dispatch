@@ -685,6 +685,17 @@ function Detail({
   );
 }
 
+/**
+ * The rule's direction in the words the machine page uses: a rule that fires
+ * above its threshold keeps the reading "ไม่เกิน" it, one that fires below keeps
+ * it "ไม่ต่ำกว่า" it. Anything else is left out rather than shown in English.
+ */
+function limitWord(comparison: string | null): string {
+  if (comparison === "above") return "ไม่เกิน";
+  if (comparison === "below") return "ไม่ต่ำกว่า";
+  return "";
+}
+
 /** The measurement behind a condition ticket, with its threshold and unit (DESIGN-SYSTEM 7). */
 function reading(job: Ticket): ReactNode {
   const r = job.reading;
@@ -694,7 +705,7 @@ function reading(job: Ticket): ReactNode {
     <>
       <span className="mono">{`${figure(r.value)} ${unit}`.trim()}</span>
       {r.threshold !== null && (
-        <span className="label">{` (เกณฑ์ ${r.comparison ?? ""} ${figure(r.threshold)} ${unit})`.replace("  ", " ")}</span>
+        <span className="label">{` (${["เกณฑ์", limitWord(r.comparison), figure(r.threshold), unit].filter(Boolean).join(" ")})`}</span>
       )}
       {r.metric_title && <span className="label">{` · ${r.metric_title}`}</span>}
     </>

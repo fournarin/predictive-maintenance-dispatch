@@ -63,7 +63,8 @@ export default async function StepsPage({
         </span>
       )}
       <span className="anc">
-        <Th>{job.station_name ?? job.machine_id}</Th>
+        {/* An ID is not a Thai word: it is not split to fit (the wrap rule applies to span.w only). */}
+        {job.station_name ? <Th>{job.station_name}</Th> : <span className="code">{job.machine_id}</span>}
         <small className="w">{job.station_name ? job.machine_id : `ใบงาน ${job.ref}`}</small>
       </span>
       <Clock now={new Date()} timezone={round.timezone} date={false} />

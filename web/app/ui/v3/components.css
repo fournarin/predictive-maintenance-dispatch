@@ -1055,23 +1055,182 @@
   min-width: 0;
 }
 
-/* A first- or second-generation page inside the new frame until its own
-   milestone restyles it (PLAN M3): the old column width, the new frame. */
-/* The old column (globals.css main), and the paragraph gaps base.css takes away. */
-.v3-legacy {
-  width: 100%;
-  max-width: 36rem;
-  padding: var(--s5) var(--s6) var(--s8);
-}
-
-.v3-legacy p + p,
-.v3-legacy h1,
-.v3-legacy h2 {
-  margin-top: var(--s3);
-}
-
 @media (max-width: 1023px) {
   .v3 .v3-chip {
     min-height: var(--target-tablet);
   }
+}
+
+/* The library table (review-library mockup): a header row on the subtle fill,
+   hairline rows, the first column the thing and the rest its facts. Rows are
+   <tr> with a row header, so a screen reader reads each fact with its name. */
+.v3 .v3-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+}
+
+.v3 .v3-table th,
+.v3 .v3-table td {
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.v3 .v3-table thead th {
+  padding-block: var(--s2);
+  background: var(--bg-subtle);
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+}
+
+.v3 .v3-table tbody th {
+  font-weight: 400;
+}
+
+.v3 .v3-table .v3-table-sub {
+  display: block;
+  margin-top: var(--s1);
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.v3 .v3-table td.num,
+.v3 .v3-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.v3 .v3-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* A desk page of panels under its header: the board's inset, one column. */
+.v3 .v3-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  padding: var(--s5) var(--s6) var(--s8);
+  min-width: 0;
+}
+
+.v3 .v3-page .v3-lead {
+  max-width: 72ch;
+}
+
+.v3 .v3-table-scroll {
+  overflow-x: auto;
+}
+
+/* A panel holding a table runs the table to its edges; anything else in it keeps an inset. */
+.v3 .v3-panel-body:has(> .v3-table-scroll) {
+  padding: 0;
+}
+
+.v3 .v3-panel-body:has(> .v3-table-scroll) > .v3-empty {
+  margin: var(--s4);
+}
+
+/* A sentence about what just happened, or what is wrong, at the top of a page. */
+.v3 .v3-note {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card);
+  border-left: 4px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.v3 .v3-note.ok {
+  border-left-color: var(--ok);
+  background: var(--ok-tint);
+}
+
+.v3 .v3-note.bad {
+  border-left-color: var(--danger);
+  background: var(--danger-tint);
+}
+
+.v3 .v3-note.warn {
+  border-left-color: var(--warn-mark);
+  background: var(--warn-tint);
+}
+
+/* Asking for a draft, inside a table cell: the summary is a real target. */
+.v3 .v3-draft-summary {
+  display: list-item;
+  list-style-position: inside;
+  line-height: var(--target-desk);
+  min-height: var(--target-desk);
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.v3 .v3-draft form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 32rem;
+  margin-top: var(--s2);
+}
+
+.v3 .v3-draft .field {
+  display: grid;
+  gap: var(--s1);
+}
+
+.v3 .v3-draft input[type="text"] {
+  min-height: var(--target-desk);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--bg-surface);
+}
+
+.v3 .v3-draft .btn {
+  justify-self: start;
+}
+
+/* A link that stands alone in a cell is a target, not a word in a sentence. */
+.v3 .v3-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-desk);
+}
+
+@media (max-width: 1023px) {
+  .v3 .v3-draft-summary {
+    line-height: var(--target-tablet);
+  }
+
+  .v3 .v3-draft input[type="text"],
+  .v3 .v3-draft .btn,
+  .v3 .v3-target {
+    min-height: var(--target-tablet);
+  }
+}
+
+.v3 .v3-table .v3-table-note {
+  margin-top: var(--s2);
+  font-weight: 600;
+}
+
+.v3 .v3-table caption {
+  padding: var(--s3) var(--s4) var(--s2);
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.v3 .v3-quiet {
+  padding: 0 var(--s4) var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+/* The safety refusal on /loops: the heaviest text in its row (PLAN rule 12). */
+.v3 .v3-table .v3-safety {
+  font-weight: 700;
 }

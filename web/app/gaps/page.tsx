@@ -1,5 +1,8 @@
 import { NotYours, Shell } from "@/app/ui/shell";
+import Link from "next/link";
+
 import { DeskShell } from "@/app/ui/v3/desk";
+import { EmptyState, PageHeader, Panel } from "@/app/ui/v3/parts";
 import { plantTime } from "@/lib/display";
 import { gaps } from "@/lib/overview";
 import { homeFor } from "@/lib/screens";
@@ -38,127 +41,219 @@ export default async function GapsPage({
 
   return (
     <DeskShell account={account} current="/gaps">
-      <div className="v3-legacy">
-      <h1>อาการที่ยังไม่มีขั้นตอนซ่อม</h1>
-      <p className="muted">
-        ใบงานของอาการเหล่านี้ถึงมือช่างโดยไม่มีขั้นตอน ระบบร่างขั้นตอนจากคู่มือให้เองเมื่ออาการเกิดครั้งแรก
-        ร่างจะไปรอที่หน้า “อนุมัติขั้นตอน” วิศวกรตรวจเทียบกับหน้าคู่มือแล้วอนุมัติก่อนถึงมือช่าง
-      </p>
-
-      {drafting !== undefined && (
-        <p className="recorded">
-          {already === undefined
-            ? `✓ สั่งร่าง ${drafting} แล้ว ร่างจะไปรออยู่ที่หน้า "อนุมัติขั้นตอน" ภายในไม่กี่นาที`
-            : already === "review"
-              ? `${drafting} มีร่างรออนุมัติอยู่แล้ว ไม่ได้สั่งซ้ำ`
-              : `${drafting} กำลังร่างอยู่แล้ว ไม่ได้สั่งซ้ำ`}
+      <PageHeader title="อาการที่ยังไม่มีขั้นตอนซ่อม" sub="สิ่งที่ระบบยังตอบไม่ได้ และปุ่มที่เริ่มตอบ" />
+      <div className="v3-page">
+        <p className="label v3-lead">
+          ใบงานของอาการเหล่านี้ถึงมือช่างโดยไม่มีขั้นตอน ระบบร่างขั้นตอนจากคู่มือให้เองเมื่ออาการเกิดครั้งแรก
+          ร่างจะไปรอที่หน้า “อนุมัติขั้นตอน” วิศวกรตรวจเทียบกับหน้าคู่มือแล้วอนุมัติก่อนถึงมือช่าง
         </p>
-      )}
-      {error !== undefined && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
 
-      {unanswered.no_playbook.rows.length === 0 ? (
-        <div className="card empty">
-          <span className="icon" aria-hidden="true">
-            🎉
-          </span>
-          <p>ทุกอาการที่เคยเกิดมีขั้นตอนซ่อมแล้ว</p>
-        </div>
-      ) : (
-        unanswered.no_playbook.rows.map((row) => (
-          <article className="card" key={`${row.symptom_code}-${row.machine_model}`}>
-            <h2 style={{ marginTop: 0 }}>{row.title ?? row.symptom_code}</h2>
-            <p className="muted">
-              เครื่องรุ่น {row.machine_model} · รหัส {row.symptom_code} · เกิดแล้ว {row.findings} ครั้ง
-            </p>
-            {row.proposals_waiting > 0 ? (
-              <p className="pending">
-                {/* A "not found" is a decision, not a draft (fourth trial). */}
-                {row.proposals_waiting - (row.proposals_not_found ?? 0) > 0
-                  ? `มีร่างรอวิศวกรดู ${row.proposals_waiting - (row.proposals_not_found ?? 0)} ฉบับ (ที่หน้า “อนุมัติขั้นตอน”)`
-                  : "ระบบค้นคู่มือแล้วไม่พบเรื่องนี้ รอวิศวกรตัดสินใจที่หน้า “อนุมัติขั้นตอน”"}
-              </p>
-            ) : (
-              account.role === "engineer" && (
-                <DraftRequest symptomCode={row.symptom_code} machineModel={row.machine_model} title={row.title} />
-              )
-            )}
-          </article>
-        ))
-      )}
+        {drafting !== undefined && (
+          <p className="v3-note ok" role="status">
+            {already === undefined
+              ? `✓ สั่งร่าง ${drafting} แล้ว ร่างจะไปรออยู่ที่หน้า "อนุมัติขั้นตอน" ภายในไม่กี่นาที`
+              : already === "review"
+                ? `${drafting} มีร่างรออนุมัติอยู่แล้ว ไม่ได้สั่งซ้ำ`
+                : `${drafting} กำลังร่างอยู่แล้ว ไม่ได้สั่งซ้ำ`}
+          </p>
+        )}
+        {error !== undefined && (
+          <p className="v3-note bad" role="alert">
+            {error}
+          </p>
+        )}
 
-      {/* Fourth trial, finding 11: scheduled work raises no symptom, so a PM
-          task with no steps never reached the list above. */}
-      <h2>งานบำรุงรักษาตามรอบ (PM) ที่ยังไม่มีขั้นตอน ({scheduled.length})</h2>
-      {scheduled.length === 0 ? (
-        <p className="muted">ไม่มี</p>
-      ) : (
-        scheduled.map((row) => (
-          <article className="card" key={`${row.symptom_code}-${row.machine_model}`}>
-            <h2 style={{ marginTop: 0 }}>{row.title ?? row.symptom_code}</h2>
-            <p className="muted">
-              เครื่องรุ่น {row.machine_model} · รหัส {row.symptom_code} · เครื่อง {row.machines.join(", ")}
-            </p>
-            {row.proposals_waiting > 0 ? (
-              <p className="pending">มีร่างรอวิศวกรดูที่หน้า “อนุมัติขั้นตอน”</p>
-            ) : (
-              account.role === "engineer" && (
-                <DraftRequest symptomCode={row.symptom_code} machineModel={row.machine_model} title={row.title} />
-              )
-            )}
-          </article>
-        ))
-      )}
+        <Panel id="gaps-none" title="อาการที่เกิดแล้วแต่ไม่มีขั้นตอน" aside={`${unanswered.no_playbook.rows.length} อาการ`}>
+          {unanswered.no_playbook.rows.length === 0 ? (
+            <EmptyState>ทุกอาการที่เคยเกิดมีขั้นตอนซ่อมแล้ว</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">อาการ</th>
+                    <th scope="col">รุ่นเครื่อง</th>
+                    <th scope="col" className="num">เกิดแล้ว</th>
+                    <th scope="col">ต่อไป</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unanswered.no_playbook.rows.map((row) => (
+                    <tr key={`${row.symptom_code}-${row.machine_model}`}>
+                      <th scope="row">
+                        <strong>{row.title ?? row.symptom_code}</strong>
+                        <span className="v3-table-sub mono">{row.symptom_code}</span>
+                      </th>
+                      <td className="mono">{row.machine_model}</td>
+                      <td className="num">{`${row.findings} ครั้ง`}</td>
+                      <td>
+                        {row.proposals_waiting > 0 ? (
+                          // A "not found" is a decision, not a draft (fourth trial).
+                          row.proposals_waiting - (row.proposals_not_found ?? 0) > 0 ? (
+                            <>
+                              {`มีร่างรอวิศวกรดู ${row.proposals_waiting - (row.proposals_not_found ?? 0)} ฉบับ `}
+                              <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                            </>
+                          ) : (
+                            <>
+                              {"ระบบค้นคู่มือแล้วไม่พบเรื่องนี้ รอวิศวกรตัดสินใจ "}
+                              <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                            </>
+                          )
+                        ) : account.role === "engineer" ? (
+                          <DraftRequest symptomCode={row.symptom_code} machineModel={row.machine_model} title={row.title} />
+                        ) : (
+                          <span className="label">วิศวกรเป็นผู้สั่งร่าง</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
 
-      {/* Counted from the rows, not the API's total: that total includes the
-          "not found" results, which are a decision to make and not a draft to
-          approve (trial 5). */}
-      <h2>ร่างที่รอวิศวกรอนุมัติ ({drafts.reduce((sum, row) => sum + row.drafts, 0)})</h2>
-      {drafts.length === 0 ? (
-        <p className="muted">ไม่มี</p>
-      ) : (
-        <ul className="gaps card">
-          {drafts.map((row) => (
-            <li key={row.machine_model}>
-              <strong>{row.machine_model}</strong> · {row.drafts} ฉบับรออนุมัติ · เก่าสุด{" "}
-              {plantTime(row.oldest, round.timezone)} น.
-            </li>
-          ))}
-        </ul>
-      )}
-      {notFound.length > 0 && (
-        <>
-          <h2>
-            คู่มือไม่มีคำตอบ ต้องตัดสินใจ ({notFound.reduce((sum, row) => sum + (row.not_found ?? 0), 0)})
-          </h2>
-          <ul className="gaps card">
-            {notFound.map((row) => (
-              <li key={row.machine_model}>
-                <strong>{row.machine_model}</strong> · {row.not_found} เรื่องที่ระบบค้นคู่มือแล้วไม่พบ
-                ตัดสินใจที่หน้า “อนุมัติขั้นตอน”
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        {/* Fourth trial, finding 11: scheduled work raises no symptom, so a PM
+            task with no steps never reached the list above. */}
+        <Panel id="gaps-pm" title="งานบำรุงรักษาตามรอบ (PM) ที่ยังไม่มีขั้นตอน" aside={`${scheduled.length} งาน`}>
+          {scheduled.length === 0 ? (
+            <EmptyState>ไม่มี</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">งาน</th>
+                    <th scope="col">รุ่นเครื่อง</th>
+                    <th scope="col">เครื่อง</th>
+                    <th scope="col">ต่อไป</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scheduled.map((row) => (
+                    <tr key={`${row.symptom_code}-${row.machine_model}`}>
+                      <th scope="row">
+                        <strong>{row.title ?? row.symptom_code}</strong>
+                        <span className="v3-table-sub mono">{row.symptom_code}</span>
+                      </th>
+                      <td className="mono">{row.machine_model}</td>
+                      <td className="mono">{row.machines.join(", ")}</td>
+                      <td>
+                        {row.proposals_waiting > 0 ? (
+                          <>
+                            {"มีร่างรอวิศวกรดู "}
+                            <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                          </>
+                        ) : account.role === "engineer" ? (
+                          <DraftRequest symptomCode={row.symptom_code} machineModel={row.machine_model} title={row.title} />
+                        ) : (
+                          <span className="label">วิศวกรเป็นผู้สั่งร่าง</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
 
-      <h2>ขั้นตอนที่คู่มือถูกเปลี่ยน ต้องตรวจใหม่ ({unanswered.manual_changed.count})</h2>
-      {unanswered.manual_changed.rows.length === 0 ? (
-        <p className="muted">ไม่มี</p>
-      ) : (
-        <ul className="gaps card">
-          {unanswered.manual_changed.rows.map((row) => (
-            <li key={`${row.symptom_code}-${row.machine_model}`}>
-              <strong>{row.title ?? row.symptom_code}</strong> · {row.machine_model} · ฉบับที่ {row.revision}
-              {row.review_reason !== null && <span className="muted"> · {row.review_reason}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        {/* Counted from the rows, not the API's total: that total includes the
+            "not found" results, which are a decision to make and not a draft to
+            approve (trial 5). */}
+        <Panel id="gaps-drafts" title="ร่างที่รอวิศวกรอนุมัติ" aside={`${drafts.reduce((sum, row) => sum + row.drafts, 0)} ฉบับ`}>
+          {drafts.length === 0 ? (
+            <EmptyState>ไม่มี</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">รุ่นเครื่อง</th>
+                    <th scope="col" className="num">รออนุมัติ</th>
+                    <th scope="col" className="num">เก่าสุด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {drafts.map((row) => (
+                    <tr key={row.machine_model}>
+                      <th scope="row" className="mono">
+                        <Link className="v3-target" href="/review">{row.machine_model}</Link>
+                      </th>
+                      <td className="num">{`${row.drafts} ฉบับ`}</td>
+                      <td className="num">{`${plantTime(row.oldest, round.timezone)} น.`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+
+        {notFound.length > 0 && (
+          <Panel
+            id="gaps-notfound"
+            title="คู่มือไม่มีคำตอบ ต้องตัดสินใจ"
+            aside={`${notFound.reduce((sum, row) => sum + (row.not_found ?? 0), 0)} เรื่อง`}
+          >
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">รุ่นเครื่อง</th>
+                    <th scope="col" className="num">ค้นแล้วไม่พบ</th>
+                    <th scope="col">ต่อไป</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {notFound.map((row) => (
+                    <tr key={row.machine_model}>
+                      <th scope="row" className="mono">{row.machine_model}</th>
+                      <td className="num">{`${row.not_found} เรื่อง`}</td>
+                      <td>
+                        <Link className="v3-target" href="/review">ตัดสินใจที่หน้า “อนุมัติขั้นตอน”</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        )}
+
+        <Panel id="gaps-changed" title="ขั้นตอนที่คู่มือถูกเปลี่ยน ต้องตรวจใหม่" aside={`${unanswered.manual_changed.count} ชุด`}>
+          {unanswered.manual_changed.rows.length === 0 ? (
+            <EmptyState>ไม่มี</EmptyState>
+          ) : (
+            <div className="v3-table-scroll">
+              <table className="v3-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ขั้นตอน</th>
+                    <th scope="col">รุ่นเครื่อง</th>
+                    <th scope="col" className="num">ฉบับที่</th>
+                    <th scope="col">เหตุที่ต้องตรวจ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unanswered.manual_changed.rows.map((row) => (
+                    <tr key={`${row.symptom_code}-${row.machine_model}`}>
+                      <th scope="row">
+                        <strong>{row.title ?? row.symptom_code}</strong>
+                        <span className="v3-table-sub mono">{row.symptom_code}</span>
+                      </th>
+                      <td className="mono">{row.machine_model}</td>
+                      <td className="num">{row.revision}</td>
+                      <td>{row.review_reason ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
     </DeskShell>
   );
 }
@@ -174,8 +269,8 @@ function DraftRequest({
   title: string | null;
 }) {
   return (
-    <details>
-      <summary>📝 ขอร่างใหม่</summary>
+    <details className="v3-draft">
+      <summary className="v3-draft-summary">ขอร่างใหม่</summary>
       <form method="post" action="/overview/draft">
         <input type="hidden" name="symptom_code" value={symptomCode} />
         <input type="hidden" name="machine_model" value={machineModel} />
@@ -186,12 +281,12 @@ function DraftRequest({
               checks every page against them (ADR-121). The old hint
               asked for figures, and "85 องศา" typed for the safety
               interlock drafted the belt-motor page. */}
-          <small className="muted">
+          <small className="label">
             ระบบใส่ชื่ออาการไว้ให้แล้ว เติมคำที่คู่มือน่าจะใช้ได้ ขั้นตอนที่ร่างต้องเกี่ยวกับอาการนี้เสมอ
             ถ้าคู่มือไม่มีเรื่องนี้ ระบบจะบอกว่าไม่พบ ไม่เดา
           </small>
         </label>
-        <button type="submit">ขอร่าง</button>
+        <button type="submit" className="btn primary">ขอร่าง</button>
       </form>
     </details>
   );

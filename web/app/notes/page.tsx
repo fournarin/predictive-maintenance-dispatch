@@ -1,5 +1,6 @@
 import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
+import { EmptyState, PageHeader, Panel } from "@/app/ui/v3/parts";
 import { plantDateTime } from "@/lib/display";
 import { bySymptom } from "@/lib/notes";
 import { floorNotes } from "@/lib/notes-api";
@@ -37,47 +38,51 @@ export default async function NotesPage() {
 
   return (
     <DeskShell account={account} current="/notes">
-      <div className="v3-legacy">
-      <div className="who">
-        <span>
-          บันทึกจากช่างตอนปิดงาน
-          <span className="muted"> · {ROLE_NAMES[account.role]}</span>
-        </span>
+      <PageHeader title="บันทึกจากช่าง" sub={`ตอนปิดงาน · ${ROLE_NAMES[account.role]}`} />
+      <div className="v3-page">
+        <p className="label v3-lead">
+          ข้อความที่ช่างพิมพ์ไว้ตอนปิดงาน เรียงจากล่าสุด แยกตามอาการ ถ้าควรแก้ขั้นตอนซ่อม
+          ให้แก้ผ่านการอนุมัติขั้นตอน ซึ่งบันทึกว่าใครอนุมัติ
+        </p>
+
+        {groups.length === 0 ? (
+          <EmptyState>ยังไม่มีช่างเขียนบันทึกตอนปิดงาน</EmptyState>
+        ) : (
+          groups.map(([symptom, list], index) => (
+            <Panel
+              key={symptom}
+              id={`notes-${index}`}
+              title={list[0]?.symptom_title ?? symptom}
+              aside={`${list[0]?.symptom_title ? `${symptom} · ` : ""}${list.length} บันทึก`}
+            >
+              <div className="v3-table-scroll">
+                <table className="v3-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">ใบงาน</th>
+                      <th scope="col">บันทึก</th>
+                      <th scope="col">เครื่อง</th>
+                      <th scope="col">ผล</th>
+                      <th scope="col">ปิดเมื่อ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((one) => (
+                      <tr key={one.work_order_ref}>
+                        <th scope="row" className="mono">{one.work_order_ref}</th>
+                        <td>“{one.note}”</td>
+                        <td className="mono">{one.machine_id}</td>
+                        <td>{one.outcome ? (OUTCOME[one.outcome] ?? one.outcome) : "ไม่ระบุผล"}</td>
+                        <td className="num">{plantDateTime(one.closed_at, timezone)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          ))
+        )}
       </div>
-
-      <p className="muted">
-        ข้อความที่ช่างพิมพ์ไว้ตอนปิดงาน เรียงจากล่าสุด แยกตามอาการ ถ้าควรแก้ขั้นตอนซ่อม
-        ให้แก้ผ่านการอนุมัติขั้นตอน ซึ่งบันทึกว่าใครอนุมัติ
-      </p>
-
-      {groups.length === 0 ? (
-        <p className="card">ยังไม่มีช่างเขียนบันทึกตอนปิดงาน</p>
-      ) : (
-        groups.map(([symptom, list]) => (
-          <article className="card" key={symptom}>
-            <h2>
-              {list[0]?.symptom_title ?? symptom}{" "}
-              <span className="muted">
-                · {list[0]?.symptom_title ? `${symptom} · ` : ""}
-                {list.length} บันทึก
-              </span>
-            </h2>
-            <ul>
-              {list.map((one) => (
-                <li key={one.work_order_ref}>
-                  <p>“{one.note}”</p>
-                  <p className="muted">
-                    {one.machine_id} · ใบงาน {one.work_order_ref} ·{" "}
-                    {one.outcome ? (OUTCOME[one.outcome] ?? one.outcome) : "ไม่ระบุผล"} · ปิดเมื่อ{" "}
-                    {plantDateTime(one.closed_at, timezone)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </article>
-        ))
-      )}
-    </div>
     </DeskShell>
   );
 }

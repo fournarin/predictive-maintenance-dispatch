@@ -12,7 +12,7 @@ owner._
 
 ## Questions for the owner
 
-_None yet._
+1. **Free about 20 GB, then run `uv run python scripts/rehearse.py --fresh`.** PLAN 0.4 asks for it, and it was started on the M10 branch on 2026-12-07. The image rebuild did not come from cache (the images and the build cache each grew by about 4 GB), and free space fell from 13 GB to 2 GB before the rehearsal image itself was rebuilt. It was stopped there, before Docker met a full disk (that broke Docker Desktop on 2026-12-05). Instead, every screen was verified on the same code without Docker: the e2e suite with axe, the five screen checks `rehearse.py` runs before the content path (sign-in, technicians, review, overview, reporting a fault), and every CI gate (see each PR). The content-path check is the one screen check that needs Qdrant and the authoring worker, so it has not run on the third-generation screens. The other Docker images on this machine (ollama 7.3 GB, n8n) belong to other projects and were left alone.
 
 ## Phase 1
 
@@ -27,9 +27,9 @@ _None yet._
 | M5 Technician | merged | #217 → `793f41f` | `dd3c050`; CI green on head `ad9f9f8` after update-branch | Phone frame, status buttons with reasons, isolation steps keep their lock flow. Review: hazard steps named as hazards, safety callouts above the tabs, 56 px targets. |
 | M6 Report | merged | #218 → `10361fe` | `037e977` (CI green on the same head) | The machine's photo with its credit, a way to pick the machine again. Review fixed a caption at 2.3:1 contrast. |
 | M7 Engineer review | merged | #219 → `6c20496` | `f48e7e8` (CI green on the same head) | Steps as read-only cards beside the manual viewer; the exact-match highlight of ADR-146. |
-| M8 Overview and scale fixture | merging | this PR | `099a024` (full suite); this PR's head adds only this file | KPI row, load gauge with the `policy.yaml` bands (now in the `/overview/line` response), station grid wrapping by line, ต้องดูก่อน capped at 50 rows. Fixture `fixtures/plants/body-shop-4-lines.yaml` (4 lines, 120 stations, 400 machines, 12 technicians). Measured 2026-12-07 on the development machine with `web/measure/scale.spec.ts`: `/overview` median 292 ms over 10 loads (each load 188–491 ms), budget 1000 ms; the first line wraps onto 7 rows; the board shows at most 100 cards (two piles of 50) at 150 open jobs; no sideways scroll on `/overview`, `/board`, `/machines` or `/technicians` at 1440 px. |
+| M8 Overview and scale fixture | merged | #222 → `a4eee02` | `099a024` (full suite); head `b61c511` added only this file, CI green on it | KPI row, load gauge with the `policy.yaml` bands (now in the `/overview/line` response), station grid wrapping by line, ต้องดูก่อน capped at 50 rows. Fixture `fixtures/plants/body-shop-4-lines.yaml` (4 lines, 120 stations, 400 machines, 12 technicians). Measured 2026-12-07 on the development machine with `web/measure/scale.spec.ts`: `/overview` median 292 ms over 10 loads (each load 188–491 ms), budget 1000 ms; the first line wraps onto 7 rows; the board shows at most 100 cards (two piles of 50) at 150 open jobs; no sideways scroll on `/overview`, `/board`, `/machines` or `/technicians` at 1440 px. |
 | M9 Machine detail and technicians | merged | API #212 → `7e53fde`; screens #220 → `f4d9639` | API `e21b6b5`, CI green on head `110de53`; screens `48c170f` (CI green on the same head) | `/machines`, `/machines/[id]` and `/technicians`, read-only. The board's machine field links to the machine. |
-| M10 Remaining screens, README, GIF | not started | | | |
+| M10 Remaining screens, README, GIF | merging | this PR | see the PR body | `/gaps`, `/loops`, `/notes` in the library table pattern; v1/v2 rules nothing uses removed; README pictures and `docs/images/demo.gif` regenerated from the running system; `docs/demo.md`, README limitations and `docs/design/TRACEABILITY.md` (now 57 of 107 built) updated. Not built: filters on `/notes` (REQ-E-11; the data exists, so this is unfinished work, not a missing source). Also: a normal station on the overview is grey (DESIGN-SYSTEM 1, REQ-L-01), a long station name no longer runs over the clock in the phone header, and the board's reading says which side of the threshold is normal in Thai. **`rehearse.py --fresh` was not completed**: see the question for the owner. |
 
 ## Phase 2
 
@@ -60,6 +60,7 @@ the DATA-MAP tag._
 | Board | Rule id beside a condition job | `Ticket` has no rule id field. |
 | Engineer review | Page images in the thumbnails | The API stores page text, not page images; rasterising a PDF needs a new dependency (ADR-008). The strip shows page numbers. |
 | Engineer review | Library of approved playbooks | No route lists approved playbooks; only `/playbooks/queue`. |
+| Overview | Technician workload as a Gantt | The round does not place jobs over time, so there is nothing to draw a timeline from. The crew is a list. |
 
 ## Log
 
@@ -68,3 +69,4 @@ _One line per event: time, what happened._
 - 2026-12-05: M1–M3 merged (#207, #209, #211), with #208 and #210 alongside. M9 backend merged (#212).
 - 2026-12-06: M4 (#215), the sign-in screen (#216), M5 (#217), M6 (#218) and M7 (#219) merged. The session stopped at its usage limit with M8, M9 screens and M10 committed in worktrees, unpushed.
 - 2026-12-07: a new session resumed from this file. It rebased M9, M8 and M10 onto main (one conflict in `e2e/a11y.spec.ts`, where both sides were kept) and merged the M9 screens (#220).
+- 2026-12-07: PROGRESS through M9 (#221). M8 merged (#222). M10: `rehearse.py --fresh` stopped at 2 GB free (question 1); README pictures and GIF made from the non-Docker stack.

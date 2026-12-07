@@ -2,6 +2,7 @@ import { NotThere, Shell } from "@/app/ui/shell";
 import { bandFor, minutesText } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
+import { signalsAreSynthetic } from "@/lib/v3/env";
 import { ticketAt, toolNames } from "@/lib/work";
 
 /**
@@ -24,8 +25,10 @@ export default async function PrintPage({ params }: { params: Promise<{ ref: str
 
   return (
     <Shell account={account} current="/work">
-      <p className="no-print recorded">🖨️ กด Ctrl+P (หรือเมนู &quot;พิมพ์&quot; ของเบราว์เซอร์) เพื่อพิมพ์ใบงานนี้</p>
+      <p className="no-print recorded">กด Ctrl+P (หรือเมนู &quot;พิมพ์&quot; ของเบราว์เซอร์) เพื่อพิมพ์ใบงานนี้</p>
       <section className="card">
+        {/* The bar is not printed, so the sheet carries the label itself (PLAN rule 9). */}
+        {signalsAreSynthetic() && <p className="print-sim">ข้อมูลจำลอง · ไม่ใช่สัญญาณจริงจากโรงงาน</p>}
         <div className="job-head">
           <h1 style={{ margin: 0 }}>ใบงานซ่อม {job.ref}</h1>
           <span className={`pill ${band.tone}`}>{band.label}</span>

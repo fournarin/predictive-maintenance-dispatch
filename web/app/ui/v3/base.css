@@ -68,7 +68,7 @@
 .v3 .code,
 .v3 .mono {
   font-family: var(--font-code);
-  font-size: 0.93em;
+  font-size: max(14px, 0.93em);
   font-variant-numeric: tabular-nums;
 }
 
