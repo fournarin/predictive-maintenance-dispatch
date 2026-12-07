@@ -610,3 +610,82 @@ class TestEnergyMarksAtApproval:
         assert response.status_code == 422
         assert "เดินเครื่องในขั้นเดียว" in response.json()["detail"]
         assert playbooks.get(conn, SymptomCode("SYM-021"), R2000IC) is None
+
+
+class TestAnApprovalKeepsConditionsWhole:
+    """ADR-149: an approval that would leave a condition reading nothing is refused
+    before the proposal is claimed, so the draft stays in the queue (review of item 2)."""
+
+    MEASURE = "Measure belt deflection. Deflection must be 4 to 6 mm under 20 N."
+    IF_OUT = "If deflection is outside that range, slacken the bolts and reset tension."
+
+    def _measured_draft(self, conn: Connection[Any], setup: dict[str, Any]) -> int:
+        from pdm.playbooks.fields import condition_from_text, field_from_text
+
+        field = field_from_text(self.MEASURE)
+        doc = setup["document_id"]
+        proposal = playbooks.add_proposal(
+            conn,
+            symptom_code=SymptomCode("PM-belt"),
+            machine_model=R2000IC,
+            origin=ProposalOrigin.DRAFTED,
+            outcome="repair",
+            steps=(
+                PlaybookStep(
+                    text=self.MEASURE, source_doc=doc, page=4, confidence=0.8, field=field
+                ),
+                PlaybookStep(
+                    text=self.IF_OUT,
+                    source_doc=doc,
+                    page=4,
+                    confidence=0.8,
+                    when=condition_from_text(self.IF_OUT, [field]),
+                ),
+            ),
+            tools=(),
+            proposed_skill=SkillId("robot_mechanical"),
+            proposed_minutes=45,
+            rejected=(),
+            reason="2 steps from page 4",
+            created_at=START,
+            created_by=None,
+        )
+        conn.commit()
+        return proposal.proposal_id
+
+    def _status(self, conn: Connection[Any], proposal_id: int) -> str:
+        row = conn.execute(
+            "SELECT status FROM playbook_proposal WHERE proposal_id = %s", (proposal_id,)
+        ).fetchone()
+        conn.commit()
+        assert row is not None
+        return str(row[0])
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"not_measured": [1]},
+            {"steps": ["Measure belt deflection.", IF_OUT]},
+        ],
+    )
+    def test_removing_the_value_a_condition_reads_is_refused_and_the_draft_kept(
+        self, client: TestClient, setup: dict[str, Any], conn: Connection[Any], body: dict[str, Any]
+    ) -> None:
+        proposal_id = self._measured_draft(conn, setup)
+        _log_in(client, Role.ENGINEER)
+        response = client.post(f"/playbooks/queue/{proposal_id}/approve", json=body)
+        assert response.status_code == 422, response.text
+        assert "เงื่อนไข" in response.json()["detail"]
+        assert self._status(conn, proposal_id) == "pending"
+
+    def test_rewording_the_condition_away_approves_an_unconditional_step(
+        self, client: TestClient, setup: dict[str, Any], conn: Connection[Any]
+    ) -> None:
+        proposal_id = self._measured_draft(conn, setup)
+        _log_in(client, Role.ENGINEER)
+        body = {"steps": [self.MEASURE, "Slacken the bolts and reset tension."]}
+        response = client.post(f"/playbooks/queue/{proposal_id}/approve", json=body)
+        assert response.status_code == 200, response.text
+        steps = conn.execute("SELECT steps FROM playbook WHERE symptom_code = 'PM-belt'").fetchone()
+        assert steps is not None and steps[0][1].get("when") is None
+        assert steps[0][0]["field"]["min"] == 4

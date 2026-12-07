@@ -36,7 +36,7 @@ from pdm.contracts import (
 )
 from pdm.contracts.wording import figures
 from pdm.llm.domain import DraftRequest, Evidence, EvidenceRef, Proposal, ProposalKind
-from pdm.playbooks.fields import field_from_text
+from pdm.playbooks.fields import condition_from_text, field_from_text
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -320,9 +320,11 @@ def assemble(
             ),
         )
 
+    texts = [_LEADING_NUMBER.sub("", step.text).strip() for step in proposal.steps]
+    fields = [field_from_text(text) for text in texts]
     steps = tuple(
         PlaybookStep(
-            text=_LEADING_NUMBER.sub("", step.text).strip(),
+            text=texts[index],
             source_doc=DocumentId(step.cites[0]),
             page=step.cites[1],
             # ADR-037 section 6: how far the two halves of retrieval agreed on
@@ -330,9 +332,11 @@ def assemble(
             # about itself.
             confidence=_offered_score(request, step.cites),
             # A range the step's own words state, for the approver to confirm (ADR-148).
-            field=field_from_text(_LEADING_NUMBER.sub("", step.text).strip()),
+            field=fields[index],
+            # "If deflection is outside that range": when the step applies (ADR-149).
+            when=condition_from_text(texts[index], fields[:index]),
         )
-        for step in proposal.steps
+        for index, step in enumerate(proposal.steps)
     )
 
     skill, unknown_skill = _skill_from(proposal.required_skill, skills)

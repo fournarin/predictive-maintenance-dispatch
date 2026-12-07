@@ -180,3 +180,4 @@ Three decisions carry most of the system's shape, and the rest follow from them:
   itself in a sentence.
 | [147](0147-the-third-generation-look.md) | The third-generation look: tokens, a sidebar on desks, photos as plant data, and the mockup conflicts resolved in favour of tested requirements | |
 | [148](0148-a-step-can-record-a-measured-value.md) | A step can record a measured value: a range quoted from the cited words, read at build time, judged by the server | |
+| [149](0149-a-step-can-depend-on-what-was-measured.md) | A step can depend on what was measured: a condition quoted from the step's words, decided by a pure function of the snapshot and the values, a loop capped in policy.yaml | |

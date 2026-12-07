@@ -19,6 +19,8 @@
  * what the test builds its fixtures from.
  */
 
+import type { StepCondition } from "@/lib/work";
+
 /** One line of `/playbooks/queue` (src/pdm/api/playbooks.py). */
 export type QueuedProposal = {
   proposal_id: number;
@@ -42,6 +44,8 @@ export type DraftStep = {
   confidence: number;
   // What the step would record, read from its own words at drafting (ADR-148).
   field?: { kind: "checkbox" | "number" | "pass_fail"; unit: string | null; min: number | null; max: number | null; source_text: string | null } | null;
+  // When the step applies, read from its own words (ADR-149).
+  when?: StepCondition | null;
 };
 
 /**

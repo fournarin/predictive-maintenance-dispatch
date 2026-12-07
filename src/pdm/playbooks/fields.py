@@ -13,8 +13,9 @@ field and the quoted words beside the step, and nothing here is final.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
-from pdm.contracts import FieldKind, StepField
+from pdm.contracts import FieldKind, StepCondition, StepField, StepOutcome
 
 # Units a maintenance manual states a tolerance in. A unit this list does not
 # know leaves the step a checkbox: a field with the wrong unit is worse than
@@ -84,4 +85,63 @@ def field_from_text(text: str) -> StepField | None:
         min=low,
         max=high,
         source_text=text[match.start("low") : match.end()],
+    )
+
+
+# "If deflection is outside that range, ..." - a step the manual makes depend
+# on the measurement before it. Only these words are read, and only when the
+# condition ends where the clause does: "outside that range or the belt is
+# cracked" is a second condition this cannot see, and "within the range of the
+# robot" is not a measurement at all (ADR-149). A condition the page does not
+# state in a step's own words is not drafted.
+_IF_RANGE = re.compile(
+    r"^If\s+(?:the\s+)?[\w\s-]{1,40}?\s+(?:is|are|reads)\s+(?:still\s+)?"
+    r"(?P<side>outside|out\s+of|not\s+within|within|inside)\s+"
+    r"(?:that|the|this|the\s+stated|the\s+specified)\s+(?:range|tolerance|limits?)"
+    r"(?=\s*[,;])",
+    re.I,
+)
+# "If the check fails, ..." / "If it passes, ..." - only on a pass/fail step.
+_IF_RESULT = re.compile(
+    r"^If\s+(?:the\s+)?[\w\s-]{1,40}?\s+(?P<side>fails|passes)(?=\s*[,;])",
+    re.I,
+)
+# Words that send the technician back to measure again after this step, and
+# not when the sentence says it cannot be done.
+_AGAIN = re.compile(r"\b(?:re-?measure|measure\s+(?:it|the\s+\w+)\s+again)\b(?!\s+is\s+not)", re.I)
+_NEGATED = re.compile(r"\b(?:not|never|cannot|can't|do\s+not|don't)\s+$", re.I)
+
+
+def condition_from_text(text: str, earlier: Sequence[StepField | None]) -> StepCondition | None:
+    """When the step's own words make it depend on the last measured step before it.
+
+    `earlier` is the fields of the steps before this one, in order. Range words
+    read the nearest number step, "fails"/"passes" the nearest pass/fail step;
+    with none there is nothing for the words to refer to, and the step stays
+    unconditional - shown to the approver as it is, not guessed at.
+    """
+    by_range = _IF_RANGE.match(text)
+    match = by_range or _IF_RESULT.match(text)
+    if match is None:
+        return None
+    wanted = FieldKind.NUMBER if by_range else FieldKind.PASS_FAIL
+    measured = [
+        number
+        for number, field in enumerate(earlier, start=1)
+        if field is not None and field.kind is wanted
+    ]
+    if not measured:
+        return None
+    side = re.sub(r"\s+", " ", match["side"].lower())
+    out = side in ("outside", "out of", "not within", "fails")
+    rest = text[match.end() :]
+    again = _AGAIN.search(rest) if out else None
+    if again is not None and _NEGATED.search(rest[: again.start()]):
+        again = None
+    return StepCondition(
+        step=measured[-1],
+        when=StepOutcome.OUT_OF_SPEC if out else StepOutcome.IN_SPEC,
+        source_text=match.group(0),
+        measure_again=again is not None,
+        again_text=again.group(0) if again else None,
     )

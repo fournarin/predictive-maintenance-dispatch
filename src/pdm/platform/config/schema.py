@@ -533,6 +533,10 @@ class SafetyPolicy(BaseModel):
     model_config = _STRICT
 
     restore_checks: tuple[RestoreCheck, ...] = ()
+    # How many times a measured step may be recorded on one job before a step
+    # that says to measure again sends the technician to an engineer instead of
+    # round again (ADR-149, where the three comes from; policy.yaml states it).
+    measure_attempts: int = Field(default=3, ge=1, le=10)
 
 
 class PolicyConfig(BaseModel):

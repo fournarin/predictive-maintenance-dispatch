@@ -275,6 +275,13 @@ sinks:
 # every machine, so no playbook can leave it out. Each is confirmed on the
 # technician's screen before the "release my lock" tile is offered.
 safety:
+  # ADR-149: a step that says "measure again" loops back to the measuring step
+  # at most this many recordings; after that the screen sends the technician to
+  # an engineer (principle 5). Three is the agent's assumption pending the
+  # owner: one measurement, one correction and one re-check, and a value still
+  # out of spec after a second correction is a question for an engineer, not a
+  # third try. It decides nothing in the plant's steps, only when to stop asking.
+  measure_attempts: 3
   restore_checks:
     - key: tools_removed
       label: เก็บเครื่องมือออกจากเครื่องครบ

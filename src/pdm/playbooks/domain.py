@@ -21,11 +21,12 @@ from pdm.contracts import (
     PlaybookStatus,
     PlaybookStep,
     SkillId,
+    StepField,
     StepKind,
     SymptomCode,
     UserId,
 )
-from pdm.playbooks.fields import field_from_text
+from pdm.playbooks.fields import condition_from_text, field_from_text
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -109,13 +110,17 @@ def apply_edits(
     be true of the field and false of the fact (ADR-015, ADR-064).
     """
     rewritten = {edit.index: edit.after for edit in edits}
-    return tuple(
-        _reworded(step, rewritten[index]) if index in rewritten else step
-        for index, step in enumerate(steps)
-    )
+    out: list[PlaybookStep] = []
+    for index, step in enumerate(steps):
+        out.append(
+            _reworded(step, rewritten[index], [one.field for one in out])
+            if index in rewritten
+            else step
+        )
+    return tuple(out)
 
 
-def _reworded(step: PlaybookStep, text: str) -> PlaybookStep:
+def _reworded(step: PlaybookStep, text: str, earlier: Sequence[StepField | None]) -> PlaybookStep:
     """A step with the approver's words, its measured field read again from them.
 
     A measured step's range quotes the step's own words (ADR-148). A rewording
@@ -128,7 +133,18 @@ def _reworded(step: PlaybookStep, text: str) -> PlaybookStep:
     field = step.field
     if field is not None and field.source_text is not None and field.source_text not in text:
         field = field_from_text(text)
-    return PlaybookStep.model_validate(step.model_dump() | {"text": text, "field": field})
+    # The same for a condition (ADR-149): kept while its quoted words stay, read
+    # again from the new words when they go - so rewording is how a wrongly read
+    # condition is corrected or removed.
+    when = step.when
+    if when is not None and (
+        when.source_text not in text
+        or (when.again_text is not None and when.again_text not in text)
+    ):
+        when = condition_from_text(text, earlier)
+    return PlaybookStep.model_validate(
+        step.model_dump() | {"text": text, "field": field, "when": when}
+    )
 
 
 def unmeasured(

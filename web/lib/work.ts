@@ -56,7 +56,42 @@ export type Step = {
   wait_minutes?: number | null;
   // What the step records and the range it is judged against (ADR-148); absent or null is a checkbox.
   field?: StepField | null;
+  // When the step applies, on an earlier step's value (ADR-149); absent or null is always.
+  when?: StepCondition | null;
 };
+
+/** "If deflection is outside that range": the step depends on an earlier measured step (ADR-149). */
+export type StepCondition = {
+  step: number;
+  when: "out_of_spec" | "in_spec";
+  source_text: string;
+  measure_again: boolean;
+  again_text: string | null;
+};
+
+/** Where a step leads, decided by the server from the recorded values (ADR-149). */
+export type StepRoute = {
+  step: number;
+  /** false: the values say not to do it; null: the value it reads is not recorded yet. */
+  applies: boolean | null;
+  then: "step" | "close" | "engineer";
+  /** The next step; for "engineer", where the procedure goes on once an engineer was asked (null: close). */
+  to: number | null;
+  /** For "engineer": the measured step whose value would not come into spec. */
+  measured?: number | null;
+};
+
+/** What a measured step found, in words: a range is in or out of spec, a check passed or failed. */
+export function outcomeText(outcome: "out_of_spec" | "in_spec", kind?: StepField["kind"]): string {
+  if (kind === "pass_fail") return outcome === "out_of_spec" ? "ไม่ผ่าน" : "ผ่าน";
+  return outcome === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์";
+}
+
+/** The condition in the technician's words: "ทำเมื่อค่าขั้นที่ 4 นอกเกณฑ์", "ทำเมื่อขั้นที่ 3 ไม่ผ่าน". */
+export function conditionText(condition: StepCondition, kind?: StepField["kind"]): string {
+  const what = kind === "pass_fail" ? `ขั้นที่ ${condition.step}` : `ค่าขั้นที่ ${condition.step}`;
+  return `ทำเมื่อ${what} ${outcomeText(condition.when, kind)}`;
+}
 
 /** A measured step's range, quoting the cited words it came from (ADR-148). */
 export type StepField = {
@@ -167,6 +202,8 @@ export type Ticket = {
   machine_model?: string | null;
   started_at?: string | null;
   step_reached?: number | null;
+  // When the job was moved to that step (ADR-149).
+  step_reached_at?: string | null;
   reading?: Reading | null;
   history?: PastJob[];
   approval?: Approval | null;
@@ -175,6 +212,8 @@ export type Ticket = {
   confirmations?: PointConfirmed[];
   // The latest value of each measured step (ADR-148).
   readings?: StepReading[];
+  // Step by step, whether it applies and what follows it (ADR-149).
+  route?: StepRoute[];
   locks?: LockOn[];
   your_lock_numbers?: string[];
   missing_verify?: boolean;

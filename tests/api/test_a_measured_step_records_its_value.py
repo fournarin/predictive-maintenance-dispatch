@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +29,9 @@ from pdm.contracts import (
     Role,
     Severity,
     SkillId,
+    StepCondition,
     StepField,
+    StepOutcome,
     SymptomCode,
     UserId,
 )
@@ -54,6 +56,12 @@ DEFLECTION = (
     "Measure belt deflection at the midpoint of the longest span. "
     "Deflection must be 4 to 6 mm under 20 N of applied force."
 )
+
+IF_OUT = (
+    "If deflection is outside that range, slacken the motor mount bolts, reset tension "
+    "and measure it again."
+)
+IF_OUT_CHECK = "If deflection is outside that range, check that the belt runs quietly."
 
 
 @pytest.fixture
@@ -106,6 +114,36 @@ def world(tmp_path: Path) -> Iterator[dict[str, Any]]:
                 field=StepField(kind=FieldKind.PASS_FAIL),
             ),
             PlaybookStep(text="Refit the guard.", source_doc=manual, page=4, confidence=0.9),
+            # ADR-149: done only when step 2's value is out of spec.
+            PlaybookStep(
+                text=IF_OUT,
+                source_doc=manual,
+                page=4,
+                confidence=0.9,
+                when=StepCondition(
+                    step=2,
+                    when=StepOutcome.OUT_OF_SPEC,
+                    source_text="If deflection is outside that range",
+                    measure_again=True,
+                    again_text="measure it again",
+                ),
+            ),
+            PlaybookStep(
+                text="Run the axis for 20 minutes.", source_doc=manual, page=4, confidence=0.9
+            ),
+            # A measured step that applies only out of spec: skipped, it waits for no value.
+            PlaybookStep(
+                text=IF_OUT_CHECK,
+                source_doc=manual,
+                page=4,
+                confidence=0.9,
+                field=StepField(kind=FieldKind.PASS_FAIL),
+                when=StepCondition(
+                    step=2,
+                    when=StepOutcome.OUT_OF_SPEC,
+                    source_text="If deflection is outside that range",
+                ),
+            ),
         )
         playbooks.save_approved(
             conn,
@@ -144,7 +182,7 @@ def world(tmp_path: Path) -> Iterator[dict[str, Any]]:
             client.post("/sessions", json={"user": str(TECHNICIAN), "password": PASSWORD})
             assert client.post(f"/work-orders/{ref}/accept").status_code == 200
             assert client.post(f"/work-orders/{ref}/start").status_code == 200
-            yield {"client": client, "ref": ref}
+            yield {"client": client, "ref": ref, "clock": clock}
     finally:
         pool.close()
 
@@ -288,3 +326,77 @@ def test_a_recorded_value_is_never_changed_in_the_table(world: dict[str, Any]) -
             with pytest.raises(Exception, match="never changed"):
                 conn.execute(statement)
             conn.rollback()
+
+
+def _route(client: TestClient, ref: str) -> list[tuple[int, Any, str, Any]]:
+    route = client.get(f"/work-orders/{ref}").json()["route"]
+    return [(one["step"], one["applies"], one["then"], one["to"]) for one in route]
+
+
+def test_the_route_waits_for_the_value_it_reads(world: dict[str, Any]) -> None:
+    """Before step 2 is measured, steps 5 and 7 are done, not skipped (ADR-149)."""
+    client, ref = world["client"], world["ref"]
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 5),
+        (5, None, "step", 6),
+        (6, True, "step", 7),
+        (7, None, "close", None),
+    ]
+
+
+def test_in_spec_skips_the_correction_and_out_of_spec_leads_to_it(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=5).status_code == 200
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 6),
+        (5, False, "step", 6),
+        (6, True, "close", None),
+        (7, False, "close", None),
+    ]
+    assert _record(client, ref, 2, value=7.5).status_code == 200
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 5),
+        (5, True, "step", 2),  # measure again
+        (6, True, "step", 7),
+        (7, True, "close", None),
+    ]
+
+
+def test_a_skipped_measured_step_waits_for_no_value(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=5).status_code == 200
+    assert _go(client, ref, 3).status_code == 200
+    assert _record(client, ref, 3, passed=True).status_code == 200
+    assert _go(client, ref, 6).status_code == 200
+    closed = client.post(f"/work-orders/{ref}/close", json={"outcome": "fixed"})
+    assert closed.status_code == 200, closed.text
+
+
+def test_the_value_from_before_a_loop_does_not_count(world: dict[str, Any]) -> None:
+    """Sent back to measure again, the failed value cannot be carried round (review of item 2)."""
+    client, ref, clock = world["client"], world["ref"], world["clock"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=7.5).status_code == 200
+    assert _go(client, ref, 3).status_code == 200
+    assert _record(client, ref, 3, passed=True).status_code == 200
+    assert _go(client, ref, 5).status_code == 200
+    clock.advance(timedelta(minutes=5))
+    assert _go(client, ref, 2).status_code == 200  # step 5 says: measure it again
+    refused = _go(client, ref, 3)
+    assert refused.status_code == 409 and "ขั้นที่ 2" in refused.json()["detail"]
+    clock.advance(timedelta(minutes=1))
+    assert _record(client, ref, 2, value=5).status_code == 200
+    assert _go(client, ref, 3).status_code == 200
+    assert client.get(f"/work-orders/{ref}").json()["route"][4]["applies"] is False
+
+
+def test_the_engineer_stop_keeps_the_way_on(world: dict[str, Any]) -> None:
+    client, ref, clock = world["client"], world["ref"], world["clock"]
+    assert _go(client, ref, 2).status_code == 200
+    for _ in range(3):
+        clock.advance(timedelta(minutes=1))
+        assert _record(client, ref, 2, value=7.5).status_code == 200
+    step5 = client.get(f"/work-orders/{ref}").json()["route"][4]
+    assert (step5["then"], step5["to"], step5["measured"]) == ("engineer", 6, 2)
