@@ -45,6 +45,7 @@ from pdm.contracts import (
     MachineModel,
     Role,
     Severity,
+    StepCondition,
     StepField,
     StepKind,
     SymptomCode,
@@ -66,6 +67,7 @@ from pdm.platform.auth import repo as auth_repo
 from pdm.platform.auth.domain import Account
 from pdm.platform.config import Config
 from pdm.playbooks import repo as playbooks_repo
+from pdm.playbooks import route
 from pdm.playbooks.domain import uncovered
 
 # Layer 4, for one line in `confirm_proposal`. `.importlinter` bans `pdm.dispatch`
@@ -84,6 +86,7 @@ from pdm.triggers import repo as findings
 from pdm.work import locks, photos
 from pdm.work import repo as work
 from pdm.work.domain import reported_words, title, when_expected
+from pdm.work.service import found
 
 router = APIRouter(tags=["dispatch"])
 
@@ -188,6 +191,24 @@ class Step(BaseModel):
     wait_minutes: int | None = None
     # What the step records and the range it is judged against (ADR-148).
     field: StepField | None = None
+    # When the step applies, on an earlier step's value (ADR-149).
+    when: StepCondition | None = None
+
+
+class StepRoute(BaseModel):
+    """Where one step leads, decided by the server from the recorded values (ADR-149).
+
+    `applies` is False for a step the values say not to do, None while the
+    value it reads is not recorded (the step is then done, not skipped).
+    `then` is what follows the step: another step (`to`), closing, or an
+    engineer when a value would not come into spec in `measure_attempts`
+    recordings (`to` is then that measured step).
+    """
+
+    step: int
+    applies: bool | None
+    then: str
+    to: int | None = None
 
 
 class PointConfirmed(BaseModel):
@@ -369,6 +390,8 @@ class TicketView(BaseModel):
     confirmations: tuple[PointConfirmed, ...] = ()
     # The latest value of each measured step (ADR-148), out of spec judged by the server.
     readings: tuple[Recorded, ...] = ()
+    # Step by step, whether it applies and what comes after it (ADR-149).
+    route: tuple[StepRoute, ...] = ()
     locks: tuple[LockOn, ...] = ()
     # Lock numbers the reader has used before, for one-tap choices.
     your_lock_numbers: tuple[str, ...] = ()
@@ -1393,6 +1416,7 @@ def ticket(
                 isolation_points=step.isolation_points,
                 wait_minutes=step.wait_minutes,
                 field=step.field,
+                when=step.when,
             )
             for step in order.playbook_snapshot
         ),
@@ -1414,6 +1438,7 @@ def ticket(
         approval=_approval(conn, order, manuals),
         engineer=_engineer(conn, config, order),
         readings=tuple(recorded(one) for one in work.readings(conn, work_order_ref)),
+        route=_route(conn, config, work_order_ref, order),
         confirmations=tuple(
             PointConfirmed(
                 step=one.step,
@@ -1547,3 +1572,26 @@ def release_held(
     )
     dispatch_repo.record_override(conn, override)
     return _recorded(override)
+
+
+def _route(
+    conn: Connection[Any], config: Config, ref: str, order: WorkOrder
+) -> tuple[StepRoute, ...]:
+    """Each step's place on the path the recorded values choose (ADR-149)."""
+    steps = order.playbook_snapshot
+    if not steps:
+        return ()
+    values = found(conn, ref)
+    attempts = config.policy.safety.measure_attempts
+    out: list[StepRoute] = []
+    for number in range(1, len(steps) + 1):
+        following = route.after(steps, number, values, attempts=attempts)
+        out.append(
+            StepRoute(
+                step=number,
+                applies=route.applies(steps, number, values),
+                then=following.then.value,
+                to=following.step,
+            )
+        )
+    return tuple(out)

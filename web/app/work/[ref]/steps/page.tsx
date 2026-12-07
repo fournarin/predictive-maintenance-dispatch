@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRightLeft, BookOpen, Lock, Check, ChevronRight, CircleAlert, History, Image as Figure, Info, ListOrdered, Phone, SquareCheck } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRightLeft, BookOpen, Lock, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, Phone, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ import { pagesNamed } from "@/lib/page-references";
 import { evidence } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { currentRound, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
+import { conditionText, currentRound, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
 
 /**
  * One step at a time, because the other hand is holding a tool - with every step
@@ -127,7 +127,21 @@ export default async function StepsPage({
   const waitUntil = current.wait_minutes ? waitEnds(current, at, job.confirmations ?? []) : null;
   // A measured step is passed by its value, not by moving on (ADR-148); the API refuses as well.
   const reading = (job.readings ?? []).find((one) => one.step === at);
-  const unmeasured = measured(current) && reading === undefined;
+  // Where this step leads, as the server decided from the recorded values (ADR-149).
+  const path = job.route?.find((one) => one.step === at);
+  const skip = path?.applies === false;
+  const closesHere = path ? path.then === "close" : last;
+  const toEngineer = path?.then === "engineer";
+  const nextStep = path?.then === "step" && path.to !== null ? path.to : at + 1;
+  const nextLabel =
+    nextStep < at
+      ? `ทำขั้นนี้แล้ว กลับไปวัดขั้นที่ ${nextStep}`
+      : skip
+        ? `ข้ามขั้นนี้ ไปขั้นที่ ${nextStep}`
+        : nextStep > at + 1
+          ? `ทำขั้นนี้แล้ว ไปขั้นที่ ${nextStep}`
+          : "ทำขั้นนี้แล้ว ถัดไป";
+  const unmeasured = measured(current) && reading === undefined && !skip;
 
   return (
     <PhoneFrame top={top}>
@@ -236,6 +250,27 @@ export default async function StepsPage({
           </a>
         </div>
       )}
+      {current.when && (
+        // Why this step is done or skipped, in the manual's own words (ADR-149). Not a colour: a skipped step is not "good".
+        <div className="callout v-note" role="note" aria-label="เงื่อนไขของขั้นนี้">
+          <GitBranch size={22} aria-hidden />
+          <div>
+            <b>
+              <Th>
+                {skip
+                  ? `ข้ามขั้นนี้ได้ ค่าที่วัดในขั้นที่ ${current.when.step} ${current.when.when === "out_of_spec" ? "อยู่ในเกณฑ์" : "นอกเกณฑ์"}`
+                  : path?.applies === null
+                    ? `${conditionText(current.when)} · ขั้นที่ ${current.when.step} ยังไม่ได้บันทึกค่า จึงให้ทำไว้ก่อน`
+                    : `ต้องทำขั้นนี้ ค่าที่วัดในขั้นที่ ${current.when.step} ${current.when.when === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์"}`}
+              </Th>
+            </b>
+            <small>
+              {`คู่มือหน้า ${current.page}: `}
+              <span lang="en">{`“${current.when.source_text}”`}</span>
+            </small>
+          </div>
+        </div>
+      )}
       <Measure order={job.ref} number={at} step={current} reading={reading} reachable={at <= (job.step_reached ?? 1)} timezone={round.timezone} />
       <Points job={job} number={at} you={account.user} now={now} />
       <WaitBox job={job} number={at} now={now} timezone={round.timezone} />
@@ -266,17 +301,28 @@ export default async function StepsPage({
             </div>
             <p className="miss">บันทึกค่าที่วัดได้ก่อน ไปขั้นถัดไปได้เมื่อมีค่าแล้ว</p>
           </>
-        ) : last ? (
+        ) : toEngineer ? (
+          // Measured as many times as policy.yaml allows and still out of spec: no further round (ADR-149).
+          <>
+            <div className="btn off" aria-disabled>
+              <Lock size={24} aria-hidden />
+              ทำขั้นนี้แล้ว ถัดไป
+            </div>
+            <p className="miss">
+              {`วัดขั้นที่ ${path?.to ?? ""} ครบจำนวนครั้งที่กำหนดแล้ว ค่ายังนอกเกณฑ์ ให้ถามวิศวกร แล้วส่งต่องานหรือปิดงานตามผล`}
+            </p>
+          </>
+        ) : closesHere ? (
           <Link className="btn pri" href={`${close}?reached=${total}`}>
             <SquareCheck size={24} aria-hidden />
-            ครบทุกขั้น ปิดงาน
+            {last ? "ครบทุกขั้น ปิดงาน" : "ขั้นที่เหลือไม่ต้องทำ ปิดงาน"}
           </Link>
         ) : (
           // A form, so moving on is kept and the job page resumes here (ADR-134).
-          <form action={moveTo.bind(null, job.ref, at + 1)}>
+          <form action={moveTo.bind(null, job.ref, nextStep)}>
             <button type="submit" className="btn pri">
               <Check size={24} aria-hidden />
-              ทำขั้นนี้แล้ว ถัดไป
+              {nextLabel}
             </button>
           </form>
         )}
@@ -306,7 +352,7 @@ export default async function StepsPage({
                   <span>
                     <Th>{one.text_th ?? one.text}</Th>
                     <small className="muted" style={{ display: "block" }}>
-                      คู่มือหน้า {one.page}
+                      {job.route?.[index]?.applies === false ? `ข้ามได้ · คู่มือหน้า ${one.page}` : `คู่มือหน้า ${one.page}`}
                     </small>
                   </span>
                 </Link>
@@ -334,7 +380,7 @@ export default async function StepsPage({
           icon={<SquareCheck size={24} aria-hidden />}
           label="ปิดงาน"
           sub="ตอบผลและนาทีที่ต้องรอ"
-          href={`${close}?reached=${last && missing.length === 0 && !unmeasured ? total : at - 1}`}
+          href={`${close}?reached=${closesHere && missing.length === 0 && !unmeasured ? total : at - 1}`}
         />
       </nav>
       {job.approval && <Approved approval={job.approval} timezone={round.timezone} />}

@@ -226,6 +226,10 @@ source_modules =
     pdm.authoring.domain
     pdm.authoring.drafting
     pdm.playbooks.domain
+    # Which step comes next (ADR-149) and what a step records (ADR-148): decided
+    # from the snapshot and the values alone, never from a query.
+    pdm.playbooks.route
+    pdm.playbooks.fields
     pdm.work.domain
     # Loop 1's arithmetic (ADR-066). On the list for the reason dispatch/ is: it
     # is the module that decides what every future shift is priced at, and a

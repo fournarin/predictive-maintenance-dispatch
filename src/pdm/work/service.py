@@ -43,6 +43,7 @@ from pdm.contracts import (
 from pdm.contracts.wording import Wording
 from pdm.platform.clock import Clock
 from pdm.playbooks import repo as playbooks
+from pdm.playbooks import route
 from pdm.work import domain, locks, repo
 
 
@@ -457,11 +458,17 @@ class WorkOrders:
     def _unmeasured(
         self, conn: Connection[Any], ref: str, order: WorkOrder, *, before: int
     ) -> int | None:
-        """The first measured step before `before` with no value recorded, 1-based."""
-        recorded = {one.step for one in repo.readings(conn, ref)}
+        """The first measured step before `before` with no value recorded, 1-based.
+
+        A step the recorded values say not to do (ADR-149) is not waiting for a
+        value: "if deflection is outside that range" measured nothing to record
+        when the deflection was in range.
+        """
+        values = found(conn, ref)
+        skip = route.skipped(order.playbook_snapshot, values)
         for index, one in enumerate(order.playbook_snapshot[: before - 1], start=1):
             measured = one.field is not None and one.field.kind is not FieldKind.CHECKBOX
-            if measured and index not in recorded:
+            if measured and index not in values and index not in skip:
                 return index
         return None
 
@@ -903,3 +910,12 @@ _SAID = {
     "released": "ปลดกุญแจ",
     locks.WAIT_STARTED: "รอให้ครบเวลา",
 }
+
+
+def found(conn: Connection[Any], ref: str) -> dict[int, route.Found]:
+    """What each measured step of an order found: its latest judgement and how often (ADR-149)."""
+    times = repo.reading_counts(conn, ref)
+    return {
+        one.step: route.Found(out_of_spec=one.out_of_spec, times=times.get(one.step, 1))
+        for one in repo.readings(conn, ref)
+    }

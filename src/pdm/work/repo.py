@@ -1119,6 +1119,16 @@ def readings(conn: Connection[Any], work_order_ref: str) -> list[StepReading]:
         return [StepReading(*row) for row in cur.fetchall()]
 
 
+def reading_counts(conn: Connection[Any], work_order_ref: str) -> dict[int, int]:
+    """How many times each measured step of one order was recorded (ADR-149)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT step, count(*) FROM step_reading WHERE work_order_ref = %s GROUP BY step",
+            (work_order_ref,),
+        )
+        return {int(step): int(times) for step, times in cur.fetchall()}
+
+
 def readings_on_machine(
     conn: Connection[Any], machine_id: MachineId, *, limit: int
 ) -> list[StepReading]:

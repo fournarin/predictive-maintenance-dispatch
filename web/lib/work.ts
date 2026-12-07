@@ -56,7 +56,32 @@ export type Step = {
   wait_minutes?: number | null;
   // What the step records and the range it is judged against (ADR-148); absent or null is a checkbox.
   field?: StepField | null;
+  // When the step applies, on an earlier step's value (ADR-149); absent or null is always.
+  when?: StepCondition | null;
 };
+
+/** "If deflection is outside that range": the step depends on an earlier measured step (ADR-149). */
+export type StepCondition = {
+  step: number;
+  when: "out_of_spec" | "in_spec";
+  source_text: string;
+  measure_again: boolean;
+  again_text: string | null;
+};
+
+/** Where a step leads, decided by the server from the recorded values (ADR-149). */
+export type StepRoute = {
+  step: number;
+  /** false: the values say not to do it; null: the value it reads is not recorded yet. */
+  applies: boolean | null;
+  then: "step" | "close" | "engineer";
+  to: number | null;
+};
+
+/** The condition in the technician's words: "ทำเมื่อค่าขั้นที่ 4 นอกเกณฑ์". */
+export function conditionText(condition: StepCondition): string {
+  return `ทำเมื่อค่าขั้นที่ ${condition.step} ${condition.when === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์"}`;
+}
 
 /** A measured step's range, quoting the cited words it came from (ADR-148). */
 export type StepField = {
@@ -175,6 +200,8 @@ export type Ticket = {
   confirmations?: PointConfirmed[];
   // The latest value of each measured step (ADR-148).
   readings?: StepReading[];
+  // Step by step, whether it applies and what follows it (ADR-149).
+  route?: StepRoute[];
   locks?: LockOn[];
   your_lock_numbers?: string[];
   missing_verify?: boolean;

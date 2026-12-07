@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, ExternalLink, FileWarning, Ruler } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, FileWarning, GitBranch, Ruler } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -10,7 +10,7 @@ import { ManualViewer, StepCard } from "@/app/ui/v3/parts";
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { flagSteps, locate, type Located, type PageEvidence } from "@/lib/drafts";
 import { evidence, proposal } from "@/lib/review";
-import { rangeText } from "@/lib/work";
+import { conditionText, rangeText } from "@/lib/work";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 
@@ -255,6 +255,16 @@ export default async function ProposalPage({
                             <span lang="en">{`“${one.field.source_text}”`}</span>
                           </>
                         )}
+                      </span>
+                    )}
+                    {/* When the step applies, and the words that say so (ADR-149). */}
+                    {one.when && (
+                      <span className="rv3-field">
+                        <GitBranch size={18} aria-hidden />
+                        {conditionText(one.when)}
+                        {one.when.measure_again && ` แล้วกลับไปวัดขั้นที่ ${one.when.step} อีกครั้ง`}
+                        {" · จากคำว่า "}
+                        <span lang="en">{`“${one.when.source_text}”`}</span>
                       </span>
                     )}
                   </StepCard>

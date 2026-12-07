@@ -29,7 +29,9 @@ from pdm.contracts import (
     Role,
     Severity,
     SkillId,
+    StepCondition,
     StepField,
+    StepOutcome,
     SymptomCode,
     UserId,
 )
@@ -54,6 +56,8 @@ DEFLECTION = (
     "Measure belt deflection at the midpoint of the longest span. "
     "Deflection must be 4 to 6 mm under 20 N of applied force."
 )
+
+IF_OUT = "If deflection is outside that range, slacken the motor mount bolts and reset tension."
 
 
 @pytest.fixture
@@ -106,6 +110,21 @@ def world(tmp_path: Path) -> Iterator[dict[str, Any]]:
                 field=StepField(kind=FieldKind.PASS_FAIL),
             ),
             PlaybookStep(text="Refit the guard.", source_doc=manual, page=4, confidence=0.9),
+            # ADR-149: done only when step 2's value is out of spec.
+            PlaybookStep(
+                text=IF_OUT,
+                source_doc=manual,
+                page=4,
+                confidence=0.9,
+                when=StepCondition(
+                    step=2,
+                    when=StepOutcome.OUT_OF_SPEC,
+                    source_text="If deflection is outside that range",
+                ),
+            ),
+            PlaybookStep(
+                text="Run the axis for 20 minutes.", source_doc=manual, page=4, confidence=0.9
+            ),
         )
         playbooks.save_approved(
             conn,
@@ -288,3 +307,35 @@ def test_a_recorded_value_is_never_changed_in_the_table(world: dict[str, Any]) -
             with pytest.raises(Exception, match="never changed"):
                 conn.execute(statement)
             conn.rollback()
+
+
+def _route(client: TestClient, ref: str) -> list[tuple[int, Any, str, Any]]:
+    route = client.get(f"/work-orders/{ref}").json()["route"]
+    return [(one["step"], one["applies"], one["then"], one["to"]) for one in route]
+
+
+def test_the_route_waits_for_the_value_it_reads(world: dict[str, Any]) -> None:
+    """Before step 2 is measured, step 5 is done, not skipped (ADR-149)."""
+    client, ref = world["client"], world["ref"]
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 5),
+        (5, None, "step", 6),
+        (6, True, "close", None),
+    ]
+
+
+def test_in_spec_skips_the_correction_and_out_of_spec_leads_to_it(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=5).status_code == 200
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 6),
+        (5, False, "step", 6),
+        (6, True, "close", None),
+    ]
+    assert _record(client, ref, 2, value=7.5).status_code == 200
+    assert _route(client, ref)[3:] == [
+        (4, True, "step", 5),
+        (5, True, "step", 6),
+        (6, True, "close", None),
+    ]

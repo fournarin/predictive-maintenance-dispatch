@@ -72,8 +72,9 @@ source_doc, page, revision, approved_by, approved_at, approver_role, status
 ```
 ```
 steps[] each = { text, text_th?, source_doc, page, confidence,
-                 kind, hazards[], isolation_points[], wait_minutes?, field? }
+                 kind, hazards[], isolation_points[], wait_minutes?, field?, when? }
 field = { kind: checkbox | number | pass_fail, unit?, min?, max?, source_text? }
+when  = { step, when: out_of_spec | in_spec, source_text, measure_again, again_text? }
 ```
 `status` is draft / approved / needs_review.
 
@@ -99,6 +100,13 @@ whose words are not in `text`, or whose figures and unit are not in those words.
 What a technician records goes to `step_reading`, append-only (a trigger
 refuses UPDATE and DELETE), with `out_of_spec` computed by the server from the
 order's snapshot.
+
+`when` makes a step depend on an earlier measured step
+([ADR-149](adr/0149-a-step-can-depend-on-what-was-measured.md)): done when that
+value is out of spec (or in spec), skipped otherwise, quoting the step's own
+words for the condition. An energy step is never conditional. Which step comes
+next is `pdm.playbooks.route`, a pure function of the snapshot and the recorded
+values; a step whose value is not recorded yet is done, not skipped.
 
 When an operator replaces a manual, every playbook derived from it becomes
 `needs_review` and is still served with a warning until re-approved.
