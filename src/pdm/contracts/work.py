@@ -183,6 +183,14 @@ class StepField(BaseModel):
                 raise ValueError(f"the lower limit {self.min} is above the upper limit {self.max}")
             if self.source_text is None:
                 raise ValueError("a measured step's range must quote the page it came from")
+            # The quoted words are the source of every figure and the unit, not
+            # just somewhere near them: "4 to 6 mm" cannot carry 40-60.
+            stated = [f"{one:g}" for one in (self.min, self.max) if one is not None]
+            missing = [one for one in [*stated, self.unit] if one not in self.source_text]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(missing)} is not in the quoted words {self.source_text!r}"
+                )
         elif self.unit is not None or self.min is not None or self.max is not None:
             raise ValueError(f"a {self.kind.value} step has no unit or limits")
         return self

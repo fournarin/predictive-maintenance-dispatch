@@ -213,7 +213,7 @@ def test_the_wrong_kind_of_value_is_refused(
 ) -> None:
     client, ref = world["client"], world["ref"]
     assert _go(client, ref, 2).status_code == 200
-    assert _record(client, ref, step, **body).status_code in (400, 409, 422)
+    assert _record(client, ref, step, **body).status_code == 422
 
 
 def test_a_step_not_yet_reached_takes_no_value(world: dict[str, Any]) -> None:
@@ -254,3 +254,37 @@ def test_the_value_is_on_the_machine_page(world: dict[str, Any]) -> None:
     assert [(one["ref"], one["step"], one["value"], one["out_of_spec"]) for one in readings] == [
         (ref, 2, 7.5, True)
     ]
+
+
+def test_fixed_is_refused_while_a_measured_step_has_no_value(world: dict[str, Any]) -> None:
+    """The last measured step is not guarded by moving on, so closing guards it (review of #224)."""
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=5).status_code == 200
+    assert _go(client, ref, 4).status_code == 409  # step 3's check comes first
+    assert _go(client, ref, 3).status_code == 200
+    refused = client.post(f"/work-orders/{ref}/close", json={"outcome": "fixed"})
+    assert refused.status_code == 422, refused.text
+    assert "ขั้นที่ 3" in refused.json()["detail"]
+    assert _record(client, ref, 3, passed=True).status_code == 200
+    closed = client.post(f"/work-orders/{ref}/close", json={"outcome": "fixed"})
+    assert closed.status_code == 200, closed.text
+
+
+def test_a_closed_order_takes_no_value(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    closed = client.post(f"/work-orders/{ref}/close", json={"outcome": "not_fixed"})
+    assert closed.status_code == 200, closed.text
+    assert _record(client, ref, 2, value=5).status_code == 409
+
+
+def test_a_recorded_value_is_never_changed_in_the_table(world: dict[str, Any]) -> None:
+    client, ref = world["client"], world["ref"]
+    assert _go(client, ref, 2).status_code == 200
+    assert _record(client, ref, 2, value=7.5).status_code == 200
+    with connect(os.environ["DATABASE_URL"]) as conn:
+        for statement in ("UPDATE step_reading SET value = 5", "DELETE FROM step_reading"):
+            with pytest.raises(Exception, match="never changed"):
+                conn.execute(statement)
+            conn.rollback()

@@ -236,7 +236,7 @@ export default async function StepsPage({
           </a>
         </div>
       )}
-      <Measure order={job.ref} number={at} step={current} reading={reading} timezone={round.timezone} />
+      <Measure order={job.ref} number={at} step={current} reading={reading} reachable={at <= (job.step_reached ?? 1)} timezone={round.timezone} />
       <Points job={job} number={at} you={account.user} now={now} />
       <WaitBox job={job} number={at} now={now} timezone={round.timezone} />
 
@@ -334,7 +334,7 @@ export default async function StepsPage({
           icon={<SquareCheck size={24} aria-hidden />}
           label="ปิดงาน"
           sub="ตอบผลและนาทีที่ต้องรอ"
-          href={`${close}?reached=${last && missing.length === 0 ? total : at - 1}`}
+          href={`${close}?reached=${last && missing.length === 0 && !unmeasured ? total : at - 1}`}
         />
       </nav>
       {job.approval && <Approved approval={job.approval} timezone={round.timezone} />}

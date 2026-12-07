@@ -88,6 +88,11 @@ export async function approve(
   if (note !== "") {
     body.note = note;
   }
+  // Step numbers whose drafted range is not a value to record (ADR-148).
+  const notMeasured = form.getAll("not_measured").map(Number).filter(Number.isInteger);
+  if (notMeasured.length > 0) {
+    body.not_measured = notMeasured;
+  }
 
   const response = await callApi(`/playbooks/queue/${id}/approve`, {
     method: "POST",

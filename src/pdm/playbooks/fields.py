@@ -42,11 +42,16 @@ _UNITS = (
     "s",
 )
 _NUMBER = r"\d+(?:\.\d+)?"
+# The low figure starts a number: not the "2" of "1,2" (a comma decimal this
+# does not read), of "F2-10" (a part label) or of "-5" (a sign it would drop).
 _RANGE = re.compile(
-    rf"(?P<low>{_NUMBER})\s*(?:to|-|–|—|and)\s*(?P<high>{_NUMBER})\s*"
+    rf"(?P<between>\bbetween\s+)?(?<![\w.,\-−+])(?P<low>{_NUMBER})\s*"
+    rf"(?P<sep>to|-|–|—|and)\s*(?P<high>{_NUMBER})\s*"
     rf"(?P<unit>{'|'.join(re.escape(unit) for unit in sorted(_UNITS, key=len, reverse=True))})"
     r"(?![\w·])"
 )
+# "1 to 4 to 25 Nm" is a sequence of settings, not a tolerance.
+_CHAINED = re.compile(rf"{_NUMBER}\s*(?:to|-|–|—)\s*$")
 # The words that make a range something to record rather than background.
 _MEASURE = re.compile(r"\b(measure|must be|check that|verify that|should read|within)\b", re.I)
 
@@ -60,7 +65,13 @@ def field_from_text(text: str) -> StepField | None:
     """
     if not _MEASURE.search(text):
         return None
-    found = list(_RANGE.finditer(text))
+    found = [
+        match
+        for match in _RANGE.finditer(text)
+        # "and" joins a range only after "between": "6 and 8 mm" alone is two figures.
+        if (match["sep"] != "and" or match["between"])
+        and not _CHAINED.search(text[: match.start()])
+    ]
     if len(found) != 1:
         return None
     match = found[0]
@@ -72,5 +83,5 @@ def field_from_text(text: str) -> StepField | None:
         unit=match["unit"],
         min=low,
         max=high,
-        source_text=match.group(0),
+        source_text=text[match.start("low") : match.end()],
     )

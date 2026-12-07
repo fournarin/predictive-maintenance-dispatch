@@ -816,6 +816,14 @@ class WorkOrders:
             )
         if blocked_minutes > 0 and not blocked_reason:
             raise ValueError("ถ้ามีเวลารอ ต้องเลือกเหตุผลด้วย: รออะไหล่ รอสายหยุด หรือรอคนช่วย")
+        # "Fixed" says the procedure was done, and a measured step is done by its
+        # value (ADR-148): a last step's value is not guarded by moving on, so here.
+        if outcome is WorkOutcome.FIXED:
+            unmeasured = self._unmeasured(conn, ref, order, before=len(order.playbook_snapshot) + 1)
+            if unmeasured is not None:
+                raise ValueError(
+                    f"ขั้นที่ {unmeasured} ยังไม่ได้บันทึกค่าที่วัด จึงปิดว่าแก้แล้วไม่ได้ บันทึกค่าก่อน หรือเลือกผลอื่น"
+                )
         # Agreed with the register, and carried at the top of the note (REQ-H-06, ADR-135).
         technician_feedback = self._lock_answer(
             conn, ref, order, user, lock_state, lock_reason, technician_feedback

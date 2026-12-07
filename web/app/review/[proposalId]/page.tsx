@@ -249,7 +249,12 @@ export default async function ProposalPage({
                         {one.field.kind === "number"
                           ? `ช่างต้องบันทึกค่าที่วัด · เกณฑ์ ${rangeText(one.field)}`
                           : "ช่างต้องบันทึกว่าผ่านหรือไม่ผ่าน"}
-                        {one.field.source_text && <span lang="en">{` · จากคำว่า “${one.field.source_text}”`}</span>}
+                        {one.field.source_text && (
+                          <>
+                            {" · จากคำว่า "}
+                            <span lang="en">{`“${one.field.source_text}”`}</span>
+                          </>
+                        )}
                       </span>
                     )}
                   </StepCard>
@@ -352,6 +357,11 @@ export default async function ProposalPage({
             proposedMinutes={draft.proposed_minutes}
             tools={draft.tools}
             skills={draft.skills ?? []}
+            measured={draft.steps.flatMap((one, index) =>
+              one.field && one.field.kind !== "checkbox"
+                ? [{ number: index + 1, range: one.field.kind === "number" ? rangeText(one.field) : "ผ่าน/ไม่ผ่าน" }]
+                : [],
+            )}
           />
         ) : (
           <p className="muted">

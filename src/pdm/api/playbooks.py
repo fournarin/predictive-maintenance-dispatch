@@ -152,6 +152,9 @@ class Approval(BaseModel):
     # approver is the only person who can say.
     required_technicians: int | None = Field(default=None, ge=1, le=4)
     note: str | None = None
+    # Step numbers whose drafted range the approver says is not a value to
+    # record: they become checkboxes (ADR-148). It never adds or changes one.
+    not_measured: tuple[int, ...] = ()
 
     @field_validator("steps")
     @classmethod
@@ -354,6 +357,7 @@ def approve(
             rewritten_steps=approval.steps,
             thai_steps=approval.thai_steps,
             thai_tools=approval.thai_tools,
+            not_measured=approval.not_measured,
         )
         # The orders already waiting on this symptom get the steps now, rather
         # than a technician being told none exist (ADR-102).

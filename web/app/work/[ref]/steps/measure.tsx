@@ -16,12 +16,14 @@ export function Measure({
   number,
   step,
   reading,
+  reachable,
   timezone,
 }: {
   order: string;
   number: number;
   step: Step;
   reading: StepReading | undefined;
+  reachable: boolean;
   timezone: string;
 }) {
   const field = step.field;
@@ -40,7 +42,10 @@ export function Measure({
             <Th>บันทึกว่าผ่านหรือไม่ผ่าน</Th>
           )}
           {field.source_text && (
-            <small lang="en">{` · คู่มือหน้า ${step.page}: “${field.source_text}”`}</small>
+            <small>
+              {` · คู่มือหน้า ${step.page}: `}
+              <span lang="en">{`“${field.source_text}”`}</span>
+            </small>
           )}
         </span>
       </p>
@@ -67,7 +72,12 @@ export function Measure({
         </div>
       )}
 
-      {field.kind === "number" ? (
+      {!reachable ? (
+        // The API refuses a value for a step the job has not reached; this says so first.
+        <p className="ms-later">
+          <Th>ถึงขั้นนี้แล้วจึงบันทึกค่าได้</Th>
+        </p>
+      ) : field.kind === "number" ? (
         <form className="ms-form" action={recordReading.bind(null, order, number, "number")}>
           <label className="ms-label" htmlFor={`value-${number}`}>
             <Th>{reading ? "วัดซ้ำ ค่าที่ได้" : "ค่าที่วัดได้"}</Th>
@@ -80,7 +90,7 @@ export function Measure({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              pattern="[0-9]+([.,][0-9]+)?"
+              pattern="-?[0-9]+([.,][0-9]+)?"
               required
             />
             <button type="submit" className="btn pri">
