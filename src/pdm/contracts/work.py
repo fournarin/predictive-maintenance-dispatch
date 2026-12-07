@@ -9,6 +9,7 @@ visible at the call site.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Annotated
@@ -256,6 +257,18 @@ def condition_problems(steps: Sequence[PlaybookStep]) -> list[str]:
         decided = steps[rule.step - 1].field
         if decided is None or decided.kind is FieldKind.CHECKBOX:
             found.append(f"step {number}: step {rule.step} records no value to decide on")
+        else:
+            # "fails"/"passes" read a check, range words read a number (ADR-150 review).
+            wanted = (
+                FieldKind.PASS_FAIL
+                if re.search(r"\b(?:fails|passes)\b", rule.source_text, re.I)
+                else FieldKind.NUMBER
+            )
+            if decided.kind is not wanted:
+                found.append(
+                    f"step {number}: its words read a {wanted.value} value, "
+                    f"step {rule.step} records {decided.kind.value}"
+                )
         if steps[rule.step - 1].when is not None:
             # A skipped step records nothing, so what reads it would wait for ever.
             found.append(f"step {number}: step {rule.step} is itself conditional")

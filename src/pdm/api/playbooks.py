@@ -158,6 +158,9 @@ class Approval(BaseModel):
     # What a step records, set by the approver: checkbox, pass/fail, or a range
     # read from words they quote out of the step itself (ADR-150).
     ranges: tuple[RangeEdit, ...] = ()
+    # Steps the approver confirmed although their words are not on the cited
+    # page; recorded on the proposal (ADR-150).
+    off_page: tuple[int, ...] = ()
 
     @field_validator("steps")
     @classmethod
@@ -362,6 +365,7 @@ def approve(
             thai_tools=approval.thai_tools,
             not_measured=approval.not_measured,
             ranges=approval.ranges,
+            off_page=approval.off_page,
         )
         # The orders already waiting on this symptom get the steps now, rather
         # than a technician being told none exist (ADR-102).

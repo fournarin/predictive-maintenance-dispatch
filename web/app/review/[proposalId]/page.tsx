@@ -373,6 +373,7 @@ export default async function ProposalPage({
             proposedMinutes={draft.proposed_minutes}
             tools={draft.tools}
             skills={draft.skills ?? []}
+            cites={draft.steps.map((one) => `${one.source_doc}#${one.page}`)}
             fields={draft.steps.map((one) => ({ kind: one.field?.kind ?? "checkbox", words: one.field?.source_text ?? "" }))}
           />
         ) : (

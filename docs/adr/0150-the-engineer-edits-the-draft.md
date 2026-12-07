@@ -24,9 +24,10 @@ checked against its page again: ADR-146's check ran on the drafted words only.
    - `pass_fail`;
    - `number`, with `words` quoted from the step itself.
 
-   `field_from_quote` reads the range from those words with the same pattern
-   as the drafter. The words must appear in the step and state exactly one
-   range with a unit. A typed figure that is not in the step is refused
+   `field_from_quote` reads the range with the same pattern as the drafter,
+   over the whole step, and accepts only a range lying inside the quoted
+   words. So "4 to 16 mm" quoted out of "14 to 16 mm" is refused. The words
+   must appear in the step and contain exactly one range with a unit. A typed figure that is not in the step is refused
    (autonomy rule 8). The review form shows each step's kind and quoted words,
    and sends only what the approver changed.
 2. **Every change is recorded, before and after.**
@@ -36,23 +37,46 @@ checked against its page again: ADR-146's check ran on the drafted words only.
      `edits` is: the playbook row is overwritten on the next approval
      (ADR-018).
    - Who and when are the proposal's `decided_by` and `decided_at`.
+   - A step approved although its words were not found on its page is
+     recorded there too (`off_page`, with the words and the page).
 3. **An edited step is checked against its cited page before approval.** The
-   review screen runs ADR-146's `locate` on every reworded step. When the new
-   words are not on the page, approval is held, the screen names the steps,
-   and the approver has to tick "อนุมัติทั้งที่ข้อความที่แก้ … ไม่พบในหน้าคู่มือ"
-   to go on. It warns, it does not refuse: ADR-064 made the engineer the
-   authority over the model's words. A page the index never read is not
-   checked, and the card already says so.
+   review screen runs ADR-146's `locate` on every reworded step, against the
+   citations the form carries. Reading the proposal again is avoided because
+   it would mark it opened and reset the review timer. When the new words are
+   not on the page:
+   - approval is held and the screen names the steps;
+   - the approver has to tick "อนุมัติทั้งที่ข้อความที่แก้ … ไม่พบในหน้าคู่มือ"
+     to go on;
+   - the tick confirms the steps it named and no others, so a step reworded
+     after it was shown is held again;
+   - the confirmation goes to the API and is recorded (point 2).
+
+   It warns, it does not refuse: ADR-064 made the engineer the authority over
+   the model's words. The API does not run the check itself; a client that
+   skips the screen also skips the warning, and the record then has no
+   `off_page` entry. A page the index never read is not checked, and the card
+   already says so.
 4. **The approval is refused as a whole** when its result breaks a rule: a
    condition left reading nothing (ADR-149), an energy mark (ADR-136), or a
    field whose words are not in the step. The refusal happens before the
-   proposal is claimed, so the draft stays in the queue.
+   proposal is claimed, so the draft stays in the queue. A condition must also
+   read the kind of value its words name: "fails"/"passes" a check, range
+   words a number.
 5. **Steps are not reordered, added or removed here.** The citation proves each
    step's words, not their order, and the manual's order is the only source for
    it. A draft in the wrong order is sent back with a note, which is what the
-   form has always said about adding or removing steps. A condition is set or
-   removed by rewording the step it is on (ADR-149), not by a separate control,
-   so a condition always quotes words the approver can see in the step.
+   form has always said about adding or removing steps.
+6. **A condition is set or removed by rewording the step it is on**, not by a
+   separate control, so a condition always quotes words the approver can see
+   in the step:
+   - a reworded step's condition is read again from its new words, against
+     the fields as approved. "If deflection is outside that range", typed in
+     the same approval that makes the step before a measurement, becomes that
+     condition;
+   - a step the approver did not reword is never given a condition they did
+     not see;
+   - a change that would leave a condition reading nothing is refused, not
+     dropped silently.
 
 ## Consequences
 

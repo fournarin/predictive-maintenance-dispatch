@@ -162,22 +162,29 @@ def field_from_quote(text: str, kind: FieldKind, words: str | None) -> StepField
     quoted = (words or "").strip()
     if not quoted or quoted not in text:
         raise ValueError(f"คำที่ยกมา “{quoted}” ไม่อยู่ในข้อความของขั้นนี้ ต้องยกคำจากขั้นนั้นตรงตัว")
+    # Read over the whole step, not the quote alone: "4 to 16 mm" quoted out of
+    # "14 to 16 mm" must not become a range the manual never stated, so only a
+    # range the step itself states, lying inside the quoted words, is taken.
+    start = text.index(quoted)
+    end = start + len(quoted)
     found = [
         match
-        for match in _RANGE.finditer(quoted)
+        for match in _RANGE.finditer(text)
         if (match["sep"] != "and" or match["between"])
-        and not _CHAINED.search(quoted[: match.start()])
+        and not _CHAINED.search(text[: match.start()])
+        and start <= match.start("low")
+        and match.end() <= end
     ]
     if len(found) != 1:
         raise ValueError(f"ในคำ “{quoted}” ต้องมีช่วงค่าพร้อมหน่วยหนึ่งช่วงพอดี เช่น “4 to 6 mm”")
     match = found[0]
     low, high = float(match["low"]), float(match["high"])
     if low > high:
-        raise ValueError(f"ช่วง “{match.group(0)}” ค่าต่ำกว่ามากกว่าค่าสูง")
+        raise ValueError(f"ช่วง “{match.group(0)}” ค่าต่ำสุดมากกว่าค่าสูงสุด")
     return StepField(
         kind=FieldKind.NUMBER,
         unit=match["unit"],
         min=low,
         max=high,
-        source_text=quoted[match.start("low") : match.end()],
+        source_text=text[match.start("low") : match.end()],
     )

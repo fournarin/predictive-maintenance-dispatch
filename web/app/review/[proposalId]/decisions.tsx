@@ -30,9 +30,12 @@ export function Decisions({
   tools,
   skills,
   fields = [],
+  cites = [],
 }: {
   proposalId: number;
   steps: string[];
+  /** Each step's citation as "document#page", for the found-on-page check on the approver's words. */
+  cites?: string[];
   /** What each step records as drafted, position for position (ADR-148, ADR-150). */
   fields?: { kind: "checkbox" | "number" | "pass_fail"; words: string }[];
   proposedSkill: string | null;
@@ -90,7 +93,7 @@ export function Decisions({
 
             {/* ADR-150: what each step asks the technician to record. The approver decides that a step is a
                 measurement; the range itself is still read from words quoted out of the step. */}
-            <details open={approval.steps !== undefined}>
+            <details open={approval.steps !== undefined || fields.some((one) => one.kind !== "checkbox")}>
               <summary>ค่าที่ให้ช่างบันทึก</summary>
               <p className="muted">
                 เลือกว่าขั้นไหนให้ช่างบันทึกค่า ถ้าเป็นตัวเลข ให้ยกคำจากขั้นนั้นที่บอกช่วงค่าพร้อมหน่วยตรงตัว เช่น “4 to 6 mm”
@@ -130,6 +133,7 @@ export function Decisions({
             {approval.unmatched && (
               // ADR-146's check on the approver's own words: said before approving, not after.
               <label className="field check" style={{ padding: "0 0.75rem" }}>
+                <input type="hidden" name="unmatched_steps" value={approval.unmatched.join(",")} />
                 <input type="checkbox" name="confirm_unmatched" value="yes" />
                 <span>{`อนุมัติทั้งที่ข้อความที่แก้ของขั้นที่ ${approval.unmatched.join(", ")} ไม่พบในหน้าคู่มือที่อ้าง`}</span>
               </label>
@@ -152,6 +156,7 @@ export function Decisions({
                       with and nothing rests on it: the diff it produces is stored
                       beside the text that was actually approved. */}
                   <input type="hidden" name="original" value={text} />
+                  <input type="hidden" name="cite" value={cites[index] ?? ""} />
                   <textarea
                     name="step"
                     rows={3}

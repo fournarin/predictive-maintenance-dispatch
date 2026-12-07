@@ -54,5 +54,7 @@ test("an edited step not on its page is held until the engineer says so, and the
   await page.getByRole("button", { name: "อนุมัติ", exact: true }).click();
   await expect.poll(() => one(`SELECT status FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe("applied");
   expect(one(`SELECT edits->0->>'after' FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe(reworded);
+  // The confirmation is on the record, with the words approved.
+  expect(one(`SELECT step_changes->0->>'what' FROM playbook_proposal WHERE proposal_id = ${id}`)).toBe("off_page");
   await context.close();
 });
