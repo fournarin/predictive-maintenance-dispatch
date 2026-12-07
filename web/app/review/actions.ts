@@ -16,6 +16,9 @@ export type DecisionState = {
   steps?: string[];
   rangeKinds?: string[];
   rangeWords?: string[];
+  skill?: string;
+  minutes?: string;
+  technicians?: string;
 };
 
 /**
@@ -132,6 +135,9 @@ export async function approve(
         steps: rewritten,
         rangeKinds: kinds,
         rangeWords: words,
+        skill,
+        minutes,
+        technicians,
       };
     }
   }
@@ -151,6 +157,9 @@ export async function approve(
       steps: rewritten,
       rangeKinds: kinds,
       rangeWords: words,
+      skill,
+      minutes,
+      technicians,
     };
   }
   redirect("/review?done=approved");

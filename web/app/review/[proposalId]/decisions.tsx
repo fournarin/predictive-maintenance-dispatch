@@ -194,7 +194,12 @@ export function Decisions({
                 "robot_mechanical", and anything else is refused (invariant 13). */}
             <label className="field">
               <span>ทักษะที่ต้องใช้</span>
-              <select name="required_skill" defaultValue={proposedSkill ?? ""} required>
+              <select
+                name="required_skill"
+                key={`skill-${approval.skill ?? ""}`}
+                defaultValue={approval.skill ?? proposedSkill ?? ""}
+                required
+              >
                 {proposedSkill === null && <option value="">เลือกทักษะ</option>}
                 {skills.map((one) => (
                   <option key={one.skill} value={one.skill}>
@@ -213,7 +218,8 @@ export function Decisions({
                 name="estimated_minutes"
                 type="number"
                 min={1}
-                defaultValue={proposedMinutes ?? ""}
+                key={`minutes-${approval.minutes ?? ""}`}
+                defaultValue={approval.minutes || (proposedMinutes ?? "")}
                 required={proposedMinutes === null}
               />
             </label>
@@ -222,7 +228,14 @@ export function Decisions({
                   and nothing drafts this, so leaving it at one quietly makes
                   load_ratio read low. */}
               <span>ต้องใช้ช่างกี่คน</span>
-              <input name="required_technicians" type="number" min={1} max={4} defaultValue={1} />
+              <input
+                name="required_technicians"
+                type="number"
+                min={1}
+                max={4}
+                key={`technicians-${approval.technicians ?? ""}`}
+                defaultValue={approval.technicians || 1}
+              />
             </label>
 
             <button type="submit" disabled={approving}>
