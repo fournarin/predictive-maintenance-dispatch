@@ -601,6 +601,17 @@ class TestTheLineEndpoint:
         assert overview["shift_id"] == the_round["shift_id"]
         assert overview["summary"] == the_round["summary"]
 
+    def test_the_gauge_bands_are_the_policy_the_gate_reads(self, client: TestClient) -> None:
+        """PLAN M8: the overview draws the light and heavy boundaries where the
+        round draws them, read from policy.yaml - never a number in the screen."""
+        _signed_in(client, Role.SUPERVISOR)
+
+        shift = client.get("/overview/line").json()["shift"]
+
+        load = client.app.state.config.policy.load  # type: ignore[attr-defined]
+        assert shift["light_below"] == load.light_below
+        assert shift["heavy_at_or_above"] == load.heavy_at_or_above
+
     def test_the_open_queue_is_read_once(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:

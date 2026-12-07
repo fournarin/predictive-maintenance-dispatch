@@ -574,6 +574,10 @@ class ShiftBand(BaseModel):
     open_orders: int
     held: int
     summary: str
+    # The load gate's two boundaries from policy.yaml (ADR-011), so a gauge
+    # draws its bands where the round draws them rather than where a screen guesses.
+    light_below: float
+    heavy_at_or_above: float
 
 
 class LineOverview(BaseModel):
@@ -775,6 +779,8 @@ def line_overview(
             open_orders=decided.open_orders,
             held=len(decided.held),
             summary=decided.summary,
+            light_below=plant.policy.load.light_below,
+            heavy_at_or_above=plant.policy.load.heavy_at_or_above,
         ),
         unplaced_machines=tuple(unplaced),
     )

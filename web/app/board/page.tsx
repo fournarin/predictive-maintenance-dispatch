@@ -29,6 +29,7 @@ import { callApi } from "@/lib/api";
 import { bannerFor, type Pressed } from "@/lib/banners";
 import { OUTCOME, UNIT, bandFor, figure, minutesText, plantTime, seenLine } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
+import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { requireAccount } from "@/lib/session";
 import {
   TAB_OF,
@@ -123,6 +124,7 @@ export default async function BoardPage({
     pane?: string;
     view?: string;
     page?: string;
+    hpage?: string;
     do?: string;
     released?: string;
     confirmed?: string;
@@ -161,30 +163,34 @@ export default async function BoardPage({
   const skeleton: Omit<Row, "job">[] = [
     ...queue.map((one) => ({ kind: "proposal" as const, ref: one.ref, proposal: one })),
     ...round.unassigned.map((one) => ({ kind: "unassigned" as const, ref: one.ref, why: one.why })),
-    ...round.held.map((one) => ({ kind: "held" as const, ref: one.ref, why: one.why })),
+    // Set aside before held: the lead's own decisions are the fewer, and the
+    // first a page break would otherwise push off.
     ...round.set_aside.map((one) => ({ kind: "aside" as const, ref: one.ref, why: one.why })),
+    ...round.held.map((one) => ({ kind: "held" as const, ref: one.ref, why: one.why })),
     ...active.map((one) => ({ kind: "active" as const, ref: one.ref, active: one })),
     ...finished.map((one) => ({ kind: "finished" as const, ref: one.ref, finished: one })),
   ];
   const tickets = new Map<string, Ticket | null>(
-    await Promise.all([...new Set(skeleton.map((row) => row.ref))].map(async (ref) => [ref, await ticketAt(ref)] as const)),
+    await mapLimit([...new Set(skeleton.map((row) => row.ref))], API_PARALLEL, async (ref) => [ref, await ticketAt(ref)] as const),
   );
   const rows: Row[] = skeleton.map((row) => ({ ...row, job: tickets.get(row.ref) ?? null }));
   const titleOf = (row: Row) => (row.job ? what(row.job) : row.finished?.reason ?? row.active?.reason ?? row.ref);
 
   const inTab = (t: BoardTab) => rows.filter((row) => TAB_OF[row.kind] === t);
   const shown = inTab(tab).filter((row) => matches(filter, row.job));
-  // Held and set-aside work is always listed in full, under the paged piles:
-  // a page break must never hide what the system is holding back (ADR-093).
-  const always = shown.filter((row) => row.kind === "held" || row.kind === "aside");
+  // Held and set-aside work is paged on its own, so it is on the first page
+  // whatever the number of proposals in front of it: a page break must never
+  // hide what the system is holding back (ADR-093). Each pile is at most 50.
+  const heldRows = shown.filter((row) => row.kind === "held" || row.kind === "aside");
   const pagedRows = shown.filter((row) => row.kind !== "held" && row.kind !== "aside");
   const paged = paginate(pagedRows, Number(params.page ?? 1));
-  const listed = { ...paged, rows: [...paged.rows, ...always] };
+  const heldPaged = paginate(heldRows, Number(params.hpage ?? 1));
+  const listed = { ...paged, rows: [...paged.rows, ...heldPaged.rows] };
   const selected = shown.find((row) => row.ref === params.wo) ?? (params.wo ? rows.find((row) => row.ref === params.wo) : undefined) ?? listed.rows[0];
 
   const href = (change: Record<string, string | null>) => {
     const next = new URLSearchParams();
-    const base: Record<string, string | undefined> = { tab: params.tab, p: params.p, wo: params.wo, pane: params.pane, view: params.view, page: params.page };
+    const base: Record<string, string | undefined> = { tab: params.tab, p: params.p, wo: params.wo, pane: params.pane, view: params.view, page: params.page, hpage: params.hpage };
     for (const [key, value] of Object.entries({ ...base, ...change })) {
       if (value) next.set(key, value);
     }
@@ -246,7 +252,7 @@ export default async function BoardPage({
                   label="ตัวกรองความสำคัญ"
                   chips={chips.map((chip) => ({
                     label: chip.label,
-                    href: href({ p: chip.value === "all" ? null : chip.value, wo: null, page: null }),
+                    href: href({ p: chip.value === "all" ? null : chip.value, wo: null, page: null, hpage: null }),
                     selected: filter === chip.value,
                   }))}
                 />
@@ -303,7 +309,7 @@ export default async function BoardPage({
                   ] as const
                 ).map(([key, label]) => ({
                   label,
-                  href: href({ tab: key === "todo" ? null : key, wo: null, page: null, pane: null }),
+                  href: href({ tab: key === "todo" ? null : key, wo: null, page: null, hpage: null, pane: null }),
                   count: inTab(key).filter((row) => matches(filter, row.job)).length,
                   current: tab === key,
                 }))}
@@ -312,6 +318,7 @@ export default async function BoardPage({
                 rows={listed.rows}
                 tab={tab}
                 waiting={queue.length}
+                totals={Object.fromEntries((["proposal", "unassigned", "held", "aside"] as const).map((k) => [k, shown.filter((row) => row.kind === k).length]))}
                 filtered={filter !== "all" && inTab(tab).length > 0}
                 selected={selected?.ref}
                 href={href}
@@ -324,24 +331,9 @@ export default async function BoardPage({
                 <p className="label">{`รอบถัดไป (ไม่เกิน 5 นาที) ระบบจะเสนออีก ${round.placed.length} งาน`}</p>
               )}
               {tab === "todo" && queue.length === 0 && <p className="label">{round.summary}</p>}
-              {paged.total > paged.rows.length && (
-                <p className="meta bd3-count">
-                  {`${paged.from}–${paged.to} จาก ${paged.total}`}
-                  {paged.page > 1 && (
-                    <>
-                      {" · "}
-                      <Link className="bd3-pager" href={href({ page: String(paged.page - 1), wo: null })}>ก่อนหน้า</Link>
-                    </>
-                  )}
-                  {paged.page < paged.pages && (
-                    <>
-                      {" · "}
-                      <Link className="bd3-pager" href={href({ page: String(paged.page + 1), wo: null })}>หน้าถัดไป</Link>
-                    </>
-                  )}
-                  {` · รอบเสนอ ${plantTime(round.at, tz)} น.`}
-                </p>
-              )}
+              <Pager what="งานรอ" paged={paged} param="page" href={href} />
+              <Pager what="งานที่กันไว้และพักไว้" paged={heldPaged} param="hpage" href={href} />
+              {(paged.pages > 1 || heldPaged.pages > 1) && <p className="meta bd3-count">{`รอบเสนอ ${plantTime(round.at, tz)} น.`}</p>}
             </section>
             {selected && (
               <Detail
@@ -368,6 +360,7 @@ function List({
   rows,
   tab,
   waiting,
+  totals,
   filtered,
   selected,
   href,
@@ -380,6 +373,8 @@ function List({
   tab: BoardTab;
   /** Proposals waiting in all, whatever page or filter is showing. */
   waiting: number;
+  /** Each pile's length across pages, for its heading. */
+  totals: Partial<Record<Kind, number>>;
   /** A filter is hiding rows this tab has. */
   filtered: boolean;
   selected: string | undefined;
@@ -412,7 +407,7 @@ function List({
         return (
           <section key={kind} aria-label={GROUP[kind]} className="bd3-group">
             <h2 className="bd3-group-h">
-              {GROUP[kind]} <span className="meta mono">{mine.length}</span>
+              {GROUP[kind]} <span className="meta mono">{totals[kind] ?? mine.length}</span>
             </h2>
             <ul>
               {mine.map((row) => (
@@ -997,5 +992,41 @@ async function Crew({
         )}
       </Panel>
     </div>
+  );
+}
+
+/** One pile's pager: shown only when the pile is longer than a page (PLAN 7.2). */
+function Pager({
+  what,
+  paged,
+  param,
+  href,
+}: {
+  what: string;
+  paged: { page: number; pages: number; from: number; to: number; total: number };
+  param: "page" | "hpage";
+  href: (change: Record<string, string | null>) => string;
+}) {
+  if (paged.pages <= 1) return null;
+  return (
+    <nav className="meta bd3-count" aria-label={`หน้าของ${what}`}>
+      {`${what} ${paged.from}–${paged.to} จาก ${paged.total}`}
+      {paged.page > 1 && (
+        <>
+          {" · "}
+          <Link className="bd3-pager" href={href({ [param]: String(paged.page - 1), wo: null })}>
+            ก่อนหน้า
+          </Link>
+        </>
+      )}
+      {paged.page < paged.pages && (
+        <>
+          {" · "}
+          <Link className="bd3-pager" href={href({ [param]: String(paged.page + 1), wo: null })}>
+            หน้าถัดไป
+          </Link>
+        </>
+      )}
+    </nav>
   );
 }

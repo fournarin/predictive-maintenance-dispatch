@@ -41,7 +41,9 @@ export function LineDiagram({ line }: { line: Line }) {
               {index < line.stations.length - 1 && (
                 <div
                   className="gap"
-                  style={{ flexGrow: fractions[index] }}
+                  // --f caps the gap at its share of the whole line, so a line that
+                  // wraps keeps one scale across its rows (PLAN 7.2, ADR-021).
+                  style={{ flexGrow: fractions[index], ["--f" as string]: fractions[index] }}
                   title={`บัฟเฟอร์ ${station.buffer_units} ชิ้น`}
                 >
                   <span className="gap-units">{station.buffer_units}</span>
@@ -53,6 +55,7 @@ export function LineDiagram({ line }: { line: Line }) {
       </div>
       <p className="muted legend">
         ● เกินเกณฑ์แล้ว · △ คาดว่าจะถึงเกณฑ์ · ○ ปกติ · ความยาวเส้นคือบัฟเฟอร์ระหว่างสถานีเป็นจำนวนชิ้น
+        {" · ถ้าสายยาวจนขึ้นหลายแถว ความยาวเทียบได้คร่าว ๆ ให้อ่านตัวเลขบนเส้นแต่ละช่อง"}
       </p>
     </>
   );
