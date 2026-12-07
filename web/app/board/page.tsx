@@ -705,7 +705,7 @@ function reading(job: Ticket): ReactNode {
     <>
       <span className="mono">{`${figure(r.value)} ${unit}`.trim()}</span>
       {r.threshold !== null && (
-        <span className="label">{` (เกณฑ์ ${limitWord(r.comparison)} ${figure(r.threshold)} ${unit})`.replace("  ", " ")}</span>
+        <span className="label">{` (${["เกณฑ์", limitWord(r.comparison), figure(r.threshold), unit].filter(Boolean).join(" ")})`}</span>
       )}
       {r.metric_title && <span className="label">{` · ${r.metric_title}`}</span>}
     </>
