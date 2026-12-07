@@ -127,8 +127,27 @@ body:has(.board) .appbar-inner {
 }
 
 .appbar .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-weight: 700;
   font-size: 1.05rem;
+}
+
+.print-sim {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+/* The synthetic-data label (PLAN rule 9), in the tokens every other frame uses; printed too. */
+.appbar-sim {
+  padding: 0 6px;
+  border: 1px solid var(--sim-line, #8a6200);
+  border-radius: 3px;
+  background: var(--sim-tint, #fff7e0);
+  color: var(--sim, #8a6200);
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .appbar .person {

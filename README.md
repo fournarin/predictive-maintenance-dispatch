@@ -110,7 +110,7 @@ The technician's phone and the operator's report:
 
 <img src="docs/images/engineer-review.png" alt="The engineer's review screen on a desk: a drafted repair procedure as step cards, each marked found on the manual page it cites, and that page beside them with the selected step's words highlighted">
 
-<sub>The engineer's review screen: each drafted step is a card marked found or not found on the manual page it cites, beside that page with the copied words highlighted, before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). Every screen is in the third-generation look ([ADR-147](docs/adr/0147-the-third-generation-look.md)).</sub>
+<sub>The engineer's review screen: each drafted step is a card marked found or not found on the manual page it cites, beside that page with the copied words highlighted, before anyone approves it ([ADR-146](docs/adr/0146-the-engineers-review-in-the-second-generation-look.md)). The working screens are in the third-generation look ([ADR-147](docs/adr/0147-the-third-generation-look.md)); the printed ticket and the "not your screen" refusal keep the earlier plain frame, with the synthetic-data label.</sub>
 
 <details>
 <summary>Every screen, by role</summary>

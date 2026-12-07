@@ -275,7 +275,9 @@
 }
 
 .v3 .ov3 .bottleneck {
-  color: var(--warn);
+  /* A bottleneck is a fixed property of the line, not a state: said in a word, in ink (DESIGN-SYSTEM 1). */
+  color: var(--ink);
+  font-weight: 600;
   font-size: var(--text-label);
 }
 

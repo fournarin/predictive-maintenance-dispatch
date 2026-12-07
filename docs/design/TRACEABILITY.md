@@ -101,8 +101,9 @@ show today, not what the spec intended (rows E-01, E-02, E-04 and E-07 updated o
 
 ## 3.5 Engineer (E)
 
-All engineer screens were cut from the build by the FINAL PLAN. They are designed (design/system/png/eng-*), and the
-pre-redesign review, gaps, loops, notes and health screens still work in the old look.
+The FINAL PLAN cut the engineer screens from the second-generation build. The third-generation redesign rebuilt them
+(review in PLAN M7, gaps, loops and notes in M10, machine health on the overview in M8; ADR-147). Rows dated 2026-12-07
+say what that rebuild covers.
 
 | REQ | In short | Status | Evidence |
 |---|---|---|---|
@@ -113,7 +114,7 @@ pre-redesign review, gaps, loops, notes and health screens still work in the old
 | E-05 | Edit Thai line by line | Spec; Old UI | WC review |
 | E-06 | Approve only when every step is checked | Spec; Old UI | WC review |
 | E-07 | Unapproved draft labelled | Built (2026-12-05, ADR-146): "ร่าง ยังไม่อนุมัติ" on the draft and in the queue | PT test_review_queue |
-| E-08 | "No steps yet" split into 4 reasons | Built (2026-12-07, PLAN M10): four panels with counts - symptoms, PM tasks, drafts waiting, steps to re-check after a manual changed; an empty one says "ไม่มี" | E2E a11y gaps@1280, gaps-engineer@1280 |
+| E-08 | "No steps yet" split into 4 reasons | Partial (2026-12-07, PLAN M10): four panels with counts - symptoms, PM tasks, drafts waiting, steps to re-check after a manual changed - and an empty panel says so plainly; not yet shot on a seed with every list filled, as the requirement asks | E2E a11y gaps@1280, gaps-engineer@1280 (accessibility only) |
 | E-09 | Loops as a table | Partial (2026-12-07, PLAN M10): one table per loop in the third-generation look, a safety refusal first in its row; the fit of 5 short rows at 1280×800 not measured | PT test_the_improvement_loops; E2E a11y loops |
 | E-10 | Machine health as a sortable table | Partial (2026-12-07, PLAN M8): two lists of at most 50 rows on the overview, never blended; not a sortable table | PT test_machine_health_on_the_overview |
 | E-11 | Filter technician notes | Partial (2026-12-07, PLAN M10): notes as a table by symptom; no filter | WT notes.test.ts |
@@ -137,14 +138,15 @@ pre-redesign review, gaps, loops, notes and health screens still work in the old
 
 ## 3.7 Line overview (L)
 
-Cut from the build. The calm line overview is a spec (design/system line.py; shots/v2/round3/spec/line-overview*).
+Cut from the second-generation build; rebuilt in the third-generation overview (PLAN M8, ADR-147). The earlier spec is
+design/system line.py and shots/v2/round3/spec/line-overview*.
 
 | REQ | Status | Evidence |
 |---|---|---|
 | L-01 station plan in seq order | Built (2026-12-07, PLAN M8): stations in `seq` order with buffers between them, the bottleneck by word, normal stations grey; a long line wraps instead of scrolling | PT test_the_line_as_the_overview_draws_it; web/measure/scale.spec.ts |
 | L-02 open work never shown as "no signal" | Partial (2026-12-07, PLAN M8): the overview's sensor list says above it that reports and planned work are on the board, but a machine with an open report and no Finding still reads "ไม่มีสัญญาณผิดปกติ" in that list | PT test_the_line_as_the_overview_draws_it |
 | L-03 ETA date + time + ± | Built on technician screens; Spec on the overview | SS set1 "ถึงเกณฑ์ราว ... ±2 ชม." |
-| L-04 shift load in words with its base | Spec; Old UI | WC check-the-overview-screen |
+| L-04 shift load in words with its base | Built (2026-12-07, PLAN M8): "ใช้ไป X จาก Y นาที-คน" beside the percentage and the band's Thai word, bands from `policy.yaml` | WC check-the-overview-screen; SS docs/images/overview.png |
 | L-05 ETA in shift language | Future | - |
 | L-06 mini trend | Future | - |
 
@@ -160,7 +162,7 @@ Cut from the build. The calm line overview is a spec (design/system line.py; sho
 | I-06 | Sign out in one tap clears the session | Built | WC check-sign-in step 4 |
 | I-07 | Keyboard, visible focus, 200 % zoom, lang="th" | Partial | focus ring and SheetFocus (Escape, focus return); 200 % zoom and full keyboard pass not tested (axe-core cut) |
 | I-08 | Names only as far as a role needs | Partial | P-06 holds on /report; other screens not audited |
-| I-09 | Sign-in autocomplete, show password, Caps Lock | Old UI | sign-in not rebuilt |
+| I-09 | Sign-in autocomplete, show password, Caps Lock | Partial (2026-12-06, #216): rebuilt with `autocomplete` username and current-password and a show-password toggle; no Caps Lock warning | WC check-sign-in; E2E a11y sign-in |
 | I-10 | Rights checked at the API | Built | PT (403s across tests/api; photo: only the reporter may attach) |
 | I-11 | Server-enforced session lifetime | Not verified | - |
 
@@ -182,4 +184,4 @@ Cut from the build. The calm line overview is a spec (design/system line.py; sho
 
 ## Counts
 
-Of the 107 requirements: built 57, partial 27, spec 7, future 6, not verified 5, report 3, old ui 2. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.
+Of the 107 requirements: built 57, partial 29, spec 6, future 6, not verified 5, report 3, old ui 1. Counted from the status column (the part before ';'), so a row like "Spec; Old UI" counts as spec. The photo row (Q15) is extra and not counted.

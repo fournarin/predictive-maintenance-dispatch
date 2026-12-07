@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { signOut } from "@/app/actions";
+import { Mark } from "@/app/ui/v3/mark";
+import { signalsAreSynthetic } from "@/lib/v3/env";
 import { tabsFor } from "@/lib/screens";
 import { ROLE_NAMES, type Account } from "@/lib/session";
 
@@ -23,7 +25,16 @@ export function Shell({
     <>
       <header className="appbar">
         <div className="appbar-inner">
-          <span className="brand">🛠️ แจ้งซ่อมล่วงหน้า</span>
+          <span className="brand">
+            <Mark size={20} dark />
+            แจ้งซ่อมล่วงหน้า
+          </span>
+          {/* PLAN rule 9: the synthetic label on every screen, this frame's too (the printout, a refusal). */}
+          {signalsAreSynthetic() && (
+            <span className="appbar-sim" role="note">
+              ข้อมูลจำลอง
+            </span>
+          )}
           <span className="person">
             {account.display_name}
             <br />
