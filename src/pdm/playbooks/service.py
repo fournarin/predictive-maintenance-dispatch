@@ -25,6 +25,7 @@ from pdm.contracts import (
     SkillId,
     SymptomCode,
     UserId,
+    condition_problems,
 )
 from pdm.contracts.wording import figures, quantities
 from pdm.platform.clock import Clock
@@ -196,6 +197,17 @@ class PlaybookStore:
         energy = energy_problems(steps)
         if energy:
             raise ValueError("; ".join(energy))
+        # Checked here, before the proposal is claimed, and not left to the
+        # Playbook built after it: a step whose condition reads a value the
+        # approval just removed would otherwise leave a decided proposal and no
+        # playbook (ADR-149).
+        conditions = condition_problems(steps)
+        if conditions:
+            raise ValueError(
+                "เงื่อนไขของขั้นตอนไม่สอดคล้องกันหลังแก้: "
+                + "; ".join(conditions)
+                + " (แก้ข้อความของขั้นที่มีเงื่อนไข หรือคงค่าที่ต้องวัดไว้)"
+            )
         if self.skills and skill not in self.skills:
             raise ValueError(
                 f"'{skill}' is not one of the skills declared in plant.yaml "

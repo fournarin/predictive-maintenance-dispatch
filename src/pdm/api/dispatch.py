@@ -195,6 +195,11 @@ class Step(BaseModel):
     when: StepCondition | None = None
 
 
+def _reached_at(conn: Connection[Any], ref: str) -> datetime | None:
+    reached = work.step_reached_at(conn, ref)
+    return None if reached is None else reached[1]
+
+
 class StepRoute(BaseModel):
     """Where one step leads, decided by the server from the recorded values (ADR-149).
 
@@ -209,6 +214,8 @@ class StepRoute(BaseModel):
     applies: bool | None
     then: str
     to: int | None = None
+    # For "engineer": the measured step whose value would not come into spec.
+    measured: int | None = None
 
 
 class PointConfirmed(BaseModel):
@@ -379,6 +386,9 @@ class TicketView(BaseModel):
     machine_model: str | None = None
     started_at: datetime | None = None
     step_reached: int | None = None
+    # When the job was moved to that step: a value recorded before a loop sent
+    # the technician back does not count (ADR-149).
+    step_reached_at: datetime | None = None
     reading: Reading | None = None
     history: tuple[PastJob, ...] = ()
     approval: Approval | None = None
@@ -1433,6 +1443,7 @@ def ticket(
         machine_model=_machine_model(config, order.machine_id),
         started_at=min((one.started_at for one in order.work_segments), default=None),
         step_reached=work.step_reached(conn, work_order_ref),
+        step_reached_at=_reached_at(conn, work_order_ref),
         reading=_reading(conn, config, order),
         history=_history(conn, config, work_order_ref, order),
         approval=_approval(conn, order, manuals),
@@ -1592,6 +1603,7 @@ def _route(
                 applies=route.applies(steps, number, values),
                 then=following.then.value,
                 to=following.step,
+                measured=following.measured,
             )
         )
     return tuple(out)

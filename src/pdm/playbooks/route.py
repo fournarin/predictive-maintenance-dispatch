@@ -41,12 +41,17 @@ class Then(StrEnum):
 class Next:
     """Where the technician goes after a step.
 
-    `step` is the step to go to for STEP; for ENGINEER it is the measured step
-    whose value would not come into spec.
+    `step` is the step to go to, or None to close. For ENGINEER it is where the
+    procedure goes on once an engineer has been asked - the step after the
+    loop, or None for closing - and `measured` is the step whose value would
+    not come into spec. The way on is kept because the steps after a loop can
+    be the ones that take the locks off (ADR-135): an engineer stop that left no
+    path would leave a machine locked out.
     """
 
     then: Then
     step: int | None = None
+    measured: int | None = None
 
 
 def applies(steps: Sequence[PlaybookStep], number: int, found: Mapping[int, Found]) -> bool | None:
@@ -81,11 +86,17 @@ def after(
     if attempts < 1:
         raise ValueError("at least one measurement is allowed")
     rule = steps[at - 1].when
+    forward = _forward(steps, at, found)
     if rule is not None and rule.measure_again and applies(steps, at, found) is True:
         if found[rule.step].times >= attempts:
-            return Next(Then.ENGINEER, rule.step)
+            return Next(Then.ENGINEER, forward, measured=rule.step)
         return Next(Then.STEP, rule.step)
+    return Next(Then.CLOSE) if forward is None else Next(Then.STEP, forward)
+
+
+def _forward(steps: Sequence[PlaybookStep], at: int, found: Mapping[int, Found]) -> int | None:
+    """The next step after `at` that is not skipped, or None when none is left."""
     for number in range(at + 1, len(steps) + 1):
         if applies(steps, number, found) is not False:
-            return Next(Then.STEP, number)
-    return Next(Then.CLOSE)
+            return number
+    return None

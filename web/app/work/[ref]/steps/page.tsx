@@ -16,7 +16,7 @@ import { pagesNamed } from "@/lib/page-references";
 import { evidence } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { conditionText, currentRound, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
+import { conditionText, currentRound, outcomeText, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
 
 /**
  * One step at a time, because the other hand is holding a tool - with every step
@@ -141,7 +141,11 @@ export default async function StepsPage({
         : nextStep > at + 1
           ? `ทำขั้นนี้แล้ว ไปขั้นที่ ${nextStep}`
           : "ทำขั้นนี้แล้ว ถัดไป";
-  const unmeasured = measured(current) && reading === undefined && !skip;
+  // Sent back here by a "measure again" step: the value from before the loop is the one that failed (ADR-149).
+  const stale =
+    reading !== undefined && job.step_reached === at && !!job.step_reached_at && reading.at < job.step_reached_at;
+  const unmeasured = measured(current) && (reading === undefined || stale) && !skip;
+  const deciding = current.when ? job.steps[current.when.step - 1]?.field?.kind : undefined;
 
   return (
     <PhoneFrame top={top}>
@@ -258,10 +262,10 @@ export default async function StepsPage({
             <b>
               <Th>
                 {skip
-                  ? `ข้ามขั้นนี้ได้ ค่าที่วัดในขั้นที่ ${current.when.step} ${current.when.when === "out_of_spec" ? "อยู่ในเกณฑ์" : "นอกเกณฑ์"}`
+                  ? `ข้ามขั้นนี้ได้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when === "out_of_spec" ? "in_spec" : "out_of_spec", deciding)}`
                   : path?.applies === null
-                    ? `${conditionText(current.when)} · ขั้นที่ ${current.when.step} ยังไม่ได้บันทึกค่า จึงให้ทำไว้ก่อน`
-                    : `ต้องทำขั้นนี้ ค่าที่วัดในขั้นที่ ${current.when.step} ${current.when.when === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์"}`}
+                    ? `${conditionText(current.when, deciding)} · ขั้นที่ ${current.when.step} ยังไม่ได้บันทึกค่า จึงให้ทำไว้ก่อน`
+                    : `ต้องทำขั้นนี้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when, deciding)}`}
               </Th>
             </b>
             <small>
@@ -299,18 +303,32 @@ export default async function StepsPage({
               <Lock size={24} aria-hidden />
               {last ? "ทำขั้นนี้แล้ว ไปปิดงาน" : "ทำขั้นนี้แล้ว ถัดไป"}
             </div>
-            <p className="miss">บันทึกค่าที่วัดได้ก่อน ไปขั้นถัดไปได้เมื่อมีค่าแล้ว</p>
+            <p className="miss">
+              {stale
+                ? "ค่าที่บันทึกไว้วัดก่อนกลับมาขั้นนี้ วัดใหม่แล้วบันทึกก่อน ไปขั้นถัดไปได้เมื่อมีค่าใหม่"
+                : "บันทึกค่าที่วัดได้ก่อน ไปขั้นถัดไปได้เมื่อมีค่าแล้ว"}
+            </p>
           </>
         ) : toEngineer ? (
           // Measured as many times as policy.yaml allows and still out of spec: no further round (ADR-149).
+          // The way on stays: the steps after the loop may be the ones that take the locks off.
           <>
-            <div className="btn off" aria-disabled>
-              <Lock size={24} aria-hidden />
-              ทำขั้นนี้แล้ว ถัดไป
-            </div>
-            <p className="miss">
-              {`วัดขั้นที่ ${path?.to ?? ""} ครบจำนวนครั้งที่กำหนดแล้ว ค่ายังนอกเกณฑ์ ให้ถามวิศวกร แล้วส่งต่องานหรือปิดงานตามผล`}
+            <p className="miss" role="status">
+              {`วัดขั้นที่ ${path?.measured ?? ""} ครบจำนวนครั้งที่กำหนดแล้ว ผลยังนอกเกณฑ์ ถามวิศวกรก่อนทำต่อ`}
             </p>
+            {path?.to ? (
+              <form action={moveTo.bind(null, job.ref, path.to)}>
+                <button type="submit" className="btn">
+                  <Check size={24} aria-hidden />
+                  {`ถามวิศวกรแล้ว ไปขั้นที่ ${path.to}`}
+                </button>
+              </form>
+            ) : (
+              <Link className="btn" href={`${close}?reached=${total}`}>
+                <SquareCheck size={24} aria-hidden />
+                ถามวิศวกรแล้ว ไปปิดงาน
+              </Link>
+            )}
           </>
         ) : closesHere ? (
           <Link className="btn pri" href={`${close}?reached=${total}`}>

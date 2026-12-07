@@ -261,10 +261,16 @@ export default async function ProposalPage({
                     {one.when && (
                       <span className="rv3-field">
                         <GitBranch size={18} aria-hidden />
-                        {conditionText(one.when)}
+                        {conditionText(one.when, draft.steps[one.when.step - 1]?.field?.kind)}
                         {one.when.measure_again && ` แล้วกลับไปวัดขั้นที่ ${one.when.step} อีกครั้ง`}
                         {" · จากคำว่า "}
                         <span lang="en">{`“${one.when.source_text}”`}</span>
+                        {one.when.again_text && (
+                          <>
+                            {" และ "}
+                            <span lang="en">{`“${one.when.again_text}”`}</span>
+                          </>
+                        )}
                       </span>
                     )}
                   </StepCard>

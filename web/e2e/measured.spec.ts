@@ -62,7 +62,7 @@ test("a measured step: 7.5 against 4-6 mm is out of spec and leads to the correc
   await next.click();
   await page.waitForURL(new RegExp(`step=${step + 1}(&|$)`));
   const why = page.getByRole("note", { name: "เงื่อนไขของขั้นนี้" });
-  await expect(why).toContainText(`ต้องทำขั้นนี้ ค่าที่วัดในขั้นที่ ${step} นอกเกณฑ์`);
+  await expect(why).toContainText(`ต้องทำขั้นนี้ ผลที่บันทึกในขั้นที่ ${step} นอกเกณฑ์`);
   await expect(why).toContainText("If deflection is outside that range");
   await clean("conditional-step-applies@390", page);
 
@@ -77,7 +77,7 @@ test("a measured step: 7.5 against 4-6 mm is out of spec and leads to the correc
   await page.waitForURL(new RegExp(`step=${step + 2}(&|$)`));
   // The skipped step says so where it is, in its own words.
   await page.goto(`/work/${ref}/steps?step=${step + 1}`);
-  await expect(page.getByRole("note", { name: "เงื่อนไขของขั้นนี้" })).toContainText(`ข้ามขั้นนี้ได้ ค่าที่วัดในขั้นที่ ${step} อยู่ในเกณฑ์`);
+  await expect(page.getByRole("note", { name: "เงื่อนไขของขั้นนี้" })).toContainText(`ข้ามขั้นนี้ได้ ผลที่บันทึกในขั้นที่ ${step} อยู่ในเกณฑ์`);
   await expect(next).toHaveText(`ข้ามขั้นนี้ ไปขั้นที่ ${step + 2}`);
   await page.goto(`/work/${ref}/steps?step=${step + 2}`);
 

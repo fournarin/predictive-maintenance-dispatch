@@ -466,9 +466,10 @@ class WorkOrders:
         """
         values = found(conn, ref)
         skip = route.skipped(order.playbook_snapshot, values)
+        stale = _stale_step(conn, ref)
         for index, one in enumerate(order.playbook_snapshot[: before - 1], start=1):
             measured = one.field is not None and one.field.kind is not FieldKind.CHECKBOX
-            if measured and index not in values and index not in skip:
+            if measured and index not in skip and (index not in values or index == stale):
                 return index
         return None
 
@@ -919,3 +920,20 @@ def found(conn: Connection[Any], ref: str) -> dict[int, route.Found]:
         one.step: route.Found(out_of_spec=one.out_of_spec, times=times.get(one.step, 1))
         for one in repo.readings(conn, ref)
     }
+
+
+def _stale_step(conn: Connection[Any], ref: str) -> int | None:
+    """The measured step the job was moved back to whose value predates the move (ADR-149).
+
+    A step that says "measure again" sends the technician back to the measuring
+    step; the value recorded before that is the one that failed, and moving on
+    with it would go round the loop without measuring, never reaching the
+    engineer the loop is capped at. So on the step the job was last moved to, a
+    value older than the move does not count.
+    """
+    reached = repo.step_reached_at(conn, ref)
+    if reached is None:
+        return None
+    step, at = reached
+    latest = next((one for one in repo.readings(conn, ref) if one.step == step), None)
+    return step if latest is not None and latest.recorded_at < at else None

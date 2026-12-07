@@ -104,7 +104,8 @@ def test_the_loop_ends_at_an_engineer_after_the_allowed_recordings() -> None:
             break
         assert nxt.step is not None
         at = nxt.step
-    assert nxt == Next(Then.ENGINEER, 2)
+    # The engineer stop keeps the way on: step 4 may be the one that takes the locks off.
+    assert nxt == Next(Then.ENGINEER, 4, measured=2)
     assert times == 3 and visited == [2, 3, 2, 3, 2, 3]
 
 
@@ -119,7 +120,6 @@ def test_out_of_range_arguments_are_refused() -> None:
     ("text", "outcome"),
     [
         ("If the reading is within the stated range, refit the guard.", StepOutcome.IN_SPEC),
-        ("If the check fails, replace the bearing.", StepOutcome.OUT_OF_SPEC),
         ("If the gap is not within the tolerance, shim the mount.", StepOutcome.OUT_OF_SPEC),
     ],
 )
@@ -136,10 +136,51 @@ def test_other_wordings_of_a_condition(text: str, outcome: StepOutcome) -> None:
         "If the belt is cracked, replace it.",
         # Not at the start: the step is not conditional, only mentions a range.
         "Slacken the bolts if the deflection is outside that range.",
+        # A second condition this cannot see: a cracked belt must not be skipped (review).
+        "If deflection is outside that range or the belt is cracked, replace the belt.",
+        # Not a measurement: a range of reach.
+        "If the operator is within the range of the robot, stop it.",
+        "If the guard is outside the range of the robot arm, move it.",
+        # "fails to light" is not the result of a check, and a range step is not pass/fail.
+        "If the lamp fails to light, replace it.",
+        "If the check fails, replace the bearing.",
     ],
 )
 def test_anything_else_is_unconditional(text: str) -> None:
     assert condition_from_text(text, [field_from_text(MEASURE)]) is None
+
+
+def test_pass_and_fail_read_the_nearest_pass_fail_step() -> None:
+    from pdm.contracts import StepField
+
+    check = StepField(kind=FieldKind.PASS_FAIL)
+    rule = condition_from_text(
+        "If the check fails, replace the bearing.", [check, field_from_text(MEASURE)]
+    )
+    assert rule is not None and (rule.step, rule.when) == (1, StepOutcome.OUT_OF_SPEC)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If deflection is outside that range, slacken the bolts; you cannot measure it again.",
+        "If deflection is outside that range, slacken the bolts. Check again the guard is fitted.",
+    ],
+)
+def test_measure_again_only_when_the_words_say_so(text: str) -> None:
+    rule = condition_from_text(text, [None, field_from_text(MEASURE)])
+    assert rule is not None and not rule.measure_again
+
+
+def test_rewording_reads_the_condition_again() -> None:
+    from pdm.playbooks.domain import StepEdit, apply_edits
+
+    steps = belt()
+    plain = "Slacken the motor mount bolts and reset tension."
+    dropped = apply_edits(steps, (StepEdit(index=2, before=IF_OUT, after=plain),))
+    assert dropped[2].when is None
+    kept = apply_edits(steps, (StepEdit(index=2, before=IF_OUT, after=IF_OUT + " Note it."),))
+    assert kept[2].when == steps[2].when
 
 
 def test_no_measured_step_before_means_no_condition() -> None:
@@ -171,6 +212,20 @@ def test_conditions_taken_together() -> None:
         step(IF_OUT, when=on_itself, kind=StepKind.ISOLATION, isolation_points=(point,)),
     )
     assert "never skipped" in condition_problems(energy)[0]
+    waiting = (step(MEASURE, field=field), step(IF_OUT, when=on_itself, wait_minutes=30))
+    assert "a step with a wait is never skipped" in condition_problems(waiting)[0]
+    on_conditional = (
+        step(MEASURE, field=field),
+        step(
+            IF_OUT + " Measure the gap. It must be 1 to 2 mm.",
+            when=on_itself,
+            field=field_from_text("Measure the gap. It must be 1 to 2 mm."),
+        ),
+    )
+    second = StepCondition(step=2, when=StepOutcome.OUT_OF_SPEC, source_text=IF_OUT[:35])
+    assert "is itself conditional" in " ".join(
+        condition_problems((*on_conditional, step(IF_OUT, when=second)))
+    )
     in_spec_loop = StepCondition(
         step=1,
         when=StepOutcome.IN_SPEC,

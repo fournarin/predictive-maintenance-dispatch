@@ -256,8 +256,14 @@ def condition_problems(steps: Sequence[PlaybookStep]) -> list[str]:
         decided = steps[rule.step - 1].field
         if decided is None or decided.kind is FieldKind.CHECKBOX:
             found.append(f"step {number}: step {rule.step} records no value to decide on")
+        if steps[rule.step - 1].when is not None:
+            # A skipped step records nothing, so what reads it would wait for ever.
+            found.append(f"step {number}: step {rule.step} is itself conditional")
         if one.kind is not StepKind.NORMAL and one.kind is not StepKind.HAZARD:
             found.append(f"step {number}: a {one.kind.value} step is never skipped")
+        if one.wait_minutes is not None:
+            # A wait is confirmed at the API whether or not the route skips it (ADR-136).
+            found.append(f"step {number}: a step with a wait is never skipped")
         if rule.measure_again and rule.when is not StepOutcome.OUT_OF_SPEC:
             found.append(f"step {number}: going back to measure is only for a value out of spec")
     return found

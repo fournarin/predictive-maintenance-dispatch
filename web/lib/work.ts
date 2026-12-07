@@ -75,12 +75,22 @@ export type StepRoute = {
   /** false: the values say not to do it; null: the value it reads is not recorded yet. */
   applies: boolean | null;
   then: "step" | "close" | "engineer";
+  /** The next step; for "engineer", where the procedure goes on once an engineer was asked (null: close). */
   to: number | null;
+  /** For "engineer": the measured step whose value would not come into spec. */
+  measured?: number | null;
 };
 
-/** The condition in the technician's words: "ทำเมื่อค่าขั้นที่ 4 นอกเกณฑ์". */
-export function conditionText(condition: StepCondition): string {
-  return `ทำเมื่อค่าขั้นที่ ${condition.step} ${condition.when === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์"}`;
+/** What a measured step found, in words: a range is in or out of spec, a check passed or failed. */
+export function outcomeText(outcome: "out_of_spec" | "in_spec", kind?: StepField["kind"]): string {
+  if (kind === "pass_fail") return outcome === "out_of_spec" ? "ไม่ผ่าน" : "ผ่าน";
+  return outcome === "out_of_spec" ? "นอกเกณฑ์" : "อยู่ในเกณฑ์";
+}
+
+/** The condition in the technician's words: "ทำเมื่อค่าขั้นที่ 4 นอกเกณฑ์", "ทำเมื่อขั้นที่ 3 ไม่ผ่าน". */
+export function conditionText(condition: StepCondition, kind?: StepField["kind"]): string {
+  const what = kind === "pass_fail" ? `ขั้นที่ ${condition.step}` : `ค่าขั้นที่ ${condition.step}`;
+  return `ทำเมื่อ${what} ${outcomeText(condition.when, kind)}`;
 }
 
 /** A measured step's range, quoting the cited words it came from (ADR-148). */
@@ -192,6 +202,8 @@ export type Ticket = {
   machine_model?: string | null;
   started_at?: string | null;
   step_reached?: number | null;
+  // When the job was moved to that step (ADR-149).
+  step_reached_at?: string | null;
   reading?: Reading | null;
   history?: PastJob[];
   approval?: Approval | null;

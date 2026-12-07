@@ -436,6 +436,17 @@ def step_reached(conn: Connection[Any], work_order_ref: str) -> int | None:
     return int(row[0]) if row else None
 
 
+def step_reached_at(conn: Connection[Any], work_order_ref: str) -> tuple[int, datetime] | None:
+    """The step somebody last moved this order to, and when (ADR-149)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT step, recorded_at FROM work_step_reached WHERE work_order_ref = %s",
+            (work_order_ref,),
+        )
+        row = cur.fetchone()
+    return (int(row[0]), row[1]) if row else None
+
+
 def closed_on_machine(
     conn: Connection[Any], machine_id: MachineId, *, besides: str, limit: int
 ) -> list[tuple[str, WorkOrder, datetime]]:
