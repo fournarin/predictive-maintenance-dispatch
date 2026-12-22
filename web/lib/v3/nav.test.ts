@@ -14,7 +14,7 @@ test("every route a role's tabs offer is in its sidebar too", () => {
 
 test("a technician never sees the engineer's or the shift lead's screens", () => {
   const hrefs = navFor("technician").flatMap((g) => g.items.map((i) => i.href));
-  for (const desk of ["/board", "/review", "/gaps", "/loops", "/notes", "/overview", "/machines", "/technicians"]) {
+  for (const desk of ["/board", "/review", "/gaps", "/loops", "/notes", "/overview", "/machines", "/technicians", "/settings"]) {
     assert.ok(!hrefs.includes(desk), desk);
   }
 });
@@ -35,6 +35,6 @@ test("a page under a route marks that route current", () => {
 test("the machine and crew pages are offered to the two desk roles their endpoints admit", () => {
   for (const role of ["supervisor", "engineer"] as const) {
     const hrefs = navFor(role).flatMap((g) => g.items.map((i) => i.href));
-    assert.ok(hrefs.includes("/machines") && hrefs.includes("/technicians"), role);
+    assert.ok(hrefs.includes("/machines") && hrefs.includes("/technicians") && hrefs.includes("/settings"), role);
   }
 });
