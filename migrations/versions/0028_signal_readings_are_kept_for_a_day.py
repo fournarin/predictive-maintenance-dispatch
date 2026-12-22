@@ -32,4 +32,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP TABLE signal_reading")
+    """Not supported (ADR-031)."""
+    raise NotImplementedError("downgrade is not supported (ADR-031)")
