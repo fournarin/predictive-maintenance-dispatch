@@ -21,6 +21,7 @@ from pdm.api.deps import Db, Plant, Rounds, requires
 from pdm.api.plant import MachineOnTheFloor, on_the_floor
 from pdm.api.readings import OnTheMachine, on_the_machine
 from pdm.contracts import (
+    Finding,
     FindingKind,
     MachineId,
     Role,
@@ -99,6 +100,13 @@ class Trend(BaseModel):
     number that raises a ticket. `eta` and `eta_confidence_minutes` come from an
     open forecast on the same quantity, when there is one: the chart draws the
     predicted crossing as a range, never as a point.
+
+    `eta` is on the clock the plant decides by, which is what the caption's
+    "about 10:40" means. The points are stamped with the time each reading was
+    taken, which on a replayed or demo feed can be months behind. So the chart
+    places the band at `eta_on_chart`: the same time ahead, measured from the
+    reading the forecast was fitted on (ADR-028, ADR-152). It is null when the
+    forecast does not say which reading that was.
     """
 
     model_config = _FROZEN
@@ -110,6 +118,7 @@ class Trend(BaseModel):
     threshold: float
     points: tuple[TrendPoint, ...]
     eta: datetime | None = None
+    eta_on_chart: datetime | None = None
     eta_confidence_minutes: int | None = None
 
 
@@ -340,6 +349,7 @@ def _trends(
                 threshold=rules[0].threshold,
                 points=tuple(TrendPoint(t=b.start, v=b.value) for b in buckets),
                 eta=forecast.eta if forecast is not None else None,
+                eta_on_chart=_on_the_readings_clock(forecast),
                 eta_confidence_minutes=(
                     round(forecast.eta_confidence.total_seconds() / 60)
                     if forecast is not None and forecast.eta_confidence is not None
@@ -348,6 +358,25 @@ def _trends(
             )
         )
     return tuple(out)
+
+
+def _on_the_readings_clock(forecast: Finding | None) -> datetime | None:
+    """A forecast's ETA moved onto the clock its readings are stamped with.
+
+    The forecast stores `eta` as decision time plus how far ahead the crossing
+    is (ADR-028). Undo the first half: the same distance ahead of the reading
+    the fit ended on.
+    """
+    if forecast is None or forecast.eta is None:
+        return None
+    measured = forecast.evidence.get("measured_at")
+    if not isinstance(measured, str):
+        return None
+    try:
+        reading = datetime.fromisoformat(measured)
+    except ValueError:
+        return None
+    return reading + (forecast.eta - forecast.detected_at)
 
 
 class Holding(BaseModel):

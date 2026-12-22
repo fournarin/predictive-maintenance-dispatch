@@ -327,6 +327,57 @@ class TestTheTrend:
         assert by_metric["servo_current_a"]["eta_confidence_minutes"] == 30
         assert by_metric["servo_current_a"]["eta"].startswith("2026-03-03T10:00")
         assert by_metric["motor_temp_c"]["eta"] is None
+        assert by_metric["servo_current_a"]["eta_on_chart"] is None, (
+            "a forecast that does not say which reading it was fitted on gets no band"
+        )
+
+    def test_the_band_is_placed_on_the_readings_clock_not_the_plants(
+        self, client: TestClient, database_url: str
+    ) -> None:
+        # A replayed feed: readings stamped in January, the plant deciding in March.
+        taken = NOW - timedelta(days=60)
+        with connect(database_url) as conn:
+            kept.record(
+                conn,
+                [
+                    Signal(
+                        timestamp=taken - timedelta(minutes=m),
+                        machine_id=MACHINE,
+                        metric_name="servo_current_a",
+                        value=10.0 - m / 60,
+                        unit="A",
+                    )
+                    for m in range(0, 60, 5)
+                ],
+                keep=timedelta(hours=24),
+            )
+            triggers.raise_finding(
+                conn,
+                Finding(
+                    machine_id=MACHINE,
+                    component=ComponentLabel("servo_axis_1"),
+                    symptom_code=SymptomCode("SYM-021"),
+                    severity=Severity.MEDIUM,
+                    rule_id=RuleId("R-servo-current-high/trend"),
+                    detected_at=NOW,
+                    evidence={"measured_at": taken.isoformat()},
+                    kind=FindingKind.PREDICTED,
+                    eta=NOW + timedelta(hours=2),
+                    eta_confidence=timedelta(minutes=30),
+                ),
+            )
+            conn.commit()
+
+        body = _as(client, "eng-1").get(f"/machines/{MACHINE}").json()
+
+        (trend,) = (one for one in body["trends"] if one["metric_name"] == "servo_current_a")
+        assert datetime.fromisoformat(trend["eta"]) == NOW + timedelta(hours=2), (
+            "the caption still reads the plant's clock"
+        )
+        on_chart = datetime.fromisoformat(trend["eta_on_chart"])
+        assert on_chart == taken + timedelta(hours=2), "two hours after the last reading"
+        last = datetime.fromisoformat(trend["points"][-1]["t"])
+        assert on_chart - last < timedelta(hours=3), "beside the line, not two months off"
 
     def test_a_machine_with_no_kept_readings_has_no_chart(self, client: TestClient) -> None:
         body = _as(client, "sup-1").get(f"/machines/{QUIET}").json()

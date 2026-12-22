@@ -86,33 +86,44 @@ def series(
     """
     if points < 2:
         raise ValueError("a chart needs at least two points")
+    # One statement: the window's ends and each bucket's mean come back
+    # together, so a reading that lands between two queries cannot put a
+    # bucket outside the span, and a day of one-second readings is averaged
+    # in the database instead of shipped row by row.
     rows = conn.execute(
         """
-        SELECT measured_at, value FROM signal_reading
-        WHERE machine_id = %s AND metric_name = %s
-        ORDER BY measured_at
+        WITH ends AS (
+            SELECT min(measured_at) AS first, max(measured_at) AS last
+            FROM signal_reading
+            WHERE machine_id = %(machine)s AND metric_name = %(metric)s
+        )
+        SELECT ends.first, ends.last,
+               CASE WHEN ends.last = ends.first THEN 0
+                    ELSE least(
+                        %(points)s - 1,
+                        floor(
+                            extract(epoch FROM r.measured_at - ends.first) * %(points)s
+                            / extract(epoch FROM ends.last - ends.first)
+                        )::int
+                    )
+               END AS slot,
+               avg(r.value)
+        FROM signal_reading AS r CROSS JOIN ends
+        WHERE r.machine_id = %(machine)s AND r.metric_name = %(metric)s
+        GROUP BY ends.first, ends.last, slot
+        ORDER BY slot
         """,
-        (str(machine_id), metric_name),
+        {"machine": str(machine_id), "metric": metric_name, "points": points},
     ).fetchall()
     if not rows:
         return ()
     first: datetime = rows[0][0]
-    last: datetime = rows[-1][0]
-    span = last - first
-    if span <= timedelta(0):
-        return (Bucket(first, float(rows[0][1])),)
-    width = span / points
-    sums = [0.0] * points
-    counts = [0] * points
-    for measured_at, value in rows:
-        # The newest reading closes the window; it belongs to the last bucket.
-        index = min(points - 1, int((measured_at - first) / width))
-        sums[index] += float(value)
-        counts[index] += 1
-    return tuple(
-        Bucket(first + width * i, (sums[i] / counts[i]) if counts[i] else None)
-        for i in range(points)
-    )
+    last: datetime = rows[0][1]
+    if last <= first:
+        return (Bucket(first, float(rows[0][3])),)
+    width = (last - first) / points
+    means = {int(slot): float(mean) for _, _, slot, mean in rows}
+    return tuple(Bucket(first + width * i, means.get(i)) for i in range(points))
 
 
 def unit_of(conn: Connection[Any], machine_id: MachineId, metric_name: str) -> str | None:

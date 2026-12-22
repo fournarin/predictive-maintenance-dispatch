@@ -57,6 +57,8 @@ export type Trend = {
   threshold: number;
   points: TrendPoint[];
   eta: string | null;
+  /** The same crossing on the readings' own clock, where the chart draws it (ADR-152). */
+  eta_on_chart: string | null;
   eta_confidence_minutes: number | null;
 };
 
