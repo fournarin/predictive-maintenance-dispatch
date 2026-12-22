@@ -293,6 +293,20 @@ class TrendConfig(BaseModel):
     eta_error: tuple[EtaErrorBand, ...] = ()
 
 
+class SignalHistoryConfig(BaseModel):
+    """How much of each signal is kept for the machine page's chart (ADR-152).
+
+    The table is bounded by source time, not by row count: a series keeps the
+    readings within `keep_hours` of its own newest one, whatever the rate.
+    """
+
+    model_config = _STRICT
+
+    keep_hours: int = Field(gt=0)
+    # Buckets the kept window is averaged into before it is sent to a screen.
+    chart_points: int = Field(ge=2)
+
+
 class TriggerPolicy(BaseModel):
     model_config = _STRICT
 
@@ -303,6 +317,7 @@ class TriggerPolicy(BaseModel):
     # How long past a predicted ETA to wait before marking it expired.
     eta_grace_minutes: int = Field(ge=0)
     trend: TrendConfig
+    history: SignalHistoryConfig
 
 
 class RetrievalProfile(BaseModel):

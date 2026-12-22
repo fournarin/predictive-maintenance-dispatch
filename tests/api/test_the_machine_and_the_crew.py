@@ -5,7 +5,8 @@ What these assert is what the two screens rest on:
   * **one machine, from the records and the config only.** The rules watching
     its model, the reading an open Finding carries beside the rule's own
     threshold, its open and closed jobs, and nothing invented for a machine with
-    no record (no run hours, no trend: DATA-MAP 6);
+    no record (no run hours: DATA-MAP 6), and a trend only where readings were
+    kept (ADR-152), with a silent stretch left as a gap;
   * **the crew from the roster and the work.** Who is on the shift now, what
     each holds, whether a stretch of work is open, how many proposals wait on
     them - and no break state, because nothing records a break (DATA-MAP 7);
@@ -38,6 +39,7 @@ from pdm.contracts import (
     Severity,
     ShiftAssignment,
     ShiftId,
+    Signal,
     SkillId,
     SymptomCode,
     Technician,
@@ -52,6 +54,7 @@ from pdm.platform.clock import SimulatedClock
 from pdm.platform.config import load_config
 from pdm.platform.documents import DocumentLibrary
 from pdm.platform.objects import FilesystemObjectStore
+from pdm.triggers import history as kept
 from pdm.triggers import repo as triggers
 from pdm.work import WorkOrders
 from pdm.work import repo as work
@@ -101,7 +104,7 @@ def world(database_url: str, clock: SimulatedClock) -> Iterator[dict[str, Any]]:
         conn.execute(
             "TRUNCATE work_order, dispatch_proposal, ticket_delivery, work_order_override, "
             "finding, job, pm_task, shift_assignment, technician, access_log, session, "
-            "account CASCADE"
+            "account, signal_reading CASCADE"
         )
         for user, (name, role) in PEOPLE.items():
             auth.create_account(conn, user=user, display_name=name, role=role, password=PASSWORD)
@@ -239,6 +242,147 @@ class TestOneMachine:
 
         assert response.status_code == 404
         assert "MC-999" in response.json()["detail"]
+
+
+class TestTheTrend:
+    """The kept readings on the machine page (ADR-152, PHASE-2 item 5)."""
+
+    def _keep(self, database_url: str, values: list[tuple[timedelta, float]]) -> None:
+        with connect(database_url) as conn:
+            kept.record(
+                conn,
+                [
+                    Signal(
+                        timestamp=NOW + offset,
+                        machine_id=MACHINE,
+                        metric_name="motor_temp_c",
+                        value=value,
+                        unit="degC",
+                    )
+                    for offset, value in values
+                ],
+                keep=timedelta(hours=CONFIG.policy.triggers.history.keep_hours),
+            )
+            conn.commit()
+
+    def test_the_readings_beside_the_rules_threshold_with_a_silence_left_as_a_gap(
+        self, client: TestClient, database_url: str
+    ) -> None:
+        early = [(timedelta(minutes=-240 + m), 70.0) for m in range(0, 60, 5)]
+        late = [(timedelta(minutes=-60 + m), 80.0 + m / 10) for m in range(0, 61, 5)]
+        self._keep(database_url, early + late)
+
+        body = _as(client, "sup-1").get(f"/machines/{MACHINE}").json()
+
+        (trend,) = body["trends"]
+        assert trend["metric_name"] == "motor_temp_c"
+        assert trend["unit"] == "degC"
+        assert trend["threshold"] == 85.0, "the rule's own threshold, from rules.yaml"
+        points = trend["points"]
+        assert len(points) == CONFIG.policy.triggers.history.chart_points
+        assert points[0]["v"] == 70.0
+        # Two silent hours in a four-hour window: half the buckets are empty, none invented.
+        assert sum(1 for p in points if p["v"] is None) >= len(points) // 2 - 1
+        assert trend["eta"] is None and trend["eta_confidence_minutes"] is None
+
+    def test_an_open_forecast_puts_its_crossing_on_the_chart(
+        self, client: TestClient, database_url: str
+    ) -> None:
+        self._keep(database_url, [(timedelta(minutes=-m), 84.0 - m / 30) for m in range(0, 120, 5)])
+        with connect(database_url) as conn:
+            triggers.raise_finding(
+                conn,
+                Finding(
+                    machine_id=MACHINE,
+                    component=ComponentLabel("servo_axis_1"),
+                    symptom_code=SymptomCode("SYM-021"),
+                    severity=Severity.MEDIUM,
+                    rule_id=RuleId("R-servo-current-high/trend"),
+                    detected_at=NOW,
+                    evidence={},
+                    kind=FindingKind.PREDICTED,
+                    eta=NOW + timedelta(hours=2),
+                    eta_confidence=timedelta(minutes=30),
+                ),
+            )
+            kept.record(
+                conn,
+                [
+                    Signal(
+                        timestamp=NOW - timedelta(minutes=m),
+                        machine_id=MACHINE,
+                        metric_name="servo_current_a",
+                        value=10.0,
+                        unit="A",
+                    )
+                    for m in range(0, 60, 5)
+                ],
+                keep=timedelta(hours=24),
+            )
+            conn.commit()
+
+        body = _as(client, "eng-1").get(f"/machines/{MACHINE}").json()
+
+        by_metric = {one["metric_name"]: one for one in body["trends"]}
+        assert by_metric["servo_current_a"]["eta_confidence_minutes"] == 30
+        assert by_metric["servo_current_a"]["eta"].startswith("2026-03-03T10:00")
+        assert by_metric["motor_temp_c"]["eta"] is None
+        assert by_metric["servo_current_a"]["eta_on_chart"] is None, (
+            "a forecast that does not say which reading it was fitted on gets no band"
+        )
+
+    def test_the_band_is_placed_on_the_readings_clock_not_the_plants(
+        self, client: TestClient, database_url: str
+    ) -> None:
+        # A replayed feed: readings stamped in January, the plant deciding in March.
+        taken = NOW - timedelta(days=60)
+        with connect(database_url) as conn:
+            kept.record(
+                conn,
+                [
+                    Signal(
+                        timestamp=taken - timedelta(minutes=m),
+                        machine_id=MACHINE,
+                        metric_name="servo_current_a",
+                        value=10.0 - m / 60,
+                        unit="A",
+                    )
+                    for m in range(0, 60, 5)
+                ],
+                keep=timedelta(hours=24),
+            )
+            triggers.raise_finding(
+                conn,
+                Finding(
+                    machine_id=MACHINE,
+                    component=ComponentLabel("servo_axis_1"),
+                    symptom_code=SymptomCode("SYM-021"),
+                    severity=Severity.MEDIUM,
+                    rule_id=RuleId("R-servo-current-high/trend"),
+                    detected_at=NOW,
+                    evidence={"measured_at": taken.isoformat()},
+                    kind=FindingKind.PREDICTED,
+                    eta=NOW + timedelta(hours=2),
+                    eta_confidence=timedelta(minutes=30),
+                ),
+            )
+            conn.commit()
+
+        body = _as(client, "eng-1").get(f"/machines/{MACHINE}").json()
+
+        (trend,) = (one for one in body["trends"] if one["metric_name"] == "servo_current_a")
+        assert datetime.fromisoformat(trend["eta"]) == NOW + timedelta(hours=2), (
+            "the caption still reads the plant's clock"
+        )
+        on_chart = datetime.fromisoformat(trend["eta_on_chart"])
+        assert on_chart == taken + timedelta(hours=2), "two hours after the last reading"
+        last = datetime.fromisoformat(trend["points"][-1]["t"])
+        assert on_chart - last < timedelta(hours=3), "beside the line, not two months off"
+
+    def test_a_machine_with_no_kept_readings_has_no_chart(self, client: TestClient) -> None:
+        body = _as(client, "sup-1").get(f"/machines/{QUIET}").json()
+
+        assert body["trends"] == []
 
 
 class TestTheCrew:

@@ -32,7 +32,7 @@ from pdm.playbooks import asking
 from pdm.signals import Feed
 from pdm.sinks import Deliveries
 from pdm.sinks import describe as describe_deliveries
-from pdm.triggers import Observation, Raised, Triggers
+from pdm.triggers import Observation, Raised, Triggers, history
 from pdm.work import NoEstimateAvailable, WorkOrders
 from pdm.work.repo import PmTaskDefinition
 
@@ -143,6 +143,11 @@ class TriggerLoop:
         observation = Observation()
 
         if signals:
+            # Kept for the machine page's chart (ADR-152), in the transaction that
+            # decides on them, so a reading is stored if and only if it was judged.
+            history.record(
+                conn, signals, keep=timedelta(hours=self.config.policy.triggers.history.keep_hours)
+            )
             observation = self.triggers.observe(conn, signals, under_repair=self.under_repair(conn))
             for raised in (*observation.forecast, *observation.raised):
                 self._issue(conn, raised, issued, cancelled, unpriced)

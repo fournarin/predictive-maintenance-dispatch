@@ -375,10 +375,30 @@
   stroke-linejoin: round;
 }
 
+/* A reading with no neighbour: a zero-length path with round caps is a dot,
+   and stays round when the trend chart stretches its viewBox. */
+.v3-spark-dot {
+  fill: none;
+  stroke: var(--primary-mark);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
 .v3-spark-threshold {
   stroke: var(--danger-mark);
   stroke-width: 1;
   stroke-dasharray: 3 3;
+}
+
+.v3-trend {
+  display: block;
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+}
+
+.v3-trend-band {
+  fill: var(--warn-mark);
+  opacity: 0.18;
 }
 
 /* ── photos and work order cards ─────────────────────────────────────── */

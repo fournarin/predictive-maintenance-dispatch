@@ -116,6 +116,14 @@ triggers:
       - {ahead_below_hours: 12, fraction: 0.542}
       - {ahead_below_hours: 8760, fraction: 0.667}
 
+  # What the machine page draws (ADR-152). Provenance: recorded decision, both.
+  # keep_hours matches trend.max_horizon_hours, so the chart shows as much of the
+  # past as a forecast looks ahead. chart_points is one point per 15 minutes of
+  # that window, which the 640 px chart can still draw apart.
+  history:
+    keep_hours: 24
+    chart_points: 96
+
 # ── what the finished jobs say the estimate should be (ADR-006, ADR-066) ───
 # Provenance: recorded decision, both of them, and neither is a measurement -
 # there is no manual that says how many closed jobs make a duration trustworthy.

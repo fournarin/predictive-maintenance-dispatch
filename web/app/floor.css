@@ -66,6 +66,10 @@
   gap: var(--s3);
 }
 
+.v3 .fl3-trend + .fl3-trend {
+  margin-top: var(--s4);
+}
+
 .v3 .fl3-card {
   display: grid;
   gap: 2px;

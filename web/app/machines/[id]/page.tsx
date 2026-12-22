@@ -3,9 +3,9 @@ import Link from "next/link";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
 import { ReadingsTable } from "@/app/ui/v3/readings";
-import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs, photoCredit } from "@/app/ui/v3/parts";
+import { EmptyState, MachinePhoto, PageHeader, Panel, Pill, StatePill, Tabs, TrendChart, photoCredit } from "@/app/ui/v3/parts";
 import { OUTCOME, figure, minutesText, plantDay, plantTime } from "@/lib/display";
-import { machineDetail, type MachineDetail, type Watched } from "@/lib/floor";
+import { machineDetail, type MachineDetail, type Trend, type Watched } from "@/lib/floor";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { intervalText } from "@/lib/v3/crew";
@@ -17,8 +17,8 @@ type Tab = "overview" | "history" | "manuals" | "rules";
 
 /**
  * One machine, read-only (PLAN M9, DATA-MAP 6): what watches it, what an open
- * Finding read, its open and closed jobs, its PM tasks and its manuals. No run
- * hours and no trend chart: nothing records either, so neither is drawn.
+ * Finding read, the kept readings as a trend (ADR-152), its open and closed jobs,
+ * its PM tasks and its manuals. No run hours: nothing records them.
  */
 export default async function MachinePage({
   params,
@@ -130,6 +130,39 @@ function comparison(one: Watched): string {
   return `${one.comparison === "above" ? "ไม่เกิน" : "ไม่ต่ำกว่า"} ${figure(one.threshold)}`;
 }
 
+function TrendBlock({ one, tz }: { one: Trend; tz: string }) {
+  const unit = one.unit ? ` ${one.unit}` : "";
+  const points = one.points.map((p) => ({ t: Date.parse(p.t), v: p.v }));
+  // The band sits on the readings' own clock; the caption keeps the plant's (ADR-152).
+  const eta = one.eta_on_chart ? Date.parse(one.eta_on_chart) : null;
+  const give = (one.eta_confidence_minutes ?? 0) * 60_000;
+  const band = eta !== null ? { from: eta - give, to: eta + give } : null;
+  const limit = `${one.comparison === "above" ? "ไม่เกิน" : "ไม่ต่ำกว่า"} ${figure(one.threshold)}${unit}`;
+  const first = one.points[0];
+  const last = one.points[one.points.length - 1];
+  const gaps = one.points.some((p) => p.v === null);
+  return (
+    <div className="fl3-trend">
+      <p className="label">
+        <b>{one.metric_title ?? one.metric_name}</b>
+        {first && last && ` · ${plantTime(first.t, tz)}–${plantTime(last.t, tz)} น.`}
+      </p>
+      <TrendChart
+        points={points}
+        threshold={one.threshold}
+        band={band}
+        label={`${one.metric_title ?? one.metric_name} ย้อนหลัง เส้นประคือเกณฑ์ ${limit}${band ? ` แถบสีคือช่วงที่คาดว่าจะถึงเกณฑ์` : ""}`}
+      />
+      <p className="label">
+        {`เส้นประคือเกณฑ์ ${limit} · rules.yaml`}
+        {one.eta &&
+          ` · คาดว่าถึงเกณฑ์ราว ${plantTime(one.eta, tz)} น.${one.eta_confidence_minutes ? ` ± ${one.eta_confidence_minutes} นาที${band ? " (แถบสี)" : ""}` : ""}`}
+        {gaps && " · ช่วงที่ไม่มีค่าเว้นว่างไว้ ไม่ได้ลากเส้นต่อ"}
+      </p>
+    </div>
+  );
+}
+
 function Overview({ found, tz, here }: { found: MachineDetail; tz: string; here: (t: Tab) => string }) {
   const live = found.watched.filter((one) => one.live !== null);
   const byComponent = new Map<string, Watched[]>();
@@ -152,8 +185,15 @@ function Overview({ found, tz, here }: { found: MachineDetail; tz: string; here:
             ))}
           </div>
         ) : (
-          <EmptyState>ไม่มีสัญญาณผิดปกติที่เปิดอยู่บนเครื่องนี้ · ระบบยังไม่เก็บค่าที่อ่านย้อนหลัง จึงไม่มีกราฟแนวโน้ม</EmptyState>
+          <EmptyState>ไม่มีสัญญาณผิดปกติที่เปิดอยู่บนเครื่องนี้</EmptyState>
         )}
+        <Panel title="แนวโน้มค่าที่อ่านได้" id="trend-h">
+          {(found.trends ?? []).length === 0 ? (
+            <p className="label">ยังไม่มีค่าที่อ่านจากเครื่องนี้เก็บไว้ กราฟจะขึ้นเมื่อมีสัญญาณเข้ามา</p>
+          ) : (
+            (found.trends ?? []).map((one) => <TrendBlock key={one.metric_name} one={one} tz={tz} />)
+          )}
+        </Panel>
         {(found.readings ?? []).length > 0 && (
           <Panel title="ค่าที่วัดจากขั้นตอนซ่อม" aside="ค่าล่าสุดของแต่ละขั้น" id="read-h">
             <ReadingsTable rows={found.readings ?? []} timezone={tz} withRef />
