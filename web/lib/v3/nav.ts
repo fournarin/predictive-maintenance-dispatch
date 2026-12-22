@@ -5,7 +5,8 @@
  * by each endpoint (ADR-024, ADR-036 point 5). The list follows `lib/screens.ts`
  * - a route is offered only to the roles whose home tabs already include it -
  * plus the read-only machine and technician pages (PLAN M9), offered to the
- * two desk roles their endpoints admit.
+ * two desk roles their endpoints admit, and the read-only settings (PHASE-2
+ * item 4) for the same two.
  */
 import type { Role } from "@/lib/session";
 
@@ -22,12 +23,14 @@ const NOTES = { href: "/notes", label: "บันทึกจากช่าง"
 const WORK = { href: "/work", label: "งานของฉัน" };
 const MACHINES = { href: "/machines", label: "เครื่องจักร" };
 const TECHNICIANS = { href: "/technicians", label: "ช่าง" };
+const SETTINGS = { href: "/settings", label: "ตั้งค่า" };
 
 const NAV: Readonly<Record<Role, NavGroup[]>> = {
-  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, MACHINES, TECHNICIANS, REPORT] }],
+  supervisor: [{ heading: null, items: [OVERVIEW, BOARD, MACHINES, TECHNICIANS, REPORT, SETTINGS] }],
   engineer: [
     { heading: null, items: [OVERVIEW, MACHINES, TECHNICIANS] },
     { heading: "วิศวกร", items: [REVIEW, GAPS, LOOPS, NOTES] },
+    { heading: null, items: [SETTINGS] },
   ],
   technician: [{ heading: null, items: [WORK, REPORT] }],
   operator: [{ heading: null, items: [REPORT] }],

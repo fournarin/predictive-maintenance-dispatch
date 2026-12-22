@@ -86,6 +86,10 @@ test("machine and crew pages", async ({ browser }) => {
   await scan("machine-rules@1280", page);
   await page.goto("/technicians");
   await scan("technicians@1280", page);
+  for (const section of ["plant", "rules", "policy"]) {
+    await page.goto(`/settings/${section}`);
+    await scan(`settings-${section}@1280`, page);
+  }
   await context.close();
 });
 
