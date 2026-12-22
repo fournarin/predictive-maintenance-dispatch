@@ -9,7 +9,8 @@ import { Approved, Clock, Legend, PhoneFrame, Plate, Prio, Row, Th, Who, signals
 import { FirstVisit } from "@/app/ui/v2/guide";
 import { startWork } from "@/app/work/actions";
 import { DisagreeForm } from "@/app/work/disagree-form";
-import { OUTCOME, UNIT, bandFor, figure, minutesText, plantDateTime, plantDay, seenLine } from "@/lib/display";
+import { CommentForm } from "@/app/ui/comment-form";
+import { OUTCOME, UNIT, bandFor, figure, minutesText, plantDateTime, plantDay, plantTime, seenLine } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { currentRound, lineLamps, myLocks, myWork, proposals, toolNames, type Reading, type Ticket } from "@/lib/work";
@@ -332,6 +333,25 @@ export default async function WorkPage({
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="sec" aria-labelledby="talk-h">
+        <h2 id="talk-h">ความเห็นในงานนี้</h2>
+        {(job.comments ?? []).length > 0 ? (
+          <ol className="v-comments">
+            {(job.comments ?? []).map((one, index) => (
+              <li key={index}>
+                <b>{one.author_name}</b> <small>{`${plantTime(one.at, round.timezone)} น.`}</small>
+                <p>
+                  <Th>{one.text}</Th>
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="muted">ยังไม่มีใครเขียนอะไรในงานนี้</p>
+        )}
+        <CommentForm workOrder={job.ref} back="/work" />
       </section>
 
       <nav className="sec rows" aria-label="ทางเลือกอื่น">

@@ -34,6 +34,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from pdm.api.comments import CommentView
+from pdm.api.comments import on_the_order as comments_on
 from pdm.api.deps import Confirming, Db, Plant, Rounds, Time, requires
 from pdm.api.readings import Recorded, recorded
 from pdm.contracts import (
@@ -400,6 +402,8 @@ class TicketView(BaseModel):
     confirmations: tuple[PointConfirmed, ...] = ()
     # The latest value of each measured step (ADR-148), out of spec judged by the server.
     readings: tuple[Recorded, ...] = ()
+    # Lines people wrote on the job, oldest first (ADR-153).
+    comments: tuple[CommentView, ...] = ()
     # Step by step, whether it applies and what comes after it (ADR-149).
     route: tuple[StepRoute, ...] = ()
     locks: tuple[LockOn, ...] = ()
@@ -1449,6 +1453,7 @@ def ticket(
         approval=_approval(conn, order, manuals),
         engineer=_engineer(conn, config, order),
         readings=tuple(recorded(one) for one in work.readings(conn, work_order_ref)),
+        comments=comments_on(conn, work_order_ref),
         route=_route(conn, config, work_order_ref, order),
         confirmations=tuple(
             PointConfirmed(
