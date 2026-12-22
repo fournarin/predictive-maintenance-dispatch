@@ -375,6 +375,15 @@
   stroke-linejoin: round;
 }
 
+/* A reading with no neighbour: a zero-length path with round caps is a dot,
+   and stays round when the trend chart stretches its viewBox. */
+.v3-spark-dot {
+  fill: none;
+  stroke: var(--primary-mark);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
 .v3-spark-threshold {
   stroke: var(--danger-mark);
   stroke-width: 1;

@@ -32,6 +32,25 @@ test("a missing reading breaks the line instead of bridging it", () => {
   assert.ok(c.runs[0]!.startsWith("M") && !c.runs[0]!.includes("L"));
 });
 
+test("a reading alone between two gaps is a dot, since a bare move draws nothing", () => {
+  const c = chart(
+    [
+      { t: 0, v: 1 },
+      { t: 1, v: null },
+      { t: 2, v: 3 },
+      { t: 3, v: 2 },
+    ],
+    100,
+    20,
+  );
+  assert.equal(c.dots.length, 1);
+  assert.deepEqual(c.dots[0], [2, 18]);
+});
+
+test("a line of two readings or more has no dot", () => {
+  assert.deepEqual(chart([{ t: 0, v: 1 }, { t: 1, v: 2 }], 100, 20).dots, []);
+});
+
 test("a long silence breaks the line too", () => {
   const c = chart(
     [

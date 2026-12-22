@@ -267,6 +267,9 @@ export function Sparkline({
       {drawn.runs.map((d, index) => (
         <path key={index} d={d} className="v3-spark-line" />
       ))}
+      {drawn.dots.map(([x, y], index) => (
+        <path key={`dot-${index}`} d={`M${x} ${y}h0`} className="v3-spark-dot" />
+      ))}
     </svg>
   );
 }
@@ -304,6 +307,9 @@ export function TrendChart({
       )}
       {drawn.runs.map((d, index) => (
         <path key={index} d={d} className="v3-spark-line" vectorEffect="non-scaling-stroke" />
+      ))}
+      {drawn.dots.map(([x, y], index) => (
+        <path key={`dot-${index}`} d={`M${x} ${y}h0`} className="v3-spark-dot" vectorEffect="non-scaling-stroke" />
       ))}
     </svg>
   );

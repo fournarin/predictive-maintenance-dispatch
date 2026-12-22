@@ -133,7 +133,8 @@ function comparison(one: Watched): string {
 function TrendBlock({ one, tz }: { one: Trend; tz: string }) {
   const unit = one.unit ? ` ${one.unit}` : "";
   const points = one.points.map((p) => ({ t: Date.parse(p.t), v: p.v }));
-  const eta = one.eta ? Date.parse(one.eta) : null;
+  // The band sits on the readings' own clock; the caption keeps the plant's (ADR-152).
+  const eta = one.eta_on_chart ? Date.parse(one.eta_on_chart) : null;
   const give = (one.eta_confidence_minutes ?? 0) * 60_000;
   const band = eta !== null ? { from: eta - give, to: eta + give } : null;
   const limit = `${one.comparison === "above" ? "ไม่เกิน" : "ไม่ต่ำกว่า"} ${figure(one.threshold)}${unit}`;
@@ -150,12 +151,12 @@ function TrendBlock({ one, tz }: { one: Trend; tz: string }) {
         points={points}
         threshold={one.threshold}
         band={band}
-        label={`${one.metric_title ?? one.metric_name} ย้อนหลัง เส้นประคือเกณฑ์ ${limit}${one.eta ? ` แถบสีคือช่วงที่คาดว่าจะถึงเกณฑ์` : ""}`}
+        label={`${one.metric_title ?? one.metric_name} ย้อนหลัง เส้นประคือเกณฑ์ ${limit}${band ? ` แถบสีคือช่วงที่คาดว่าจะถึงเกณฑ์` : ""}`}
       />
       <p className="label">
         {`เส้นประคือเกณฑ์ ${limit} · rules.yaml`}
         {one.eta &&
-          ` · คาดว่าถึงเกณฑ์ราว ${plantTime(one.eta, tz)} น.${one.eta_confidence_minutes ? ` ± ${one.eta_confidence_minutes} นาที (แถบสี)` : ""}`}
+          ` · คาดว่าถึงเกณฑ์ราว ${plantTime(one.eta, tz)} น.${one.eta_confidence_minutes ? ` ± ${one.eta_confidence_minutes} นาที${band ? " (แถบสี)" : ""}` : ""}`}
         {gaps && " · ช่วงที่ไม่มีค่าเว้นว่างไว้ ไม่ได้ลากเส้นต่อ"}
       </p>
     </div>
