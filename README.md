@@ -127,6 +127,7 @@ The technician's phone and the operator's report:
 | `/gaps` | engineer | Symptoms that reached a ticket with no approved steps |
 | `/loops` | engineer | What closed jobs and false alarms propose - shown, never applied automatically |
 | `/notes` | engineer | Technicians' closing notes, by symptom |
+| `/settings` | shift lead, engineer | Plant, rules and policy as loaded - each YAML file with its comments, a validation report, download (read-only, [ADR-151](docs/adr/0151-the-settings-are-shown-not-edited.md)) |
 
 </details>
 
