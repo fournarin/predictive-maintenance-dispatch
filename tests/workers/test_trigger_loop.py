@@ -72,7 +72,7 @@ def conn() -> Iterator[Connection[Any]]:
         pytest.skip("DATABASE_URL is not set")
     connection = connect(url)
     try:
-        connection.execute("TRUNCATE work_order, finding, job CASCADE")
+        connection.execute("TRUNCATE work_order, finding, job, signal_reading CASCADE")
         connection.commit()
         yield connection
     finally:
@@ -205,6 +205,40 @@ class TestOneFaultOneTicket:
         assert not tick.observation.anything_happened
         assert findings.live(conn) == {}
         assert _open_orders(conn) == []
+
+
+class TestTheReadingsAreKept:
+    """The tick stores what it judged, for the machine page's chart (ADR-152)."""
+
+    def test_every_reading_a_tick_hands_over_is_stored_once(
+        self, conn: Connection[Any], clock: SimulatedClock
+    ) -> None:
+        loop = _loop(clock, _warming(count=12))
+        clock.advance(timedelta(hours=2))
+        tick = loop.tick(conn)
+        stored = conn.execute(
+            "SELECT count(*), min(value), max(value) FROM signal_reading WHERE machine_id = %s",
+            (str(MOTOR),),
+        ).fetchone()
+        assert stored is not None
+        assert stored[0] == tick.signals == 12
+        assert stored[1] == pytest.approx(70.0)
+
+    def test_a_reading_off_the_plant_map_is_not_stored(
+        self, conn: Connection[Any], clock: SimulatedClock
+    ) -> None:
+        stray = Signal(
+            timestamp=NOW,
+            machine_id=MachineId("MC-999"),
+            metric_name="motor_temp_c",
+            value=1.0,
+            unit="degC",
+        )
+        loop = _loop(clock, [stray])
+        clock.advance(timedelta(minutes=1))
+        loop.tick(conn)
+        row = conn.execute("SELECT count(*) FROM signal_reading").fetchone()
+        assert row is not None and row[0] == 0
 
 
 class TestPredictedWork:

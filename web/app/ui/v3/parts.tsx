@@ -271,6 +271,44 @@ export function Sparkline({
   );
 }
 
+/**
+ * A quantity over the kept window, full width for the machine page (ADR-152).
+ * The dashed line is the rule's threshold; a forecast crossing is a shaded
+ * band, never a point, because the ETA is only as good as its give or take.
+ * Buckets with no reading break the line. Captions carry every number, so the
+ * picture is never the only place to read it.
+ */
+export function TrendChart({
+  points,
+  threshold,
+  band = null,
+  label,
+  height = 120,
+}: {
+  points: Point[];
+  threshold: number;
+  band?: { from: number; to: number } | null;
+  label: string;
+  height?: number;
+}) {
+  const width = 640;
+  const drawn = chart(points, width, height, { threshold, band, pad: 6 });
+  if (drawn.runs.length === 0) return null;
+  return (
+    <svg className="v3-trend" width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
+      {drawn.bandX !== null && (
+        <rect x={drawn.bandX[0]} y={0} width={Math.max(2, drawn.bandX[1] - drawn.bandX[0])} height={height} className="v3-trend-band" />
+      )}
+      {drawn.thresholdY !== null && (
+        <line x1={0} x2={width} y1={drawn.thresholdY} y2={drawn.thresholdY} className="v3-spark-threshold" vectorEffect="non-scaling-stroke" />
+      )}
+      {drawn.runs.map((d, index) => (
+        <path key={index} d={d} className="v3-spark-line" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
 export type Photo = { src: string; credit: string; sample: boolean };
 
 /**

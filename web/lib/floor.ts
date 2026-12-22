@@ -46,6 +46,20 @@ export type ManualLine = { document_id: string; title: string; edition: string |
 /** A measured step's latest value on one of the machine's orders (ADR-148); out of spec is the server's judgement. */
 export type MeasuredOnMachine = StepReading & { ref: string };
 
+/** One bucket of kept readings: its start, and their mean or null if there were none (ADR-152). */
+export type TrendPoint = { t: string; v: number | null };
+
+export type Trend = {
+  metric_name: string;
+  metric_title: string | null;
+  unit: string | null;
+  comparison: string;
+  threshold: number;
+  points: TrendPoint[];
+  eta: string | null;
+  eta_confidence_minutes: number | null;
+};
+
 export type MachineDetail = {
   machine: MachineOnTheFloor;
   components: string[];
@@ -54,6 +68,8 @@ export type MachineDetail = {
   history: PastLine[];
   // The latest value of each measured step on this machine's orders, newest first (ADR-148).
   readings?: MeasuredOnMachine[];
+  // Each watched quantity's kept readings (ADR-152); absent from an older API.
+  trends?: Trend[];
   pm: PmLine[];
   manuals: ManualLine[];
 };

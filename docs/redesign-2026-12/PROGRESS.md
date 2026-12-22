@@ -39,7 +39,7 @@ owner._
 | 2 Conditional steps | merged | #225 (`ae59efd`) | ADR-149. A step may apply only when an earlier measured value is out of spec (or in spec), quoting the manual's words for it ("If deflection is outside that range"); the drafter reads it strictly from the start of the step, the review card shows it. The next step is a pure function of the snapshot and the values (`pdm.playbooks.route`): a skipped step says why, a step whose value is not recorded is done, a "measure again" step loops back at most `safety.measure_attempts` (3, the agent's assumption in `policy.yaml`) recordings and then sends the technician to an engineer with the way on kept. Energy and wait steps are never conditional; an approval that would break a condition is refused before the draft leaves the queue. E2E walks both branches on the seeded belt job. |
 | 3 Engineer edits the draft | merging | this PR | ADR-150. Besides rewording (ADR-064) the approver sets what each step records - none, pass/fail, or a range read from words they quote out of the step (a typed figure is refused) - and every field and condition change is kept before and after on the proposal (`step_changes`, migration 0027). A reworded step is checked against its cited page before approval; when its words are not there the screen holds the approval until the approver ticks for exactly those steps, and the confirmation is recorded (`off_page`). A reworded step's condition is read again from its new words. An approval that breaks a condition or an energy mark is refused with the draft kept. Not done, on purpose: reordering, adding or removing steps (the manual's order is the source; such a draft is sent back). |
 | 4 Back office, read-only | not started | | |
-| 5 Signal history | not started | | |
+| 5 Signal history | built, PR open | this PR | ADR-152. `signal_reading` (migration 0028), written by the runtime tick in its own transaction and trimmed per series to `history.keep_hours` (24) of source time. `history.series` averages the window into `chart_points` (96) buckets, a bucket with no reading is null. The machine page draws each watched quantity with the rule's threshold dashed and an open forecast's ETA ± `eta_confidence` as a band. Storage bound tested with a day of minute readings through a six-hour window. |
 | 6 Comments | not started | | |
 
 ## Left out on purpose (no data source)
@@ -52,7 +52,6 @@ the DATA-MAP tag._
 | Technician | Running job timer | `Ticket` carries no sum of work segments. A clock started by the page would be invented. |
 | Technician, steps tab | Time each normal step was done | Normal steps only advance a bookmark (`step_reached`), so no time is recorded per step. Only isolation, verify and restore items have times. |
 | Machine detail | Run hours | Nothing records them. |
-| Machine detail | Signal trend chart | No signal history is stored (phase 2, item 5). |
 | Technicians | Break state | No break is recorded. |
 | Technicians | Load percentage per person | No figure is measured as a person's load. |
 | Machine detail | Parts tab | No parts data. |
@@ -73,3 +72,4 @@ _One line per event: time, what happened._
 - 2026-12-07: M10 merged (#223). Phase 2 item 1 (measured-value steps) opened.
 - 2026-12-07: item 1 merged (#224) after its review (parser, approval, closing). Item 2 (conditional steps) opened.
 - 2026-12-07: item 2 merged (#225) after its review (approval claimed too early, skipped waits, loose conditions, loops without a new value). Item 3 (engineer edits) opened.
+- 2026-12-22: item 5 (signal history) built on its own branch from main; item 4 step 1 stays in its draft PR and step 2 still waits for the owner.

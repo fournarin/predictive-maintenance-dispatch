@@ -381,6 +381,17 @@
   stroke-dasharray: 3 3;
 }
 
+.v3-trend {
+  display: block;
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+}
+
+.v3-trend-band {
+  fill: var(--warn-mark);
+  opacity: 0.18;
+}
+
 /* ── photos and work order cards ─────────────────────────────────────── */
 .v3-photo {
   display: block;

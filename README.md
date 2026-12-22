@@ -219,9 +219,9 @@ uv run ruff check . && uv run mypy && uv run lint-imports
   deployed but unused.
 - **PM history is unknown**, so on day one every PM task is due; real dates load
   with `scripts/import_plant_data.py --pm-history`.
-- **No reading history is stored**, so there are no trend charts: a screen shows
-  a Finding's own reading, threshold, rate and ETA as numbers. Parts and stock,
-  run hours and break times have no source and are not shown
+- **Readings are kept for a day** ([ADR-152](docs/adr/0152-the-readings-are-kept-for-the-chart.md)),
+  enough for the machine page's trend chart and not for long-term analysis.
+  Parts and stock, run hours and break times have no source and are not shown
   ([PROGRESS](docs/redesign-2026-12/PROGRESS.md#left-out-on-purpose-no-data-source)).
 - **The improvement loops only propose.** Duration and threshold changes are
   shown to an engineer and applied by hand

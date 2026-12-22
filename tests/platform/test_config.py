@@ -90,6 +90,7 @@ POLICY: dict[str, Any] = {
         "cooldown_minutes": 30,
         "eta_grace_minutes": 60,
         "trend": {"window_minutes": 120, "min_samples": 10, "max_horizon_hours": 24},
+        "history": {"keep_hours": 24, "chart_points": 96},
     },
     "retrieval": {
         "authoring": {"min_score": 0.20, "candidates": 40, "abstain": False},

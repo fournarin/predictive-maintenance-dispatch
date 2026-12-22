@@ -37,7 +37,9 @@ from pdm.platform.auth.domain import Account
 from pdm.platform.config import Config
 from pdm.platform.documents import repo as documents
 from pdm.platform.documents.domain import DocumentStatus
+from pdm.triggers import history as kept
 from pdm.triggers import repo as findings
+from pdm.triggers.domain import trend_rule_id
 from pdm.work import repo as work
 from pdm.work.domain import title
 
@@ -79,6 +81,36 @@ class Watched(BaseModel):
     severity: Severity
     safety_critical: bool
     live: LiveFinding | None = None
+
+
+class TrendPoint(BaseModel):
+    """One bucket of the kept readings: its start, and their mean or None if there were none."""
+
+    model_config = _FROZEN
+
+    t: datetime
+    v: float | None
+
+
+class Trend(BaseModel):
+    """One measured quantity on this machine over the kept window (ADR-152).
+
+    The threshold is the rule's own, so the chart compares the line against the
+    number that raises a ticket. `eta` and `eta_confidence_minutes` come from an
+    open forecast on the same quantity, when there is one: the chart draws the
+    predicted crossing as a range, never as a point.
+    """
+
+    model_config = _FROZEN
+
+    metric_name: str
+    metric_title: str | None
+    unit: str | None
+    comparison: str
+    threshold: float
+    points: tuple[TrendPoint, ...]
+    eta: datetime | None = None
+    eta_confidence_minutes: int | None = None
 
 
 class OrderLine(BaseModel):
@@ -136,6 +168,8 @@ class MachineDetail(BaseModel):
     # The latest value of each measured step on this machine's orders, newest
     # first (ADR-148): what was measured, against what, and whether it was in spec.
     readings: tuple[OnTheMachine, ...] = ()
+    # Each watched quantity's kept readings (ADR-152); empty until a source has run.
+    trends: tuple[Trend, ...] = ()
     pm: tuple[PmLine, ...]
     manuals: tuple[ManualLine, ...]
 
@@ -167,8 +201,8 @@ def machine_detail(
 ) -> MachineDetail:
     """Everything the record holds about one machine, and nothing it does not.
 
-    No run hours and no trend: nothing records them (DATA-MAP 6). The readings
-    are the ones the open Findings carry, beside the rule's own threshold.
+    No run hours: nothing records them (DATA-MAP 6). The trend of each watched
+    quantity comes from the readings the runtime worker keeps (ADR-152).
     """
     machine = MachineId(machine_id)
     try:
@@ -254,6 +288,7 @@ def machine_detail(
     )
     return MachineDetail(
         machine=on_the_floor(config, machine),
+        trends=_trends(conn, config, machine, live),
         components=tuple(str(one) for one in config.components_of(model)),
         watched=watched,
         open=opened,
@@ -265,6 +300,54 @@ def machine_detail(
         pm=pm,
         manuals=manuals,
     )
+
+
+def _trends(
+    conn: Connection[Any], config: Config, machine: MachineId, live: dict[Any, Any]
+) -> tuple[Trend, ...]:
+    """One chart per quantity a rule watches on this machine's model, if readings exist.
+
+    Several rules can watch one quantity; the chart takes the first one's
+    threshold, and the ETA of an open forecast on any of them.
+    """
+    model = config.model_of(machine)
+    points = config.policy.triggers.history.chart_points
+    rules_by_metric: dict[str, list[Any]] = {}
+    for rule in config.rules.rules:
+        if rule.machine_model == model:
+            rules_by_metric.setdefault(rule.metric_name, []).append(rule)
+    out = []
+    for metric, rules in rules_by_metric.items():
+        buckets = kept.series(conn, machine, metric, points=points)
+        if not buckets:
+            continue
+        # A forecast is filed under the rule's trend id (ADR-043 section 4).
+        forecast = next(
+            (
+                found
+                for rule in rules
+                if (found := live.get((machine, trend_rule_id(rule)))) is not None
+                and found.kind is FindingKind.PREDICTED
+            ),
+            None,
+        )
+        out.append(
+            Trend(
+                metric_name=metric,
+                metric_title=rules[0].metric_title,
+                unit=kept.unit_of(conn, machine, metric),
+                comparison=rules[0].comparison,
+                threshold=rules[0].threshold,
+                points=tuple(TrendPoint(t=b.start, v=b.value) for b in buckets),
+                eta=forecast.eta if forecast is not None else None,
+                eta_confidence_minutes=(
+                    round(forecast.eta_confidence.total_seconds() / 60)
+                    if forecast is not None and forecast.eta_confidence is not None
+                    else None
+                ),
+            )
+        )
+    return tuple(out)
 
 
 class Holding(BaseModel):

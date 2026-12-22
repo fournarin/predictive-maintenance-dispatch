@@ -11,6 +11,8 @@ export type Chart = {
   runs: string[];
   /** The threshold's y, or null when there is none. */
   thresholdY: number | null;
+  /** Left and right x of `band`, when one was asked for (ADR-152: an ETA is a range). */
+  bandX: [number, number] | null;
   min: number;
   max: number;
 };
@@ -23,21 +25,28 @@ export function chart(
   points: Point[],
   width: number,
   height: number,
-  options: { threshold?: number | null; maxGap?: number; pad?: number } = {},
+  options: {
+    threshold?: number | null;
+    maxGap?: number;
+    pad?: number;
+    /** A time range to mark, such as a forecast crossing give or take its error. The axis widens to include it. */
+    band?: { from: number; to: number } | null;
+  } = {},
 ): Chart {
   const pad = options.pad ?? 2;
   const values = points.flatMap((p) => (p.v === null ? [] : [p.v]));
   const threshold = options.threshold ?? null;
   if (threshold !== null) values.push(threshold);
-  if (values.length === 0 || points.length === 0) return { runs: [], thresholdY: null, min: 0, max: 0 };
+  if (values.length === 0 || points.length === 0) return { runs: [], thresholdY: null, bandX: null, min: 0, max: 0 };
   let min = Math.min(...values);
   let max = Math.max(...values);
   if (min === max) {
     min -= 1;
     max += 1;
   }
+  const band = options.band ?? null;
   const t0 = points[0]!.t;
-  const t1 = points[points.length - 1]!.t;
+  const t1 = Math.max(points[points.length - 1]!.t, band ? band.to : -Infinity);
   const span = t1 === t0 ? 1 : t1 - t0;
   const x = (t: number) => pad + ((t - t0) / span) * (width - 2 * pad);
   const y = (v: number) => pad + (1 - (v - min) / (max - min)) * (height - 2 * pad);
@@ -60,5 +69,6 @@ export function chart(
     }
   }
   if (current.length) runs.push(current.join(" "));
-  return { runs, thresholdY: threshold === null ? null : f(y(threshold)), min, max };
+  const bandX: [number, number] | null = band ? [f(x(Math.max(t0, band.from))), f(x(band.to))] : null;
+  return { runs, thresholdY: threshold === null ? null : f(y(threshold)), bandX, min, max };
 }

@@ -1,0 +1,128 @@
+"""The readings behind a chart, kept for a bounded window (ADR-152).
+
+Two functions and no state. `record` runs inside the runtime worker's tick, so
+a reading is stored in the same transaction as the Findings it produced, and it
+trims each series it touched back to `keep` before returning. `series` is what
+the machine page reads: the kept window averaged into equal buckets.
+
+**A bucket with no reading is None, never an interpolated value.** The chart
+draws None as a break (web/lib/v3/spark.ts), so an hour the sensor said nothing
+shows as an hour of nothing. Drawing a straight line across it would claim the
+machine was measured when it was not, which is the gap PHASE-2 item 5 names.
+
+Time here is source time, the signal's own timestamp (ADR-028), so the window
+is the last `keep` of what the sensor reported, not of the wall clock: a replay
+of March data keeps March, and a source that stops does not empty its chart.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from psycopg import Connection
+
+from pdm.contracts import MachineId, Signal
+
+
+@dataclass(frozen=True, slots=True)
+class Bucket:
+    """The mean of the readings in [start, start + width), or None if there were none."""
+
+    start: datetime
+    value: float | None
+
+
+def record(conn: Connection[Any], signals: Sequence[Signal], *, keep: timedelta) -> int:
+    """Store the readings and trim each series they belong to. Returns rows written.
+
+    A reading already stored (same series, same timestamp) is skipped: a feed can
+    hand a backlog over again after a restart, and the first copy is the reading.
+    """
+    if keep <= timedelta(0):
+        raise ValueError("a history window must be positive")
+    if not signals:
+        return 0
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO signal_reading (machine_id, metric_name, measured_at, value, unit)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT DO NOTHING
+            """,
+            [(str(s.machine_id), s.metric_name, s.timestamp, s.value, s.unit) for s in signals],
+        )
+        written = cur.rowcount if cur.rowcount >= 0 else 0
+        touched = sorted({(str(s.machine_id), s.metric_name) for s in signals})
+        cur.execute(
+            """
+            DELETE FROM signal_reading AS r
+            USING (
+                SELECT machine_id, metric_name, max(measured_at) AS newest
+                FROM signal_reading
+                WHERE (machine_id, metric_name) IN (
+                    SELECT * FROM unnest(%s::text[], %s::text[])
+                )
+                GROUP BY machine_id, metric_name
+            ) AS n
+            WHERE r.machine_id = n.machine_id
+              AND r.metric_name = n.metric_name
+              AND r.measured_at < n.newest - %s
+            """,
+            ([m for m, _ in touched], [k for _, k in touched], keep),
+        )
+    return written
+
+
+def series(
+    conn: Connection[Any], machine_id: MachineId, metric_name: str, *, points: int
+) -> tuple[Bucket, ...]:
+    """The kept window of one series as `points` equal buckets, oldest first.
+
+    Empty when nothing is stored. The window runs from the oldest kept reading
+    to the newest, so the buckets are as narrow as the data allows.
+    """
+    if points < 2:
+        raise ValueError("a chart needs at least two points")
+    rows = conn.execute(
+        """
+        SELECT measured_at, value FROM signal_reading
+        WHERE machine_id = %s AND metric_name = %s
+        ORDER BY measured_at
+        """,
+        (str(machine_id), metric_name),
+    ).fetchall()
+    if not rows:
+        return ()
+    first: datetime = rows[0][0]
+    last: datetime = rows[-1][0]
+    span = last - first
+    if span <= timedelta(0):
+        return (Bucket(first, float(rows[0][1])),)
+    width = span / points
+    sums = [0.0] * points
+    counts = [0] * points
+    for measured_at, value in rows:
+        # The newest reading closes the window; it belongs to the last bucket.
+        index = min(points - 1, int((measured_at - first) / width))
+        sums[index] += float(value)
+        counts[index] += 1
+    return tuple(
+        Bucket(first + width * i, (sums[i] / counts[i]) if counts[i] else None)
+        for i in range(points)
+    )
+
+
+def unit_of(conn: Connection[Any], machine_id: MachineId, metric_name: str) -> str | None:
+    """The unit the newest stored reading of a series was sent in, if any."""
+    row = conn.execute(
+        """
+        SELECT unit FROM signal_reading
+        WHERE machine_id = %s AND metric_name = %s
+        ORDER BY measured_at DESC LIMIT 1
+        """,
+        (str(machine_id), metric_name),
+    ).fetchone()
+    return str(row[0]) if row else None
