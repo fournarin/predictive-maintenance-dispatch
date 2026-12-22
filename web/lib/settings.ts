@@ -47,3 +47,14 @@ export async function settings(): Promise<Settings> {
   if (!response.ok) throw new Error(`GET /settings answered ${response.status}`);
   return (await response.json()) as Settings;
 }
+
+/** What `POST /settings/{file}/check` answers about an edited file (ADR-154). */
+export type DraftCheck = {
+  name: string;
+  valid: boolean;
+  problems: string[];
+  sha256: string;
+  base_is_current: boolean;
+  diff: string;
+  changes: { path: string; before: string | null; after: string | null; safety: boolean }[];
+};

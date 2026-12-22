@@ -17,7 +17,7 @@ import "../../floor.css";
  * each page shows the tables the system resolved from one file, then the file
  * itself with its comments, and a link to download it. The report at the top
  * is the loader run again on the files as they are now. Nothing here edits a
- * value: that waits for the owner's decision (ADR-151).
+ * value; the edit page checks a copy and hands it back as a download (ADR-154).
  */
 export default async function SettingsSection({ params }: { params: Promise<{ section: string }> }) {
   const account = await requireAccount();
@@ -37,7 +37,7 @@ export default async function SettingsSection({ params }: { params: Promise<{ se
       <div className="fl3">
         <PageHeader
           title="ตั้งค่า"
-          sub="อ่านอย่างเดียว · ค่าทั้งหมดมาจากไฟล์ YAML ที่ระบบโหลด แก้ที่ไฟล์แล้วเริ่มระบบใหม่"
+          sub="ค่าทั้งหมดมาจากไฟล์ YAML ที่ระบบโหลด หน้าจอนี้ไม่บันทึกค่า แก้สำเนาแล้วตรวจได้ แต่ต้องให้วิศวกรนำไฟล์ไปใช้และเริ่มระบบใหม่"
           below={
             <FilterChips
               label="ไฟล์ตั้งค่า"
@@ -58,9 +58,16 @@ export default async function SettingsSection({ params }: { params: Promise<{ se
             <section className="v3-panel" aria-labelledby="file-h">
               <div className="v3-panel-head">
                 <h2 id="file-h" className="mono">{file.name}</h2>
-                <a className="v3-chip" href={`/settings/${one.section}/download`} download={file.name}>
-                  ดาวน์โหลดเป็น YAML
-                </a>
+                <span style={{ display: "flex", gap: "0.5rem" }}>
+                  {file.readable && (
+                    <Link className="v3-chip" href={`/settings/${one.section}/edit`}>
+                      แก้สำเนาแล้วตรวจ
+                    </Link>
+                  )}
+                  <a className="v3-chip" href={`/settings/${one.section}/download`} download={file.name}>
+                    ดาวน์โหลดเป็น YAML
+                  </a>
+                </span>
               </div>
               <p className="meta" style={{ padding: "0 1rem" }}>
                 ไฟล์ทั้งไฟล์ รวมหมายเหตุที่บอกที่มาของแต่ละค่า

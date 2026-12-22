@@ -141,3 +141,92 @@ def test_an_operator_and_nobody_are_not_shown_the_settings(world: dict[str, Any]
     assert client.get("/settings").status_code == 403
     client.cookies.clear()
     assert client.get("/settings").status_code == 401
+
+
+# Step 2 (ADR-154): a draft is checked and handed back, never written.
+
+
+def _base(client: TestClient, name: str) -> tuple[str, str]:
+    body = client.get("/settings").json()
+    one = next(each for each in body["files"] if each["name"] == name)
+    return one["text"], one["sha256"]
+
+
+def test_a_draft_is_checked_by_the_loader_and_its_safety_changes_are_named(
+    world: dict[str, Any],
+) -> None:
+    client, config = world["client"], world["config"]
+    _as(client, Role.ENGINEER)
+    text, sha = _base(client, "rules.yaml")
+    edited = text.replace("threshold: 85.0", "threshold: 88.0", 1)
+    assert edited != text, "the test edits the first threshold in rules.yaml"
+    before = sorted(p.name for p in config.iterdir())
+
+    body = client.post(
+        "/settings/rules.yaml/check", json={"text": edited, "base_sha256": sha}
+    ).json()
+
+    assert body["valid"] is True and body["problems"] == []
+    assert body["base_is_current"] is True
+    assert "-    threshold: 85.0" in body["diff"] and "+    threshold: 88.0" in body["diff"]
+    (change,) = body["changes"]
+    assert change["path"] == "rules[R-motor-temp-high].threshold"
+    assert (change["before"], change["after"], change["safety"]) == ("85.0", "88.0", True)
+    assert (config / "rules.yaml").read_text(encoding="utf-8") == text, "nothing written"
+    assert sorted(p.name for p in config.iterdir()) == before, "nothing left beside it"
+
+
+def test_a_draft_is_judged_with_the_other_files_and_its_problems_come_back(
+    world: dict[str, Any],
+) -> None:
+    client = world["client"]
+    _as(client, Role.SUPERVISOR)
+    text, sha = _base(client, "rules.yaml")
+    # A rule on a model the plant does not have is only wrong across files.
+    broken = text.replace("machine_model: R-2000iC", "machine_model: NO-SUCH-MODEL", 1)
+    body = client.post(
+        "/settings/rules.yaml/check", json={"text": broken, "base_sha256": sha}
+    ).json()
+    assert body["valid"] is False and body["problems"]
+    response = client.post(
+        "/settings/rules.yaml/revision", json={"text": broken, "base_sha256": sha}
+    )
+    assert response.status_code == 422, "an invalid file is never handed out"
+
+
+def test_a_valid_draft_downloads_as_the_new_revision(world: dict[str, Any]) -> None:
+    client = world["client"]
+    _as(client, Role.ENGINEER)
+    text, sha = _base(client, "policy.yaml")
+    edited = text + "\n# checked on the screen\n"
+    response = client.post(
+        "/settings/policy.yaml/revision", json={"text": edited, "base_sha256": sha}
+    )
+    assert response.status_code == 200
+    assert response.text == edited
+    assert 'filename="policy.yaml"' in response.headers["content-disposition"]
+    assert len(response.headers["x-config-sha256"]) == 64
+
+
+def test_a_draft_started_before_the_file_changed_says_so(world: dict[str, Any]) -> None:
+    client, config = world["client"], world["config"]
+    _as(client, Role.ENGINEER)
+    text, sha = _base(client, "policy.yaml")
+    (config / "policy.yaml").write_text(text + "\n# someone else\n", encoding="utf-8")
+    body = client.post(
+        "/settings/policy.yaml/check", json={"text": text, "base_sha256": sha}
+    ).json()
+    assert body["valid"] is True and body["base_is_current"] is False
+
+
+def test_drafts_are_refused_to_a_technician_another_file_and_an_oversized_text(
+    world: dict[str, Any],
+) -> None:
+    client = world["client"]
+    _as(client, Role.TECHNICIAN)
+    draft = {"text": "version: 1\n", "base_sha256": ""}
+    assert client.post("/settings/rules.yaml/check", json=draft).status_code == 403
+    _as(client, Role.ENGINEER)
+    assert client.post("/settings/secrets.yaml/check", json=draft).status_code == 404
+    huge = {"text": "#" * (256 * 1024 + 1), "base_sha256": ""}
+    assert client.post("/settings/rules.yaml/check", json=huge).status_code == 422

@@ -4,19 +4,28 @@ The three YAML files are the source: real data loads by replacing them, with no
 code change (CLAUDE.md), and their comments carry each value's provenance. So
 this shows the files themselves - comments included - beside the tables the
 loaded `Config` resolves them into, and says whether the files on disk still
-validate and still match what was loaded at boot. Nothing here writes a file:
-editing from a screen has safety weight and waits for the owner (ADR-151).
+validate and still match what was loaded at boot.
+
+Editing (ADR-154, the owner's answer to ADR-151 step 2) never writes a file
+either. A draft of one file is checked in a scratch copy of the config
+directory by the same loader the system boots with, and handed back as a new
+revision to download. An engineer applies it and restarts; the running system
+does not change its own configuration.
 """
 
 from __future__ import annotations
 
+import difflib
 import hashlib
+import shutil
+import tempfile
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
+import yaml
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from pdm.api.deps import Plant, requires
 from pdm.contracts import Role
@@ -202,4 +211,152 @@ def download(
         text,
         media_type="application/yaml",
         headers={"content-disposition": f'attachment; filename="{name}"'},
+    )
+
+
+# A settings file is a few kilobytes; a draft many times that is a mistake or
+# an attempt to make the loader chew on something it was never meant to.
+DRAFT_LIMIT = 256 * 1024
+
+# Paths whose change is a safety decision (principle 5): a rule's trigger and
+# the policy's safety block. The screen marks them so a reviewer looks twice.
+_SAFETY_KEYS = frozenset({"threshold", "comparison", "for_seconds", "safety_critical", "severity"})
+
+
+class Draft(BaseModel):
+    """One file as edited on the screen, and the digest of the file it began from."""
+
+    text: str = Field(max_length=DRAFT_LIMIT)
+    base_sha256: str
+
+
+class ValueChange(BaseModel):
+    path: str
+    before: str | None
+    after: str | None
+    safety: bool
+
+
+class DraftCheck(BaseModel):
+    name: str
+    valid: bool
+    problems: tuple[str, ...]
+    sha256: str
+    # False when the file on disk changed after the draft was started: the
+    # revision would undo someone else's edit.
+    base_is_current: bool
+    diff: str
+    changes: tuple[ValueChange, ...]
+
+
+def _check(directory: Path, name: str, draft: Draft) -> DraftCheck:
+    if name not in FILES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"there is no settings file {name}")
+    try:
+        current = (directory / name).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        current = ""
+    problems: tuple[str, ...] = ()
+    # The other two files as they are on disk, this one as drafted: the loader
+    # checks references across files, so a draft is judged with its neighbours.
+    with tempfile.TemporaryDirectory(prefix="pdm-settings-draft-") as scratch:
+        root = Path(scratch)
+        for other in FILES:
+            if other != name and (directory / other).is_file():
+                shutil.copyfile(directory / other, root / other)
+        (root / name).write_text(draft.text, encoding="utf-8")
+        try:
+            load_config(root)
+        except ConfigError as error:
+            problems = tuple(error.problems)
+        except (OSError, UnicodeDecodeError) as error:
+            problems = (f"อ่านไฟล์ตั้งค่าไม่ได้ ({type(error).__name__})",)
+    diff = "".join(
+        difflib.unified_diff(
+            current.splitlines(keepends=True),
+            draft.text.splitlines(keepends=True),
+            fromfile=f"{name} (บนดิสก์)",
+            tofile=f"{name} (ฉบับแก้)",
+        )
+    )
+    return DraftCheck(
+        name=name,
+        valid=not problems,
+        problems=problems,
+        sha256=_digest(draft.text),
+        base_is_current=_digest(current) == draft.base_sha256,
+        diff=diff,
+        changes=_changes(current, draft.text),
+    )
+
+
+def _flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+    """Leaf values by dotted path. A list of mappings with an id is keyed by it,
+    so moving a rule up the file is not reported as every rule changing."""
+    out: dict[str, Any] = {}
+    if isinstance(value, dict):
+        for key, item in value.items():
+            out.update(_flatten(item, f"{prefix}.{key}" if prefix else str(key)))
+    elif isinstance(value, list) and value and all(isinstance(one, dict) for one in value):
+        ids = ("rule_id", "machine_id", "station_id", "shift_id", "id", "name")
+        key = next((k for k in ids if all(k in one for one in value)), None)
+        for index, item in enumerate(value):
+            label = str(item[key]) if key else str(index)
+            out.update(_flatten(item, f"{prefix}[{label}]"))
+    else:
+        out[prefix] = value
+    return out
+
+
+def _changes(before: str, after: str) -> tuple[ValueChange, ...]:
+    try:
+        old = _flatten(yaml.safe_load(before) or {})
+        new = _flatten(yaml.safe_load(after) or {})
+    except yaml.YAMLError:
+        return ()
+    rows = []
+    for path in sorted(old.keys() | new.keys()):
+        if old.get(path, ...) == new.get(path, ...):
+            continue
+        leaf = path.rsplit(".", 1)[-1]
+        rows.append(
+            ValueChange(
+                path=path,
+                before=None if path not in old else str(old[path]),
+                after=None if path not in new else str(new[path]),
+                safety=leaf in _SAFETY_KEYS or path.startswith("safety."),
+            )
+        )
+    return tuple(rows)
+
+
+@router.post("/settings/{name}/check", response_model=DraftCheck)
+def check_draft(
+    name: str,
+    draft: Draft,
+    request: Request,
+    account: Annotated[Account, Depends(requires(*_READERS, action="check_settings_draft"))],
+) -> DraftCheck:
+    """Validate an edited file without writing it anywhere the system reads."""
+    return _check(_directory(request), name, draft)
+
+
+@router.post("/settings/{name}/revision", response_class=PlainTextResponse)
+def revision(
+    name: str,
+    draft: Draft,
+    request: Request,
+    account: Annotated[Account, Depends(requires(*_READERS, action="download_settings_revision"))],
+) -> PlainTextResponse:
+    """The edited file as a download, only if it validates. Applying it is a person's job."""
+    checked = _check(_directory(request), name, draft)
+    if not checked.valid:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, list(checked.problems))
+    return PlainTextResponse(
+        draft.text,
+        media_type="application/yaml",
+        headers={
+            "content-disposition": f'attachment; filename="{name}"',
+            "x-config-sha256": checked.sha256,
+        },
     )
