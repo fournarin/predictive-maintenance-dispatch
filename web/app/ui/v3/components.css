@@ -1254,3 +1254,37 @@
 .v3 .v3-table .v3-safety {
   font-weight: 700;
 }
+
+/* ── comments on a work order (ADR-153) ─────────────────────────────── */
+.v-comments {
+  margin: 0 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+
+.v-comments li + li {
+  margin-top: var(--s3);
+}
+
+.v-comments p {
+  margin: var(--s1) 0 0;
+}
+
+.comment-form {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+
+.comment-form textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  font: inherit;
+}
+
+.comment-form .btn {
+  justify-self: start;
+}

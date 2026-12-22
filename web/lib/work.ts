@@ -157,6 +157,9 @@ export type WhereToLook = {
   from_unapproved_draft: boolean;
 };
 
+/** One line written on a work order (ADR-153). */
+export type Comment = { author: string; author_name: string; at: string; text: string };
+
 export type Ticket = {
   ref: string;
   machine_id: string;
@@ -219,6 +222,8 @@ export type Ticket = {
   missing_verify?: boolean;
   unverified_points?: string[];
   restore_checks?: { key: string; label: string }[];
+  // Lines people wrote on the job, oldest first (ADR-153); absent from an older API.
+  comments?: Comment[];
 };
 
 /** The measurement behind a condition ticket, as its Finding recorded it. */

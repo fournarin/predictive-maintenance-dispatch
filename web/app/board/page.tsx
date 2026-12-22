@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cars, place, what } from "@/app/board/parts";
+import { CommentForm } from "@/app/ui/comment-form";
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { FirstVisit } from "@/app/ui/v2/guide";
@@ -689,6 +690,9 @@ function Detail({
           <section aria-labelledby="act-h" className="bd3-activity">
             <h3 id="act-h">กิจกรรม</h3>
             <ActivityList items={activity(row)} timezone={tz} now={now} />
+            {row.job && row.kind !== "finished" && (
+              <CommentForm workOrder={row.ref} back={href({ wo: row.ref })} />
+            )}
           </section>
         </div>
       )}
@@ -927,6 +931,8 @@ function activity(row: Row): Activity[] {
   if (job?.recurrence && job.finding_kind !== "predicted") {
     items.push({ actor: "ระบบ", text: "ตรวจพบครั้งแรก", at: job.recurrence.detected_at });
   }
+  // What people wrote on the job, under their own names (ADR-153).
+  for (const one of job?.comments ?? []) items.push({ actor: one.author_name, text: one.text, at: one.at });
   return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 

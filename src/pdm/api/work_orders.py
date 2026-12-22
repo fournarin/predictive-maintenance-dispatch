@@ -31,6 +31,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from pdm.api.comments import CommentView, comment_view
 from pdm.api.deps import Db, Plant, Time, authentication, requires
 from pdm.api.readings import Recorded, recorded
 from pdm.contracts import (
@@ -71,6 +72,17 @@ def _orders(request: Request) -> WorkOrders:
 
 
 Orders = Annotated[WorkOrders, Depends(_orders)]
+
+
+# Anyone who works or runs a job may write on it; an operator reports a fault
+# and follows it on the board, but the ticket's conversation is the crew's.
+_MAY_COMMENT = (Role.TECHNICIAN, Role.SUPERVISOR, Role.ENGINEER)
+
+
+class NewComment(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    text: str
 
 
 class Handover(BaseModel):
@@ -620,6 +632,26 @@ def reset_witness_lockout(
         subject=user,
         allowed=True,
     )
+
+
+@router.post(
+    "/work-orders/{work_order_ref}/comments",
+    response_model=CommentView,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_comment(
+    work_order_ref: str,
+    new: NewComment,
+    conn: Db,
+    orders: Orders,
+    account: Annotated[Account, Depends(requires(*_MAY_COMMENT, action="comment_on_work_order"))],
+) -> CommentView:
+    """Write a line on an open job (ADR-153). There is no route to change one."""
+    try:
+        written = orders.comment(conn, work_order_ref, user=account.user, text=new.text)
+    except (NoSuchOrder, TransitionRefused, ValueError) as error:
+        raise _translate(error) from error
+    return comment_view(conn, written)
 
 
 @router.post("/work-orders/{work_order_ref}/handover", response_model=WorkOrderState)

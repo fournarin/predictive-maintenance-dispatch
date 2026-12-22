@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { callApi } from "@/lib/api";
@@ -226,4 +227,29 @@ export async function releaseMyLock(lockId: number, form: FormData): Promise<voi
     }),
   });
   redirect(response.ok ? "/work?done=unlocked" : `/work?error=${encodeURIComponent(await reason(response))}`);
+}
+
+export type CommentState = { error: string | null; sent: number };
+
+/**
+ * A line on the job (ADR-153), from the technician's screen or the board.
+ *
+ * Returns state instead of redirecting, so the form keeps the text when the API
+ * refuses it (a job closed a minute ago, a line over the limit) and clears it
+ * when it went through. The page shows the new comment on its next render.
+ */
+export async function addComment(previous: CommentState, form: FormData): Promise<CommentState> {
+  const ref = String(form.get("ref") ?? "");
+  const text = String(form.get("text") ?? "").trim();
+  if (text === "") return { error: "พิมพ์ข้อความก่อนส่ง", sent: previous.sent };
+  const response = await callApi(`/work-orders/${encodeURIComponent(ref)}/comments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) return { error: await reason(response), sent: previous.sent };
+  const back = String(form.get("back") ?? "");
+  // Only a path on this site: the field comes from our own form, but a form can be posted by anyone.
+  revalidatePath(back.startsWith("/") && !back.startsWith("//") ? back.split("?")[0]! : "/work");
+  return { error: null, sent: previous.sent + 1 };
 }

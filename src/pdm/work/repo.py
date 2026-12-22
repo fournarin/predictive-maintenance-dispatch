@@ -1086,6 +1086,34 @@ def adopt_playbook(
         return [row[0] for row in cur.fetchall()]
 
 
+class Comment(NamedTuple):
+    """One line written on a work order (ADR-153)."""
+
+    work_order_ref: str
+    author: str
+    written_at: datetime
+    body: str
+
+
+def add_comment(conn: Connection[Any], comment: Comment) -> None:
+    """Append a comment; the schema refuses any change to it afterwards."""
+    conn.execute(
+        "INSERT INTO work_order_comment (work_order_ref, author, written_at, body)"
+        " VALUES (%s, %s, %s, %s)",
+        tuple(comment),
+    )
+
+
+def comments(conn: Connection[Any], work_order_ref: str) -> list[Comment]:
+    """Every comment on one order, oldest first."""
+    rows = conn.execute(
+        "SELECT work_order_ref, author, written_at, body FROM work_order_comment"
+        " WHERE work_order_ref = %s ORDER BY written_at, comment_id",
+        (work_order_ref,),
+    ).fetchall()
+    return [Comment(*row) for row in rows]
+
+
 class StepReading(NamedTuple):
     """One value recorded at a measured step (ADR-148)."""
 

@@ -138,6 +138,10 @@ class Issued:
 
 
 # Released to people: a helper may join, and a handed-over job may be picked up.
+# A comment is a line on a job, not a report: past this it belongs in the
+# handover note or a new ticket (ADR-153). The schema holds the same bound.
+COMMENT_LIMIT = 1000
+
 _TAKEABLE = frozenset(
     {WorkOrderStatus.ASSIGNED, WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.HANDED_OVER}
 )
@@ -739,6 +743,28 @@ class WorkOrders:
         if line is None:
             return text or None
         return f"{line}\n{text}" if text else line
+
+    def comment(self, conn: Connection[Any], ref: str, *, user: UserId, text: str) -> repo.Comment:
+        """Write a line on a job that is still open (ADR-153).
+
+        Anyone who can read the job may write on it, including a proposal the
+        shift lead has not confirmed yet: "the spare is on the shelf by bay 3"
+        is worth saying before anyone accepts it. A closed job takes no more
+        comments; its record is finished.
+        """
+        order = repo.get_for_update(conn, ref)
+        if order is None:
+            raise NoSuchOrder(f"ไม่พบใบงาน {ref}")
+        if order.status not in domain.STILL_LIVE:
+            raise TransitionRefused(f"{ref} ปิดไปแล้ว เพิ่มความเห็นไม่ได้")
+        body = text.strip()
+        if not body:
+            raise ValueError("ความเห็นว่างอยู่ พิมพ์ข้อความก่อนส่ง")
+        if len(body) > COMMENT_LIMIT:
+            raise ValueError(f"ความเห็นยาวเกิน {COMMENT_LIMIT} ตัวอักษร ย่อให้สั้นลงหรือแบ่งเป็นสองข้อความ")
+        comment = repo.Comment(ref, str(user), self.clock.now(), body)
+        repo.add_comment(conn, comment)
+        return comment
 
     def hand_over(
         self,
