@@ -1,13 +1,1 @@
-{"vars":{"crit":"select work_order_ref from work_order where machine_id='MC-208' and status='proposed'"},
-"shots":[
-{"name":"d-light","user":"sup-1","path":"/overview"},
-{"name":"d-dark","user":"sup-1","path":"/overview","do":[{"eval":"document.documentElement.dataset.theme='dark'"},{"wait":300}]},
-{"name":"d-warm","user":"sup-1","path":"/overview?m=MC-207"},
-{"name":"d-active-dark","user":"sup-1","path":"/overview?m=MC-305","do":[{"eval":"document.documentElement.dataset.theme='dark'"},{"hover":"[data-m=MC-305]"},{"wait":300}]},
-{"name":"d-normal","user":"sup-1","path":"/overview?m=MC-101"},
-{"name":"d-1280","user":"sup-1","path":"/overview","w":1280,"h":800},
-{"name":"d-1024","user":"sup-1","path":"/overview","w":1024,"h":768,"full":true},
-{"name":"d-1920","user":"sup-1","path":"/overview","w":1920,"h":1080},
-{"name":"m-light","user":"sup-1","path":"/overview","w":390,"full":true},
-{"name":"board-new-frame","user":"sup-1","path":"/board"}
-]}
+{"vars": {"crit": "select work_order_ref from work_order where machine_id='MC-208' and status='proposed'"}, "shots": [{"name": "d-light", "user": "sup-1", "path": "/overview", "full": true}, {"name": "d-dark", "user": "sup-1", "path": "/overview", "do": [{"eval": "document.documentElement.dataset.theme='dark'"}, {"wait": 300}]}, {"name": "d-warm-hover", "user": "sup-1", "path": "/overview?m=MC-207", "do": [{"hover": ".sig-plot"}, {"wait": 200}]}, {"name": "d-active-dark", "user": "sup-1", "path": "/overview?m=MC-305", "do": [{"eval": "document.documentElement.dataset.theme='dark'"}, {"hover": "[data-m=MC-214]"}, {"wait": 300}]}, {"name": "d-aside", "user": "sup-1", "path": "/overview?do=aside"}, {"name": "d-others", "user": "sup-1", "path": "/overview", "do": [{"click": ".ctl-else summary"}, {"wait": 200}]}, {"name": "d-1024", "user": "sup-1", "path": "/overview", "w": 1024, "h": 768, "full": true}, {"name": "d-1920-dark", "user": "sup-1", "path": "/overview", "w": 1920, "h": 1080, "do": [{"eval": "document.documentElement.dataset.theme='dark'"}, {"wait": 200}]}, {"name": "m-dark", "user": "sup-1", "path": "/overview", "w": 390, "full": true, "do": [{"eval": "document.documentElement.dataset.theme='dark'"}, {"wait": 200}]}]}
