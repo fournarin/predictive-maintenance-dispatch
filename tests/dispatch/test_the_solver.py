@@ -424,9 +424,11 @@ class TestTheConstraints:
             )
             return minutes_left(order, now=NOW, step=step)
 
-        assert left(ran=20, step=2) == 10, "inside its estimate the estimate stands"
-        assert left(ran=33, step=2) == 27, "past it, nine of the ten steps are to do"
+        assert left(ran=2, step=3) == 28, "ahead of the clock: the estimate stands"
+        assert left(ran=20, step=2) == 27, "behind it: nine of the ten steps are to do"
+        assert left(ran=33, step=2) == 27, "and still are when the estimate has run out"
         assert left(ran=300, step=10) == 3, "however long it has run"
+        assert left(ran=20, step=None) == 10
         assert left(ran=33, step=None) is None
         assert left(ran=33, step=None, steps=0) is None
 

@@ -34,11 +34,13 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
    still takes its minutes out of the shift (ADR-071 §3), and it has started no
    clock. Otherwise the free person offered a small job first is as busy as the
    one under a machine, and the bottleneck goes to the second.
-   A job under way counts for what is left of it. Inside its estimate that is
-   the rest of the estimate. Past it, the clock knows nothing more and the step
-   the technician has reached does: on step two of ten, nine tenths of the
-   estimate. With no steps to go by, the whole estimate again, because a job with
-   no known end is not about to end. The first version counted the whole estimate
+   A job under way counts for what is left of it: the later of what the clock
+   says, the rest of the estimate, and what the steps say, the share of the
+   estimate the steps not yet done are of all of them. On step two of ten after
+   eighteen of twenty-five minutes that is twenty-three, not seven. Past the
+   estimate with no steps to go by it is the whole estimate again, because a job
+   with no known end is not about to end. The share treats steps as equal, which
+   they are not; it errs towards the job that has got less far. The first version counted the whole estimate
    always, and an oil leak was then queued behind somebody on step two of ten,
    three minutes over, while a mechanic was free in ten. The gate still subtracts
    whole estimates (ADR-045 §4): how loaded the shift is and who is free first
