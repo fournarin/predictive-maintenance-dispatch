@@ -27,7 +27,7 @@ const COMPOUNDS = [
 
 // Pieces that never break inside: codes, model names, number + unit.
 const KEEP =
-  /(Wi-Fi|R-\d+\w*|M-\d+\w*|MC-\d+|WO-\d+|CP-\d+|TP-\d+|SYM-\d+|M\d+|J\d|ก-\d+|\d[\d,.:]*\s?(?:N·m|Nm|°C|มม\.|นาที|คัน|วัน|ชม\.|น\.|ใบ|คน|ขั้น|ครั้ง)|±\s?\d+\s?ชม\.|\d+\s(?:ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)(?:\s\d{4})?)/g;
+  /(Wi-Fi|R-\d+\w*|M-\d+\w*|MC-\d+|WO-\d+|CP-\d+|TP-\d+|SYM-\d+|M\d+|J\d|ก-\d+|\d[\d,.:]*\s?(?:N·m|Nm|N(?![\w·])|mm|rpm|°C|มม\.|นาที|คัน|วัน|ชม\.|น\.|ใบ|คน|ขั้น|ครั้ง)|±\s?\d+\s?ชม\.|\d+\s(?:ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)(?:\s\d{4})?)/g;
 const THAI = /[฀-๿]/;
 const COMPOUND = new RegExp(
   [...COMPOUNDS].sort((a, b) => b.length - a.length).join("|"),
