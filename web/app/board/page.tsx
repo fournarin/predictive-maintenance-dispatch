@@ -93,9 +93,8 @@ export default async function BoardPage({
   const tz = round.timezone;
   const now = new Date(round.at);
 
-  // Most important first, by the score that ranked them; a tie goes by reference, as
-  // it does on the technician's phone, so the two see one order (ADR-131).
-  const queue = [...waiting].sort((a, b) => b.priority_score - a.priority_score || a.ref.localeCompare(b.ref));
+  // Most important first: the server scores everything waiting together, now (ADR-159).
+  const queue = [...waiting].sort((a, b) => a.rank - b.rank);
   const skeleton: Omit<Row, "job">[] = [
     ...queue.map((one) => ({ kind: "proposal" as const, ref: one.ref, proposal: one })),
     ...round.unassigned.map((one) => ({ kind: "unassigned" as const, ref: one.ref, why: one.why })),
@@ -169,9 +168,6 @@ export default async function BoardPage({
     <DeskShell account={account} current="/board" waiting={waiting.length}>
       <OfflineWatch />
       <KeepFresh />
-      <p className="bd3-offline" role="status">
-        {`ข้อมูลเมื่อ ${plantTime(round.at, tz)} · ระบบไม่ตอบ · ยังยืนยันงานไม่ได้จนกว่าจะเชื่อมต่อได้`}
-      </p>
       <div className="bd3">
         <PageHeader
           title="ใบงาน"

@@ -1,0 +1,326 @@
+/*
+ * The technician's phone (ADR-161), read standing at a machine, in gloves,
+ * sometimes in sun. Tokens only. Text 18 px and up, targets 56 px and up,
+ * colour only for danger and for a state.
+ */
+.tk-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.v3.phone .tk-title h1 {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.tk-title small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v3.phone .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-surface);
+}
+
+.v3.phone .top:has(.back) {
+  padding-left: 4px;
+}
+
+.v3.phone .back {
+  justify-content: center;
+  width: 56px;
+  padding: 0;
+}
+
+.v3.phone .clock b {
+  font-size: 18px;
+}
+
+.v3.phone .tk-me > summary {
+  width: 56px;
+  height: 56px;
+}
+
+.v3.phone .tk-me .v3-top-panel {
+  top: 60px;
+  width: 260px;
+}
+
+.v3.phone .tk-me .v3-theme {
+  display: inline-flex;
+  width: 56px;
+  height: 56px;
+}
+
+.v3.phone .tk-card {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+/* Where to walk. The number is the one painted on the robot, so it is the largest thing on the page. */
+.tk-place {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tk-id {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.tk-where {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.v3.phone .tk-strip {
+  margin-top: 10px;
+}
+
+.v3.phone .tk-strip text {
+  font-size: 15.5px;
+}
+
+.tk-strip .fp-m.normal {
+  opacity: 0.75;
+}
+
+.tk-here {
+  fill: var(--ink);
+}
+
+.v3.phone .tk-what {
+  margin-top: 12px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tk-why {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-weight: 600;
+}
+
+/*
+ * What can hurt somebody, as a safety label is laid out (ANSI Z535, ISO 3864-2):
+ * the signal word in its own colour across the top, then the signs, then what to
+ * do. Nothing else on these pages is drawn this way.
+ */
+.v3.phone .tk-word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -16px -16px 0;
+  padding: 8px 16px;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.v3.phone .tk-danger {
+  display: grid;
+  gap: 12px;
+}
+
+.v3.phone .tk-danger h2 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.tk-danger li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 6px 0;
+  line-height: 1.45;
+}
+
+.tk-danger li svg {
+  margin-top: 3px;
+}
+
+.tk-kit > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.tk-kit > div + div {
+  margin-top: 12px;
+}
+
+.tk-kit dt {
+  color: var(--ink-3);
+}
+
+.tk-reads > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.tk-reads > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.tk-reads dt {
+  color: var(--ink-3);
+}
+
+.tk-reads b {
+  font-size: 22px;
+}
+
+/* The one button, at the thumb. */
+.v3.phone .tk-act {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin: 12px -16px 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg-surface);
+}
+
+.v3.phone .tk-act .btn {
+  min-height: 64px;
+  font-size: 20px;
+}
+
+.v3.phone .tk-act a.btn:not(.pri) {
+  border: 1.5px solid var(--line-strong);
+}
+
+/* A new step's button takes no press for its first moment: a double tap must not carry somebody past a step unread. */
+.v3.phone .done-btn .btn.pri {
+  animation: tk-settle 0.7s linear;
+}
+
+@keyframes tk-settle {
+  from {
+    pointer-events: none;
+  }
+
+  99% {
+    pointer-events: none;
+  }
+}
+
+.v3.phone .tk-act .miss {
+  margin: 0 0 8px;
+}
+
+/* Under the bar, edge to edge: how far along, then what is locked. */
+.v3.phone .wrap > .rail {
+  display: grid;
+  align-items: center;
+  margin: 12px 0 0;
+}
+
+.v3.phone .lockbar {
+  margin-top: 0;
+}
+
+.v3.phone .rail + .lockbar {
+  margin-top: 12px;
+}
+
+.v3.phone .tk-stop {
+  background: var(--danger-tint);
+  box-shadow: inset 0 0 0 2px var(--danger-mark);
+}
+
+.v3.phone .tk-stop > svg {
+  color: var(--danger-mark);
+}
+
+.v3.phone .kindh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.v3.phone .kindh .signs,
+.tk-signs {
+  display: flex;
+  gap: 8px;
+}
+
+.tk-doing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.v3.phone .measure {
+  margin-top: 12px;
+}
+
+.v3.phone .step .th {
+  font-size: 24px;
+  line-height: 1.45;
+}
+
+.v3.phone .kindh p {
+  font-size: 20px;
+}
+
+/* A tile that can be pressed has an edge to press; one that is not its turn yet has none. */
+.v3.phone .seqn .ch {
+  min-height: 64px;
+  border: 1.5px solid transparent;
+}
+
+.v3.phone .seqn form .ch {
+  border-color: var(--ink);
+  background: var(--bg-surface);
+  font-weight: 600;
+}
+
+.v3.phone .seqn {
+  scroll-margin: 96px;
+}
+
+.tk-source {
+  margin-top: 12px;
+}
+
+.v3.phone .tk-source .mref:first-child {
+  margin-top: 0;
+}
+
+.v3.phone .tk-source .en {
+  margin-top: 12px;
+}
+
+.v3.phone .tk-source .lbl {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .v3.phone .top {
+    border-inline: 1px solid var(--line);
+  }
+}

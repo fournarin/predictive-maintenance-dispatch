@@ -472,6 +472,45 @@ def confirm_placement(
         return cur.rowcount == 1
 
 
+def take_back(conn: Connection[Any], work_order_ref: str) -> tuple[Assignee, ...] | None:
+    """A sent job nobody has started is a question again. Who it was sent to, or
+    None if it is not in that state any more (ADR-160).
+
+    The state and the absence of a stretch of work are in the WHERE clause, not
+    in the caller: the technician may press "start" between the lead reading the
+    page and pressing, and a job somebody is standing at is never taken back.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE work_order SET status = %s
+             WHERE work_order_ref = %s AND status = %s AND work_segments = '[]'::jsonb
+            RETURNING assignees
+            """,
+            (
+                WorkOrderStatus.PROPOSED.value,
+                work_order_ref,
+                WorkOrderStatus.ASSIGNED.value,
+            ),
+        )
+        row = cur.fetchone()
+    return tuple(Assignee.model_validate(one) for one in row[0]) if row is not None else None
+
+
+def last_proposal(conn: Connection[Any], work_order_ref: str) -> Proposal | None:
+    """The newest proposal of one order, however it ended."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            f"""
+            SELECT {_PROPOSAL_COLUMNS} FROM dispatch_proposal
+             WHERE work_order_ref = %s ORDER BY proposal_id DESC LIMIT 1
+            """,
+            (work_order_ref,),
+        )
+        row = cur.fetchone()
+    return _to_proposal(dict(row)) if row is not None else None
+
+
 _PROPOSAL_COLUMNS = """
     work_order_ref, proposed_at, assignees, priority_score, priority_reason,
     band, load_ratio, shift_id, on_date, state, decided_at, decided_by,

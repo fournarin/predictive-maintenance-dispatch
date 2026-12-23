@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { NotThere, Shell } from "@/app/ui/shell";
-import { Clock, PhoneFrame, Plate, Th } from "@/app/ui/v2/frame";
+import { PhoneFrame } from "@/app/ui/v2/frame";
 import { LockBar } from "@/app/ui/v2/signs";
 import { HandoverForm } from "@/app/work/[ref]/handover/handover-form";
 import type { LockContext } from "@/app/work/[ref]/close/close-form";
@@ -47,27 +47,23 @@ export default async function HandoverPage({
     anybodyLocked: (job.confirmations ?? []).some((one) => one.item === "locked"),
     restoreLeft: null,
   };
-  const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
 
   return (
     <PhoneFrame
       top={
         <>
-          <Link className="back" href={back}>
+          <Link className="back" href={back} aria-label={total > 0 ? `กลับไปขั้นที่ ${at}` : "กลับไปหน้างาน"}>
             <ArrowLeft size={24} aria-hidden />
-            {total > 0 ? `ขั้น ${at}` : "งาน"}
           </Link>
-          <span className="anc">ส่งต่องาน</span>
-          <Clock now={new Date()} timezone={round.timezone} date={false} />
+          <div className="tk-title">
+            <h1>ส่งต่องาน</h1>
+            <small>{[job.machine_id, job.station_name].filter(Boolean).join(" ")}</small>
+          </div>
         </>
       }
     >
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
-      <Plate job={job} lamps={null} sub={<span className="w">{job.ref}</span>} />
-      <p className="when" style={{ marginTop: 16 }}>
-        <Th>{symptom}</Th>
-        {total > 0 && <span style={{ display: "block" }}>{`อยู่ที่ขั้น ${at} จาก ${total}`}</span>}
-      </p>
+      {total > 0 && <p className="when">{`อยู่ที่ขั้น ${at} จาก ${total}`}</p>}
       <HandoverForm workOrder={job.ref} locks={locks} note={total > 0 ? `ถึงขั้นที่ ${at} จาก ${total} · ` : ""} />
     </PhoneFrame>
   );

@@ -191,14 +191,3 @@
   padding: var(--s3);
 }
 
-.ui-sidebars {
-  display: block;
-  min-height: 0;
-  height: 640px;
-  background: transparent;
-}
-
-.ui-sidebars .v3-sidebar {
-  position: static;
-  height: 640px;
-}

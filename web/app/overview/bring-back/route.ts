@@ -14,7 +14,9 @@ export function POST(request: NextRequest): Promise<Response> {
 async function handle(request: NextRequest): Promise<Response> {
   const form = await request.formData();
   const ref = String(form.get("ref") ?? "");
-  const back = (query: string): Response => seeOther(`/board?${query}`);
+  // Both of the lead's screens post here, and each goes back to itself.
+  const page = form.get("back") === "/overview" ? "/overview" : "/board";
+  const back = (query: string): Response => seeOther(`${page}?${query}`);
   if (ref === "") {
     return back(`error=${encodeURIComponent("ไม่รู้ว่าจะนำงานไหนกลับมา")}`);
   }

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, IBM_Plex_Sans_Thai_Looped } from "next/font/google";
+import { Noto_Sans_Thai_Looped } from "next/font/google";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+
+import { THEME_COOKIE, readTheme } from "@/lib/v3/theme";
 
 import "./globals.css";
 // The third-generation tokens and element defaults, scoped under `.v3` so the
@@ -9,31 +12,15 @@ import "./ui/v3/tokens.css";
 import "./ui/v3/base.css";
 import "./ui/v3/components.css";
 import "./ui/v3/phone.css";
+import "./work/work.css";
 
 // Self-hosted at build time by Next, so a plant network with no internet still
-// serves it: nothing is fetched from Google when a page loads.
-const thai = IBM_Plex_Sans_Thai({
+// serves it: nothing is fetched from Google when a page loads. One looped Thai
+// family for headings, text and figures (REQ-G-06, ADR-158).
+const thai = Noto_Sans_Thai_Looped({
   subsets: ["thai", "latin"],
-  weight: ["400", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-thai",
-  display: "swap",
-});
-
-// The looped face of the same family for the rebuilt screens (ADR-133): looped
-// Thai reads better at a glance (design/REQUIREMENTS.md), 400 and 600 only.
-const looped = IBM_Plex_Sans_Thai_Looped({
-  subsets: ["thai", "latin"],
-  weight: ["400", "600"],
-  variable: "--font-looped",
-  display: "swap",
-});
-
-// Codes and figures in one mono weight (visual refresh, ADR-139): machine ids,
-// work orders and lock numbers read as identifiers, digits line up.
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -49,12 +36,17 @@ export const viewport: Viewport = {
   // Not locked: a technician reading a torque value on a phone has to be able
   // to zoom in on it.
   maximumScale: 5,
-  themeColor: "#1d4ed8",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#15181a" },
+  ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Read here so the first paint is already in the reader's theme; unset, the device decides.
+  const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html lang="th" className={`${thai.variable} ${looped.variable} ${mono.variable}`}>
+    <html lang="th" className={thai.variable} data-theme={theme}>
       <body>{children}</body>
     </html>
   );

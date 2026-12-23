@@ -43,7 +43,7 @@ export function Measure({
           )}
           {field.source_text && (
             <small>
-              {` · คู่มือหน้า ${step.page}: `}
+              {`คู่มือหน้า ${step.page}: `}
               <span lang="en">{`“${field.source_text}”`}</span>
             </small>
           )}

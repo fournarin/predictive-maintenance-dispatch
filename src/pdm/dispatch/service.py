@@ -25,9 +25,19 @@ from zoneinfo import ZoneInfo
 
 from psycopg import Connection
 
-from pdm.contracts import Assignee, Role, ShiftDefinition, UserId, WorkOrderStatus, shift_at
+from pdm.contracts import (
+    Assignee,
+    FindingKind,
+    Role,
+    ShiftDefinition,
+    ShiftWindow,
+    UserId,
+    WorkOrder,
+    WorkOrderStatus,
+    shift_at,
+)
 from pdm.dispatch import repo
-from pdm.dispatch.domain import Queued, Round, dispatch
+from pdm.dispatch.domain import Queued, Round, cars_or_unknown, dispatch
 from pdm.dispatch.proposals import Proposal, ProposalState
 from pdm.dispatch.solver import schedule
 from pdm.platform.clock import Clock
@@ -171,13 +181,17 @@ class DispatchRounds:
         # runs rounds (ADR-026), so this is the only writer the sweep races with.
         return tuple(ref for ref in refs if repo.return_to_queue(conn, ref))
 
+    def window(self) -> ShiftWindow | None:
+        """The shift running now, or None outside every shift."""
+        return shift_at(self._shifts, self.clock.now(), self._zone)
+
     def shift_started_at(self) -> datetime | None:
         """When the shift running now began, or None outside every shift.
 
         What "this shift" means for a rejection that lasts the shift (ADR-120):
         the round and the request that takes one back have to agree on it.
         """
-        window = shift_at(self._shifts, self.clock.now(), self._zone)
+        window = self.window()
         return window.starts_at if window is not None else None
 
     def rostered_now(self, conn: Connection[Any]) -> set[UserId]:
@@ -186,7 +200,7 @@ class DispatchRounds:
         The same roster a round crews from, so the people a shift lead may give a
         job to are the people the round could have chosen (ADR-132).
         """
-        window = shift_at(self._shifts, self.clock.now(), self._zone)
+        window = self.window()
         if window is None:
             return set()
         return {
@@ -245,6 +259,33 @@ class DispatchRounds:
             shift_id=window.shift_id if window is not None else None,
             on_date=window.on_date if window is not None else None,
         )
+
+    def reading_order(self, conn: Connection[Any]) -> dict[str, int]:
+        """The place of every proposal waiting for an answer, first to last (ADR-159).
+
+        The score frozen on a proposal is a comparison inside the round that made
+        it (ADR-045 §1), so two proposals from two rounds cannot be ordered by
+        it, and scored again together two close ones change places as their waits
+        grow. The round's score decides which jobs are offered and to whom; what
+        is left here is the order one person reads the offers in, and that has to
+        be one they can check by eye: how serious, whether it has happened yet,
+        how many cars, how long it has waited.
+        """
+
+        def key(one: tuple[str, WorkOrder, datetime]) -> tuple[int, bool, float, datetime, str]:
+            ref, order, created_at = one
+            return (
+                -order.severity.rank,
+                order.finding_kind is FindingKind.PREDICTED,
+                -(cars_or_unknown(order, self.config) or 0.0),
+                created_at,
+                ref,
+            )
+
+        waiting = [
+            one for one in work_repo.open_orders(conn) if one[1].status is WorkOrderStatus.PROPOSED
+        ]
+        return {ref: place for place, (ref, _, _) in enumerate(sorted(waiting, key=key), start=1)}
 
 
 def planner(config: Config) -> Callable[..., Round]:
@@ -386,6 +427,36 @@ class Confirmations:
             reason=reason,
         )
         return proposal
+
+    def take_back(self, conn: Connection[Any], ref: str) -> Proposal:
+        """A send is undone while nobody has started it: the same question again (ADR-160).
+
+        The answer that is taken back stays on the record as it was given. What
+        comes back is a new proposal of the same job to the same people, open
+        from now, so the lead is where they were before the press and can send it
+        to somebody else, or not at all. Who took it back is the request's line
+        in `access_log`.
+        """
+        # Read before the write: a job released with no proposal behind it
+        # (`confirmation: automatic`) has no question to go back to.
+        before = repo.last_proposal(conn, ref)
+        crew = repo.take_back(conn, ref) if before is not None else None
+        if crew is None or before is None:
+            raise AlreadyAnswered(f"{ref} เรียกกลับไม่ได้แล้ว ช่างเริ่มงานแล้วหรืองานเปลี่ยนสถานะไปก่อน")
+        again = before.model_copy(
+            update={
+                "proposed_at": self.clock.now(),
+                "assignees": crew,
+                "state": ProposalState.PENDING,
+                "decided_at": None,
+                "decided_by": None,
+                "decided_role": None,
+                "reason": None,
+                "confirmed_assignees": (),
+            }
+        )
+        repo.propose(conn, again)
+        return again
 
     def bring_back(self, conn: Connection[Any], ref: str, *, by: UserId, since: datetime) -> None:
         """The lead takes their "not now" back, and the next round ranks the order.

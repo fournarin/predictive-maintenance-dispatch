@@ -12,17 +12,28 @@ import { useEffect } from "react";
  * because the page had not been read again since it was opened (ADR-120).
  * A refresh never runs while a reason is being typed or a form is open, so it
  * cannot throw away what somebody was writing.
+ *
+ * It asks whether the system answers first (ADR-158). When it does not, the page
+ * stays as it was, marked as old, instead of becoming an error.
  */
 export function KeepFresh({ seconds = 30 }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => {
-    const timer = setInterval(() => {
+    const timer = setInterval(async () => {
       const busy =
         document.activeElement instanceof HTMLTextAreaElement ||
         document.activeElement instanceof HTMLInputElement ||
         document.querySelector("details[open]") !== null;
-      if (!busy && document.visibilityState === "visible") {
+      if (busy || document.visibilityState !== "visible") return;
+      const answering = await fetch("/up", { cache: "no-store" }).then(
+        (answer) => answer.ok,
+        () => false,
+      );
+      if (answering) {
+        delete document.documentElement.dataset.offline;
         router.refresh();
+      } else {
+        document.documentElement.dataset.offline = "1";
       }
     }, seconds * 1000);
     return () => clearInterval(timer);

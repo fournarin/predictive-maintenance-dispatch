@@ -1,14 +1,10 @@
 """Drive the overview the way a shift lead's browser does, with no JavaScript.
 
-Slice 10.5's "done when", in order: buffers drawn to scale from the endpoint's
-own values rather than with fixed widths, a predicted station that always
-renders its interval, releasing held work that is impossible without a reason,
-and every figure coming from `/overview/line`, `/overview/gaps` or
-`/dispatch/round`.
-
-The scale assertion is the one that carries the slice. `lib/line-scale.test.ts`
-proves the arithmetic against two buffer maps; this proves the arithmetic
-reached the markup.
+In order: every machine of the plant on the floor picture, with the belts between
+stations as long as the buffers the endpoint gives (ADR-021, ADR-158); a machine
+in trouble opening on what is wrong with it; a forecast never without its
+interval; what the gate holds, in its own words; and releasing held work, which
+is impossible without a reason.
 
 Run it the same way as `check-the-technicians-screen.py` - see that file's
 docstring for the environment it needs.
@@ -30,6 +26,7 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -306,36 +303,48 @@ def main() -> None:
     seed()
     sign_in(SUPERVISOR)
 
-    print("\n1. the line is drawn, and drawn to scale")
+    print("\n1. every machine is on the floor, and its buffers are to scale")
     page = readable(get("/overview"))
-    line = json.loads(get("/overview/line", where=API))["lines"][0]
-    stations = line["stations"]
+    floor = json.loads(get("/overview/floor", where=API))
+    marks = {
+        one["machine_id"]: one
+        for line in floor["lines"]
+        for station in line["stations"]
+        for one in station["machines"]
+    }
+    drawn = re.findall(r'data-m="([^"]+)"', page)
+    expect(sorted(drawn) == sorted(marks), f"{len(marks)} machines, each drawn once")
 
-    expect(all(station["station_id"] in page for station in stations), "every station is on it")
+    # The belt between two stations is as long as the buffer holds units, so the
+    # stations' own positions give the buffers back. Fixed gaps would fail here
+    # whatever the map looks like (ADR-021).
+    stations = floor["lines"][0]["stations"]
+    cells = re.findall(r'<rect class="fp-cell[^"]*" x="([0-9.]+)"[^>]*? width="([0-9.]+)"', page)
+    edges = [(float(x), float(x) + float(width)) for x, width in cells[: len(stations)]]
+    # Two pixels of every gap are the outlines of the cells either side.
+    gaps = [round(right[0] - left[1] - 2, 1) for left, right in pairwise(edges)]
+    buffers = [one["buffer_units"] for one in stations[:-1]]
+    unit = max(gaps) / max(buffers)
+    expect(
+        all(abs(gap - buffer * unit) < 0.5 for gap, buffer in zip(gaps, buffers, strict=True)),
+        f"each gap is its own buffer, to scale: {gaps} for {buffers}",
+    )
+    expect(len(set(gaps)) > 1, "and the gaps are not all the same width")
 
-    # The endpoint's buffers, as fractions of the widest. Fixed widths would
-    # give every gap the same number and fail here whatever the map looks like.
-    buffers = [max(station["buffer_units"], 0.25) for station in stations[:-1]]
-    widest = max(buffers)
-    wanted = [round(buffer / widest, 4) for buffer in buffers]
-    drawn = [round(float(value), 4) for value in re.findall(r"flex-grow:([0-9.]+)", page)]
-    expect(drawn == wanted, f"each gap is its own buffer, to scale: {drawn} == {wanted}")
-    expect(len(set(drawn)) > 1, "and the gaps are not all the same width")
+    print("\n2. a machine in trouble opens on what is wrong, with no script")
+    crossed = next(one for one in marks.values() if one["state"] == "over_threshold")
+    predicted = next(one for one in marks.values() if one["state"] == "predicted")
+    opened = readable(get(f"/overview?m={crossed['machine_id']}"))
+    expect(crossed["title"] in opened, "the crossing is named in the panel")
+    expect("เกินเกณฑ์แล้ว" in opened, "and said to have happened")
+    ahead = readable(get(f"/overview?m={predicted['machine_id']}"))
+    expect("คาดว่าจะเกินเกณฑ์" in ahead, "the forecast is said as one")
+    expect("คลาดเคลื่อนได้ ±" in ahead, "and never without the give-or-take (ADR-020)")
 
-    print("\n2. a prediction never appears without its interval")
-    predicted = [one for one in stations if one["state"] == "predicted"]
-    expect(len(predicted) == 1, "the seeded prediction reached the line")
-    expect("คาดว่าจะถึงเกณฑ์ราว" in page, "the screen says when it is expected")
-    expect("บวกลบ" in page, "and never without the give-or-take (ADR-020)")
-
-    over = [one for one in stations if one["state"] == "over_threshold"]
-    expect(len(over) == 1, "and the detected fault is on it too")
-    expect("เกินเกณฑ์มาแล้ว" in page, "said as elapsed time rather than as a forecast")
-
-    print("\n3. the shift band, from the round rather than recomputed")
-    band = json.loads(get("/overview/line", where=API))["shift"]
-    expect(f"{round(band['load_ratio'] * 100)}%" in page, "the load is the figure the round gave")
-    expect(band["summary"] in page, "and the gate's own sentence is quoted, not paraphrased")
+    print("\n3. what the gate is holding is on the page, in the gate's own words")
+    gate = json.loads(get("/dispatch/round", where=API))
+    expect(f"ระบบกันไว้ก่อน {len(gate['held'])} งาน" in page, "how many jobs it holds")
+    expect(gate["summary"] in page, "and its own sentence, quoted and not paraphrased")
 
     print("\n4. held work is named on the shift lead's board, not counted")
     board = readable(get("/board"))
@@ -386,7 +395,8 @@ def main() -> None:
 
     print("\n7. machine health: two lists, and what the screen cannot say")
     health = json.loads(get("/overview/health", where=API))
-    expect("สุขภาพเครื่องจักร" in page, "the panel is on the supervisor's overview")
+    page = readable(get("/machines"))
+    expect("สุขภาพเครื่องจักร" in page, "the panel is on the machines page (ADR-158)")
     # With nothing closed there is no history to rank, and the screen shows the
     # one list it has rather than a column of "too little data" (ADR-122).
     ranked = health["history_too_short"] is None
@@ -424,7 +434,7 @@ def main() -> None:
     sign_in(TECHNICIAN)
     theirs = readable(get("/overview"))
     expect("หน้านี้เป็นของหัวหน้ากะและวิศวกร" in theirs, "the page says whose it is")
-    expect("flex-grow" not in theirs, "and draws no line for them")
+    expect("data-m=" not in theirs, "and draws no floor for them")
 
     print("\nall checks passed")
 

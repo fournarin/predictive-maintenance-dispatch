@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Lock, Timer } from "lucide-react";
+import { Check, CircleAlert, Lock, Timer, TriangleAlert } from "lucide-react";
 
 import { Th } from "@/app/ui/v2/frame";
 import { Sign } from "@/app/ui/v2/signs";
@@ -33,7 +33,7 @@ export const HAZARD_TITLE: Readonly<Record<string, string>> = {
   W012: "ขั้นอันตรายจากไฟฟ้า",
 };
 
-export function KindHeader({ step, revision }: { step: Step; revision: number | null }) {
+export function KindHeader({ step }: { step: Step }) {
   const kind = step.kind ?? "normal";
   if (kind === "normal" && (step.hazards ?? []).length === 0) return null;
   const hazards = step.hazards ?? [];
@@ -54,25 +54,29 @@ export function KindHeader({ step, revision }: { step: Step; revision: number | 
       ? ["ข้อควรระวัง", "sig-caution"]
       : null;
   return (
-    <div className={`kindh${signs.length === 0 ? " nosign" : ""}`}>
-      {signs.length > 0 && (
-        <div className="signs">
-          {signs.map((code) => (
-            <Sign key={code} code={code} />
-          ))}
-        </div>
-      )}
-      <p>
-        {word && (
-          <>
-            <span className={`sig ${word[1]}`}>{word[0]}</span>
-            <br />
-          </>
+    <div className="kindh">
+      {word && <SignalWord danger={word[1] === "sig-danger"} />}
+      <div className="tk-doing">
+        {signs.length > 0 && (
+          <div className="signs">
+            {signs.map((code) => (
+              <Sign key={code} code={code} />
+            ))}
+          </div>
         )}
-        {title}
-        <small>{revision !== null ? `วิศวกรกำหนด · ฉบับที่ ${revision}` : "วิศวกรกำหนด"}</small>
-      </p>
+        <p>{title}</p>
+      </div>
     </div>
+  );
+}
+
+/** The signal word across the top of a safety card, with the alert symbol beside it. */
+export function SignalWord({ danger }: { danger: boolean }) {
+  return (
+    <p className={`sig tk-word ${danger ? "sig-danger" : "sig-caution"}`}>
+      <TriangleAlert size={26} aria-hidden />
+      {danger ? "อันตราย" : "ข้อควรระวัง"}
+    </p>
   );
 }
 
@@ -154,7 +158,7 @@ export function Points({ job, number, you, now }: { job: Ticket; number: number;
               const blockedFor =
                 item === "released" && lock && lock.owner !== you ? `ปลดได้เฉพาะเจ้าของกุญแจ · ${lock.owner_name}` : null;
               return (
-                <div className="seqn" key={key}>
+                <div className="seqn" key={key} id={isNext ? "next-point" : undefined}>
                   <span className={`k${isDone ? " ok" : ""}`} aria-hidden>
                     {count}
                   </span>
@@ -215,7 +219,7 @@ function RestoreChecks({ job, number, next, done }: { job: Ticket; number: numbe
         const isDone = done.has(`${check.key}|checked`);
         const isNext = next !== undefined && next.point_id === check.key && next.item === "checked";
         return (
-          <div className="seqn" key={check.key}>
+          <div className="seqn" key={check.key} id={isNext ? "next-point" : undefined}>
             <span className={`k${isDone ? " ok" : ""}`} aria-hidden>
               {index + 1}
             </span>
