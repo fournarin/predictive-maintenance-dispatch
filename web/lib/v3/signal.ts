@@ -58,6 +58,28 @@ export function path(view: View): string {
   return d;
 }
 
+/** A yes/no signal as stretches of one answer, each held until the next reading. */
+export function stretches(view: View, bad: (v: number) => boolean): { from: number; to: number; bad: boolean }[] {
+  const out: { from: number; to: number; bad: boolean }[] = [];
+  let open = false;
+  for (const one of view.points) {
+    const last = out.at(-1);
+    if (last && open) last.to = one.t;
+    if (one.v === null) {
+      open = false;
+      continue;
+    }
+    const now = bad(one.v);
+    if (!last || !open || last.bad !== now) out.push({ from: one.t, to: one.t, bad: now });
+    open = true;
+  }
+  // The newest answer stands until the next reading says otherwise: one reading's width of it is drawn.
+  const last = out.at(-1);
+  const step = view.points.length > 1 ? view.points[1]!.t - view.points[0]!.t : 0;
+  if (last && open) last.to = Math.min(view.to, last.to + step);
+  return out;
+}
+
 /** The reading nearest a moment. */
 export function near(points: readonly Point[], t: number): Point | null {
   let best: Point | null = null;

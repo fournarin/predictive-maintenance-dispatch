@@ -52,12 +52,12 @@ function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; s
               <Load carries={line.carries} part={(index + 1) / line.stations.length} />
             </g>
             {it.machines.map((machine, k) => (
-              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} crowded={crowded(it.machines, station, k)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
+              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} crowded={crowded(it.machines, station, k)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
             ))}
             {it.name && (
-              <text className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 14} textAnchor="middle">
+              <text className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 13} textAnchor="middle">
                 {twoLines(thaiPieces(it.name), station.room).map((one, row) => (
-                  <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 17}>
+                  <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
                   </tspan>
                 ))}
@@ -85,12 +85,12 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-function Machine({ machine, spot, crowded: tight, selected, href }: { machine: MachineMark; spot: Spot; crowded: boolean; selected: boolean; href: string }) {
+function Machine({ machine, spot, lean, crowded: tight, selected, href }: { machine: MachineMark; spot: Spot; lean: 1 | -1; crowded: boolean; selected: boolean; href: string }) {
   const up = spot.side === "top";
   const labelled = loud(machine) || selected;
   const label = tight ? machine.machine_id.replace(/^\D+/, "") : machine.machine_id;
   const width = label.length * 8 + 12;
-  const y = up ? -24 : 24;
+  const y = up ? -23 : 23;
   const busy = machine.at_it.length > 0;
   const says = [machine.machine_id, SAYS[machine.state], machine.title, busy ? `${machine.at_it.join(", ")} กำลังซ่อม` : null].filter(Boolean).join(" · ");
   return (
@@ -106,7 +106,7 @@ function Machine({ machine, spot, crowded: tight, selected, href }: { machine: M
       data-m={machine.machine_id}
     >
       <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
-      <Robot flip={!up} handling={machine.model.startsWith("M-")} />
+      <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} bare={machine.state !== "normal"} />
       <Badge state={machine.state} />
       {labelled && (
         <g transform={`translate(${busy ? 9 : 0} ${y})`}>
@@ -122,15 +122,26 @@ function Machine({ machine, spot, crowded: tight, selected, href }: { machine: M
   );
 }
 
-/** A robot from above, its arm over the belt: a welding gun, or the bar of a handling gripper. */
-function Robot({ flip, handling }: { flip: boolean; handling: boolean }) {
+/**
+ * A robot from above, reaching over the belt: base, upper arm, forearm, and at
+ * the end of it a welding gun or the frame of a handling gripper. Two on one
+ * side lean towards each other, as a pair working on one car does.
+ */
+function Robot({ flip, lean, handling, bare }: { flip: boolean; lean: 1 | -1; handling: boolean; bare: boolean }) {
   return (
-    <g className="fp-robot" transform={flip ? "scale(1 -1)" : undefined} aria-hidden="true">
-      <path className="fp-arm" d="M0 0L7 11L1 22" />
-      {handling ? <path className="fp-tool" d="M-6 24h14" /> : <path className="fp-tool" d="M1 21l-3 6" />}
-      <circle className="fp-joint" cx={7} cy={11} r={3} />
-      <circle className="fp-base" r={10} />
-      <circle className="fp-pin" r={3.5} />
+    <g className="fp-robot" transform={`scale(${lean} ${flip ? -1 : 1})`} aria-hidden="true">
+      <path className="fp-tool" d={handling ? "M-9 23.5h16M-7 21v5M5 21v5M-1 23v-4" : "M-3 27.5v-4.5h6v4.5"} />
+      <path className="fp-halo" d="M8.5 9.5L0 21.5" />
+      <path className="fp-fore" d="M8.5 9.5L0 21.5" />
+      <path className="fp-halo wide" d="M0 0L8.5 9.5" />
+      <path className="fp-arm" d="M0 0L8.5 9.5" />
+      <circle className="fp-joint" cx={8.5} cy={9.5} r={2} />
+      {!bare && (
+        <>
+          <circle className="fp-base" r={10.5} />
+          <circle className="fp-turret" r={6} />
+        </>
+      )}
     </g>
   );
 }
@@ -187,8 +198,9 @@ function Body({ part }: { part: number }) {
       <path d={CAR} />
       {part >= 0.37 ? (
         <>
-          <path d="M-15-8.5q-2 8.5 0 17l4-2q-1-6.500 0-13zM9-9q4 9 0 18l-6-3q2-6 0-12z" className="fp-glass" />
-          <path d="M-11-6.500h14q2 6.500 0 13h-14q-1-6.500 0-13z" />
+          <path d="M-15-8.5q-2 8.5 0 17l4-2q-1-6.5 0-13zM9-9q4 9 0 18l-6-3q2-6 0-12z" className="fp-glass" />
+          <path d="M-11-6.5h14q2 6.5 0 13h-14q-1-6.5 0-13z" />
+          <path d="M12.5-9q4 1 7 2.5M12.5 9q4-1 7-2.5M-20-7v14" className="fp-open" />
         </>
       ) : (
         <path d="M-18-8h26q4 8 0 16h-26zM-5-8v16" className="fp-open" />

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { frame, near, path } from "./signal.ts";
+import { frame, near, path, stretches } from "./signal.ts";
 
 const T = Date.parse("2026-12-23T12:00:00Z");
 const HOUR = 3_600_000;
@@ -38,4 +38,9 @@ test("a forecast is a band after the last reading, clipped to the chart", () => 
 test("pointing between two readings gives the nearer one", () => {
   const view = frame(trend([60, null, 62]), 24 * HOUR);
   assert.equal(near(view.points, T + 1.6 * HOUR)?.v, 62);
+});
+
+test("a yes/no signal is held until the next reading, and a gap ends it", () => {
+  const got = stretches(frame(trend([1, 1, 0, null, 1]), 24 * HOUR), (v) => v < 1);
+  assert.deepEqual(got.map((one) => [(one.from - T) / HOUR, (one.to - T) / HOUR, one.bad]), [[0, 2, false], [2, 3, true], [4, 4, false]]);
 });

@@ -73,6 +73,11 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
+.ctl-dot.tight {
+  border: 2px solid var(--ink-3);
+  border-radius: 3px;
+}
+
 .ctl-dot.reported {
   background: var(--ink);
   clip-path: polygon(0 0, 100% 0, 100% 74%, 46% 74%, 14% 100%, 14% 74%, 0 74%);
@@ -87,6 +92,7 @@
   display: block;
   width: 100%;
   height: auto;
+  max-height: max(500px, calc(100dvh - 400px));
   overflow: visible;
 }
 
@@ -140,12 +146,30 @@
   fill: none;
 }
 
-.fp-arm {
+.fp-arm,
+.fp-fore,
+.fp-halo {
   fill: none;
+  stroke: var(--steel-2);
+  stroke-linecap: round;
+}
+
+.fp-arm {
+  stroke-width: 8;
+}
+
+.fp-fore {
   stroke: var(--steel);
   stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+}
+
+.fp-halo {
+  stroke: var(--bg-surface);
+  stroke-width: 7.5;
+}
+
+.fp-halo.wide {
+  stroke-width: 10.5;
 }
 
 .fp-tool {
@@ -159,8 +183,11 @@
   fill: var(--steel);
 }
 
-.fp-joint,
-.fp-pin {
+.fp-turret {
+  fill: var(--steel-2);
+}
+
+.fp-joint {
   fill: var(--bg-surface);
 }
 
@@ -324,6 +351,15 @@
   touch-action: pan-y;
 }
 
+/* A yes/no signal: grey while it says what it should, red while it does not. */
+.sig-ok {
+  fill: var(--steel);
+}
+
+.sig-bad {
+  fill: var(--danger-mark);
+}
+
 .sig-plot svg {
   display: block;
   width: 100%;
@@ -363,6 +399,10 @@
   font-size: var(--text-label);
   line-height: 20px;
   transform: translateY(2px);
+}
+
+.sig-limit-label.up {
+  transform: translateY(-22px);
 }
 
 .sig-cross {
@@ -421,7 +461,7 @@
   display: grid;
   grid-template-columns: var(--who) minmax(0, 1fr);
   align-items: center;
-  min-height: 46px;
+  min-height: 42px;
   border-top: 1px solid var(--line);
 }
 
@@ -436,7 +476,7 @@
 
 .ctl-shift-row {
   position: relative;
-  height: 28px;
+  height: 26px;
 }
 
 .v3 .ctl-bar {
@@ -494,6 +534,7 @@
   color: var(--bg-surface);
   font-size: var(--text-label);
   line-height: 20px;
+  white-space: nowrap;
   transform: translateX(-50%);
 }
 

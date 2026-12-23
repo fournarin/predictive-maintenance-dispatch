@@ -11,14 +11,14 @@ export const PLAN = {
   end: 16,
   station: 66,
   belt: 36,
-  robot: 30,
+  robot: 28,
   tag: 20,
-  name: 38,
-  gap: 6,
+  name: 36,
+  gap: 2,
 } as const;
 
 /** How far a robot's base stands from the edge of the belt. */
-const REACH = 20;
+const REACH = 17;
 /** Between two robots on one side of a station. */
 const APART = 32;
 

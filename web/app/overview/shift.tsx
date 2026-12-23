@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Floor, PersonOnShift } from "@/lib/control";
-import { clock, lay, ticks } from "@/lib/v3/shift";
+import { clock, freeAt, lay, ticks } from "@/lib/v3/shift";
 
 /**
  * The shift's people on the shift's clock (ADR-158): what each has done, what
@@ -20,7 +20,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
   return (
     <div className="ctl-shift">
       <div className="ctl-shift-axis" aria-hidden="true">
-        {ticks(start, end).map((one) => (
+        {ticks(start, end).filter((one) => Math.abs(one - now) > (end - start) / 12).map((one) => (
           <span key={one} style={{ left: at(one) }}>
             {clock(one, timezone)}
           </span>
@@ -41,7 +41,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
 function Row({ person, start, end, now, at, timezone, href }: { person: PersonOnShift; start: number; end: number; now: number; at: (ms: number) => string; timezone: string; href: (machine: string) => string }) {
   const bars = lay(person.stretches, start, end, now);
   const working = bars.find((one) => one.state === "now");
-  const says = working ? `ว่างราว ${clock(working.until, timezone)}` : person.stretches.some((one) => one.state === "held") ? "มีงานรอเริ่ม" : "ว่าง";
+  const says = working ? freeAt(working.until, now, timezone) : person.stretches.some((one) => one.state === "held") ? "มีงานรอเริ่ม" : "ว่าง";
   return (
     <li>
       <span className="ctl-shift-who">
@@ -58,10 +58,16 @@ function Row({ person, start, end, now, at, timezone, href }: { person: PersonOn
             title={`${one.machine_id} · ${one.title}`}
             aria-label={`${one.machine_id} ${one.title} ${{ done: "เสร็จแล้ว", now: "กำลังทำ", held: "รอเริ่ม", offered: "ระบบเสนอ รอคุณยืนยัน" }[one.state]}`}
           >
-            <span>{one.machine_id}</span>
+            <span>{short(one.machine_id, (one.until - one.from) / (end - start))}</span>
           </Link>
         ))}
       </span>
     </li>
   );
+}
+
+/** The machine's number, as much of it as the bar has room for; its label and tooltip always say it whole. */
+function short(machine: string, share: number): string {
+  if (share < 0.06) return "";
+  return share < 0.14 ? machine.replace(/^\D+/, "") : machine;
 }

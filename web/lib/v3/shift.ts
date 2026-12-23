@@ -41,6 +41,11 @@ export function ticks(start: number, end: number): number[] {
   return out;
 }
 
+/** When somebody's hands are free, said as an estimate; past it, the estimate was wrong and no new one is made up. */
+export function freeAt(until: number, now: number, timezone: string): string {
+  return until <= now ? "เลยเวลาที่คาดไว้แล้ว" : `ว่างราว ${clock(until, timezone)}`;
+}
+
 export function clock(ms: number, timezone: string): string {
   return new Intl.DateTimeFormat("th-TH", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(ms);
 }

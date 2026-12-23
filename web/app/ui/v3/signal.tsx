@@ -5,7 +5,7 @@ import { useId, useState, type PointerEvent } from "react";
 import type { Trend } from "@/lib/floor";
 import { UNIT, figure } from "@/lib/display";
 import { clock } from "@/lib/v3/shift";
-import { frame, near, path } from "@/lib/v3/signal";
+import { frame, near, path, stretches } from "@/lib/v3/signal";
 
 const HOUR = 3_600_000;
 const RANGES = [
@@ -20,7 +20,7 @@ const RANGES = [
  * stays a gap.
  */
 export function Signal({ trends, first, timezone, height = 168 }: { trends: Trend[]; first: string | null; timezone: string; height?: number }) {
-  const usable = trends.filter((one) => one.unit !== "bool");
+  const usable = trends;
   const [metric, setMetric] = useState(first && usable.some((one) => one.metric_name === first) ? first : usable[0]?.metric_name);
   const [hours, setHours] = useState<number>(24);
   const [at, setAt] = useState<number | null>(null);
@@ -29,7 +29,9 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
   const view = trend ? frame(trend, hours * HOUR) : null;
   if (!trend || !view) return <p className="label sig-none">เครื่องนี้ยังไม่มีค่าที่วัดเก็บไว้</p>;
 
-  const unit = trend.unit ? (UNIT[trend.unit] ?? trend.unit) : "";
+  const yesNo = trend.unit === "bool";
+  const crossed = (v: number) => (trend.comparison === "below" ? v < trend.threshold : v > trend.threshold);
+  const unit = yesNo ? "" : trend.unit ? (UNIT[trend.unit] ?? trend.unit) : "";
   const point = at === null ? null : near(view.points, at);
   const last = view.points.findLast((one) => one.v !== null) ?? null;
   const shown = point ?? last;
@@ -52,7 +54,7 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
         <p className="sig-now" aria-live="off">
           {shown?.v != null && (
             <>
-              <b>{figure(shown.v)}</b> {unit}
+              <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
               <span className="label">{` ${clock(shown.t, timezone)}`}</span>
             </>
           )}
@@ -67,17 +69,23 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
       </div>
       <div className="sig-plot" style={{ height }} onPointerMove={move} onPointerLeave={() => setAt(null)}>
         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-labelledby={id}>
-          <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด เกณฑ์ ${figure(trend.threshold)} ${unit}`}</title>
+          <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด${yesNo ? "" : ` เกณฑ์ ${figure(trend.threshold)} ${unit}`}`}</title>
           {view.band && <rect className="sig-band" x={view.band.x} y={0} width={view.band.width} height={100} />}
-          <path className="sig-limit" d={`M0 ${view.limit}H1000`} />
-          <path className="sig-line" d={path(view)} />
+          {yesNo ? (
+            stretches(view, crossed).map((one) => <rect key={one.from} className={one.bad ? "sig-bad" : "sig-ok"} x={view.x(one.from)} width={view.x(one.to) - view.x(one.from)} y={one.bad ? 22 : 40} height={one.bad ? 56 : 20} />)
+          ) : (
+            <>
+              <path className="sig-limit" d={`M0 ${view.limit}H1000`} />
+              <path className="sig-line" d={path(view)} />
+            </>
+          )}
           {view.band && last && <path className="sig-ahead" d={`M${view.x(last.t)} ${view.y(last.v!)}L${view.band.x + view.band.width / 2} ${view.limit}`} />}
         </svg>
-        <span className="sig-limit-label" style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>
+        {!yesNo && <span className={view.limit > 80 ? "sig-limit-label up" : "sig-limit-label"} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
         {point?.v != null && (
           <>
             <span className="sig-cross" style={{ left: `${view.x(point.t) / 10}%` }} />
-            <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${view.y(point.v)}%` }} />
+            {!yesNo && <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${view.y(point.v)}%` }} />}
           </>
         )}
       </div>

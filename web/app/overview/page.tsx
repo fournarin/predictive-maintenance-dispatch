@@ -101,6 +101,7 @@ export default async function OverviewPage({
                 <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`เกินเกณฑ์ ${down}`}</li>
                 <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกิน ${count(places, "predicted")}`}</li>
                 <li><span className="ctl-dot reported" aria-hidden="true" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
+                <li><span className="ctl-dot tight" aria-hidden="true" />คอขวดของสาย</li>
               </ul>
             </header>
             <FloorHover machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>

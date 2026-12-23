@@ -4,8 +4,7 @@ import Link from "next/link";
 import { cars, what } from "@/app/board/parts";
 import type { MachineMark, FloorLine, FloorStation, PersonOnShift } from "@/lib/control";
 import { minutesText } from "@/lib/display";
-import { lay } from "@/lib/v3/shift";
-import { clock } from "@/lib/v3/shift";
+import { clock, freeAt, lay } from "@/lib/v3/shift";
 import { when } from "@/lib/v3/format";
 import type { Proposal, Ticket } from "@/lib/work";
 
@@ -103,7 +102,7 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
         <p>
           <b>{one.assignee_names.join(", ") || "ยังไม่มีชื่อ"}</b>
           <span className="label">
-            {chosen.free ? "ว่างอยู่ตอนนี้" : `อยู่ที่ ${chosen.on} ว่างราว ${clock(chosen.until!, timezone)}`}
+            {chosen.free ? "ว่างอยู่ตอนนี้" : `อยู่ที่ ${chosen.on} ${freeAt(chosen.until!, now, timezone)}`}
             {job && ` · ซ่อมราว ${minutesText(job.estimated_minutes)}`}
           </span>
         </p>
@@ -124,7 +123,7 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
             <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
             <div className="bd3-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
               {rest.map((person) => (
-                <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง" : `ว่างราว ${clock(person.until!, timezone)}`} />
+                <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง" : freeAt(person.until!, now, timezone)} />
               ))}
             </div>
           </details>
@@ -188,7 +187,7 @@ function Under({ job, machine, people, now, timezone }: { job: Ticket; machine: 
         <div className="ctl-under">
           <p>
             <b>{machine.at_it.join(", ") || on?.name}</b>
-            <span className="label">{busy.until ? `กำลังซ่อม น่าจะเสร็จราว ${clock(busy.until, timezone)}` : "กำลังซ่อม"}</span>
+            <span className="label">{busy.until === null ? "กำลังซ่อม" : busy.until <= now ? "กำลังซ่อม เลยเวลาที่คาดไว้แล้ว" : `กำลังซ่อม น่าจะเสร็จราว ${clock(busy.until, timezone)}`}</span>
           </p>
           {total > 0 && (
             <div className="ctl-steps" role="img" aria-label={`ขั้น ${step} จาก ${total}`}>
