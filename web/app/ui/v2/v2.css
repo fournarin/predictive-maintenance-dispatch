@@ -14,12 +14,12 @@
   /* one elevation, for sheets and drawers only; the rest is flat with hairlines */
   --lift: 0 12px 32px rgba(17, 20, 24, 0.18), 0 1px 0 rgba(17, 20, 24, 0.06);
   --dur: 180ms; --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --mono: var(--font-mono), ui-monospace, monospace;
+  --mono: var(--font-thai), sans-serif;
   --t1: 18px; --t2: 18px; --t3: 24px; --t4: 36px;   /* phone: nothing under 18 px (REQ-G-06) */
   min-height: 100vh;
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-looped), sans-serif;
+  font-family: var(--font-thai), "Noto Sans Thai Looped", sans-serif;
   font-size: var(--t2);
   line-height: 1.6;
   font-variant-numeric: tabular-nums;

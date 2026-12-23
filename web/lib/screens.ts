@@ -4,7 +4,7 @@
  * ADR-024's table is the authority on who may do what; this list only decides
  * what a person is shown. Each role lands on its own work rather than on a menu
  * of screens (ADR-093): a technician opens the app to a job, a shift lead to
- * the board, an engineer to what is waiting for sign-off.
+ * the floor, an engineer to what is waiting for sign-off.
  */
 import type { Role } from "@/lib/session";
 
@@ -25,7 +25,8 @@ const NOTES: Tab = { href: "/notes", label: "บันทึกจากช่�
 
 export const TABS: Readonly<Record<Role, readonly Tab[]>> = {
   technician: [WORK, REPORT],
-  supervisor: [BOARD, LINE, REPORT],
+  // The floor and its first question in one look (ADR-158); the board has the rest.
+  supervisor: [LINE, BOARD, REPORT],
   engineer: [REVIEW, GAPS, LINE, LOOPS, NOTES],
   operator: [REPORT],
 };

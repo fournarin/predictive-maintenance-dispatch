@@ -255,7 +255,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .kindh p { font-weight: 600; line-height: 1.35; }
 .v3.phone .kindh p small { display: block; font-weight: 400; color: var(--ink-3); }
 .v3.phone .sig { display: inline-block; margin-bottom: 4px; padding: 2px 12px; border-radius: 4px; font-weight: 600; line-height: 1.35; }
-.v3.phone .sig-danger { background: var(--danger); color: #fff; }
+.v3.phone .sig-danger { background: #97161a; color: #fff; }
 .v3.phone .sig-caution { background: var(--iso-yellow); color: var(--ink); }
 .v3.phone .lockbar { display: flex; align-items: center; gap: 12px; margin: 0 -16px; padding: 4px 16px; background: var(--ink); color: var(--on-andon);
   line-height: 1.45; }
@@ -420,7 +420,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .v-facts, .v3.phone .queue li, .v3.phone .sheet:not(.rows .sheet), .v3.phone .timer, .v3.phone .legend dl {
   border: 1px solid var(--line); }
 .v3.phone .btn { border: 1px solid var(--line-strong); }
-.v3.phone .btn.pri { border: 0; background: var(--primary); color: #fff; }
+.v3.phone .btn.pri { border: 0; background: var(--primary); color: var(--on-primary); }
 .v3.phone .btn.pri:hover { background: var(--primary-hover); }
 .v3.phone .btn.pri.stop { background: var(--danger); }
 .v3.phone .callout.is-bad { background: var(--danger-tint); border-color: transparent; color: var(--danger); }
@@ -441,13 +441,13 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 /* the plate, light: the station tile stays dark so the number reads from a step away */
 .v3.phone .aplate { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg-surface); color: var(--ink); }
 .v3.phone .pl { gap: 12px; }
-.v3.phone .pl .no { width: 56px; height: 56px; background: var(--ink); color: #fff; border-radius: var(--r-control); }
+.v3.phone .pl .no { width: 56px; height: 56px; background: var(--ink); color: var(--bg-surface); border-radius: var(--r-control); }
 .v3.phone .pl .no b { font-size: 26px; }
 .v3.phone .pl .st { font-size: var(--t2); }
 .v3.phone .pl .mc { color: var(--ink-3); }
 .v3.phone .pl .mc .code { color: var(--ink); }
 .v3.phone .pos li { background: var(--bg-subtle); color: var(--ink-3); border-radius: 2px; }
-.v3.phone .pos li.me { background: var(--ink); color: #fff; }
+.v3.phone .pos li.me { background: var(--ink); color: var(--bg-surface); }
 .v3.phone .pos li.ov { background: var(--warn-mark); color: var(--ink); }
 .v3.phone .v3-status { margin-top: 16px; }
 .v3.phone .v3-statusbtn { font-size: var(--t2); white-space: normal; }
