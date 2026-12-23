@@ -248,3 +248,27 @@
     min-height: var(--target-tablet);
   }
 }
+
+/* Machine health, moved from the overview (ADR-158). */
+.v3 .fl3-health .health {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s3);
+  margin: var(--s3) 0;
+}
+
+.v3 .fl3-health h3 {
+  margin-bottom: var(--s2);
+}
+
+.v3 .fl3-health .health-list {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding-left: var(--s5);
+}
+
+.v3 .fl3-health details summary {
+  min-height: var(--target-desk);
+  cursor: pointer;
+}

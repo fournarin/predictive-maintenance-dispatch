@@ -25,7 +25,15 @@ from zoneinfo import ZoneInfo
 
 from psycopg import Connection
 
-from pdm.contracts import Assignee, Role, ShiftDefinition, UserId, WorkOrderStatus, shift_at
+from pdm.contracts import (
+    Assignee,
+    Role,
+    ShiftDefinition,
+    ShiftWindow,
+    UserId,
+    WorkOrderStatus,
+    shift_at,
+)
 from pdm.dispatch import repo
 from pdm.dispatch.domain import Queued, Round, dispatch
 from pdm.dispatch.proposals import Proposal, ProposalState
@@ -171,13 +179,17 @@ class DispatchRounds:
         # runs rounds (ADR-026), so this is the only writer the sweep races with.
         return tuple(ref for ref in refs if repo.return_to_queue(conn, ref))
 
+    def window(self) -> ShiftWindow | None:
+        """The shift running now, or None outside every shift."""
+        return shift_at(self._shifts, self.clock.now(), self._zone)
+
     def shift_started_at(self) -> datetime | None:
         """When the shift running now began, or None outside every shift.
 
         What "this shift" means for a rejection that lasts the shift (ADR-120):
         the round and the request that takes one back have to agree on it.
         """
-        window = shift_at(self._shifts, self.clock.now(), self._zone)
+        window = self.window()
         return window.starts_at if window is not None else None
 
     def rostered_now(self, conn: Connection[Any]) -> set[UserId]:
@@ -186,7 +198,7 @@ class DispatchRounds:
         The same roster a round crews from, so the people a shift lead may give a
         job to are the people the round could have chosen (ADR-132).
         """
-        window = shift_at(self._shifts, self.clock.now(), self._zone)
+        window = self.window()
         if window is None:
             return set()
         return {

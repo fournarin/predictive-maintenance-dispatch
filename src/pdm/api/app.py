@@ -23,6 +23,7 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
 from pdm.api import (
+    control,
     deps,
     dispatch,
     documents,
@@ -209,6 +210,7 @@ def create_app(
     app.include_router(dispatch.router)
     app.include_router(work_orders.router)
     app.include_router(overview.router)
+    app.include_router(control.router)
     app.include_router(plant.router)
     app.include_router(floor.router)
     app.include_router(loops.router)
