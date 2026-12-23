@@ -14,10 +14,10 @@ writeFileSync(`${OUT}/vars.json`, JSON.stringify(vars, null, 1));
 const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
 const browser = await chromium.launch({ channel: "chrome" });
 const contexts = new Map();
-async function ctx(user, w, h) {
-  const key = `${user}@${w}x${h}`;
+async function ctx(user, w, h, scale) {
+  const key = `${user}@${w}x${h}@${scale}`;
   if (contexts.has(key)) return contexts.get(key);
-  const c = await browser.newContext({ viewport: { width: w, height: h }, locale: "th-TH", timezoneId: "Asia/Bangkok", deviceScaleFactor: w < 500 ? 2 : 1, hasTouch: w < 500, isMobile: w < 500 });
+  const c = await browser.newContext({ viewport: { width: w, height: h }, locale: "th-TH", timezoneId: "Asia/Bangkok", deviceScaleFactor: scale ?? (w < 500 ? 2 : 1), hasTouch: w < 500, isMobile: w < 500 });
   if (user !== "-") {
     const p = await c.newPage();
     await p.goto(`${URL_}/sign-in`); await p.fill("input[name=user]", user); await p.fill("input[name=password]", pass(user));
@@ -29,7 +29,7 @@ async function ctx(user, w, h) {
 for (const s of plan.shots) {
   const w = s.w ?? 1440, h = s.h ?? (w < 500 ? 844 : 900), user = fill(s.user ?? "-");
   try {
-    const page = await (await ctx(user, w, h)).newPage();
+    const page = await (await ctx(user, w, h, s.scale)).newPage();
     page.on("console", (m) => { if (m.type() === "error") console.log(s.name, "console:", m.text().slice(0, 200)); });
     page.on("pageerror", (e) => console.log(s.name, "pageerror:", String(e).slice(0, 200)));
     const r = await page.goto(URL_ + fill(s.path)); await page.waitForLoadState("networkidle");
@@ -47,7 +47,7 @@ for (const s of plan.shots) {
     }
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     await page.waitForTimeout(150);
-    await page.screenshot({ path: `${OUT}/${s.name}.png`, fullPage: s.full ?? false });
+    if (s.el) await page.locator(s.el).first().screenshot({ path: `${OUT}/${s.name}.png` }); else await page.screenshot({ path: `${OUT}/${s.name}.png`, fullPage: s.full ?? false });
     console.log("ok", s.name, r?.status(), page.url().replace(URL_, ""), over > 0 ? `OVERFLOW ${over}` : "", "height", await page.evaluate(() => document.documentElement.scrollHeight));
     await page.close();
   } catch (e) { console.log("FAIL", s.name, String(e).slice(0, 400)); }

@@ -38,7 +38,6 @@ jobs:
           (uv sync --frozen) &
           (cd web && npm ci --no-audit --no-fund && npm run build) &
           wait
-          sudo apt-get install -y -q fonts-thai-tlwg fonts-noto-core >/dev/null 2>&1 || true
       - name: seed and start
         run: |
           mkdir -p $STORAGE_DIR out
