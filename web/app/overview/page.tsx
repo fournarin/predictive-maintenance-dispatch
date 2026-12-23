@@ -52,7 +52,7 @@ export default async function OverviewPage({
   const jobs = await mapLimit(offered, API_PARALLEL, async (one) => ({ one, job: await ticketAt(one.ref) }));
   const waiting = jobs
     .filter((row): row is Waiting => row.job !== null)
-    .sort((a, b) => b.one.priority_score - a.one.priority_score || a.one.ref.localeCompare(b.one.ref));
+    .sort((a, b) => a.one.rank - b.one.rank);
 
   const places = new Map<string, Place>(
     floor.lines.flatMap((line) => line.stations.flatMap((station) => station.machines.map((machine) => [machine.machine_id, { machine, station, line }] as const))),
