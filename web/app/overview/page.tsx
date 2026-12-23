@@ -66,6 +66,13 @@ export default async function OverviewPage({
     asked ? asked.job : place?.machine.order_ref ? ticketAt(place.machine.order_ref) : null,
   ]);
 
+  // An offer nobody has answered has no time yet: the most important would go first.
+  const turn = new Map(waiting.map((row, index) => [row.one.ref, index]));
+  const people = floor.people.map((person) => ({
+    ...person,
+    stretches: [...person.stretches].sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
+  }));
+
   const href = (machine: string) => `/overview?m=${encodeURIComponent(machine)}`;
   const free = floor.people.filter((person) => !person.stretches.some((one) => one.state === "now" || one.state === "held")).length;
   const left = floor.shift_ends_at ? Math.max(0, Math.round((Date.parse(floor.shift_ends_at) - Date.parse(floor.at)) / 60_000)) : null;
@@ -134,7 +141,7 @@ export default async function OverviewPage({
             <h2 id="shift-h">
               ช่างในกะ <span className="label">{`ว่าง ${free} จาก ${floor.people.length}`}</span>
             </h2>
-            <Shift floor={floor} href={href} />
+            <Shift floor={{ ...floor, people }} href={href} />
           </section>
         </div>
 

@@ -210,6 +210,7 @@ function Command({ entries, onClose }: { entries: SearchEntry[]; onClose: () => 
     return hits.slice(0, 50);
   }, [entries, query]);
 
+  const machine = entries.find((e) => e.href.startsWith("/machines/"));
   const dialog = useRef<HTMLDivElement>(null);
 
   // Focus goes into the search, stays in it while it is open (Tab wraps), and
@@ -252,7 +253,7 @@ function Command({ entries, onClose }: { entries: SearchEntry[]; onClose: () => 
           <input
             ref={input}
             className="v3-command-input"
-            placeholder={entries.some((e) => e.href.startsWith("/machines/")) ? "ค้นหาหน้าจอหรือเครื่อง เช่น MC-012" : "ค้นหาหน้าจอ"}
+            placeholder={machine ? `ค้นหาหน้าจอหรือเครื่อง เช่น ${machine.label}` : "ค้นหาหน้าจอ"}
             aria-label="ค้นหา"
             aria-controls={listId}
             value={query}

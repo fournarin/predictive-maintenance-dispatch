@@ -58,13 +58,25 @@ export function Ask({
       <h2 id="ask-h">{machine.state === "normal" && !job ? machine.machine_id : title}</h2>
       <p className="ctl-where">
         {[station.name, line.name && `สาย${line.name}`].filter(Boolean).join(" · ")}
-        {" · "}
-        <Link href={`/machines/${encodeURIComponent(machine.machine_id)}`}>{machine.machine_id}</Link>
+        {(job || machine.state !== "normal") && (
+          <>
+            {" · "}
+            <Link href={`/machines/${encodeURIComponent(machine.machine_id)}`}>{machine.machine_id}</Link>
+          </>
+        )}
       </p>
+      {/* A forecast is said with its give-or-take wherever it is said (ADR-020). */}
+      {job?.eta_text && <p className="label">{job.eta_text}</p>}
       {proposal ? (
         <Decide one={proposal} job={job} station={station} people={people} now={now} timezone={timezone} asking={asking} here={here} />
       ) : (
         job && <Under job={job} machine={machine} people={people} now={now} timezone={timezone} />
+      )}
+      {!job && (
+        <Link className="ctl-more" href={`/machines/${encodeURIComponent(machine.machine_id)}`}>
+          ดูประวัติและเกณฑ์ของเครื่อง
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       )}
     </section>
   );
@@ -90,7 +102,6 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
           </p>
         )}
         {station.bottleneck && station.buffer_units === 0 && <p className="label">สถานีนี้เป็นคอขวดและไม่มีรถสำรองให้สถานีถัดไป</p>}
-        {job?.eta_text && <p className="label">{job.eta_text}</p>}
       </div>
 
       <div className="ctl-who">
