@@ -104,7 +104,7 @@ export function near(points: readonly Point[], t: number): Point | null {
 function ticks(from: number, to: number, offset: number): number[] {
   const step = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 12].map((one) => one * HOUR).find((one) => (to - from) / one <= 7) ?? 24 * HOUR;
   const out: number[] = [];
-  const edge = (to - from) * 0.03;
+  const edge = (to - from) * 0.04;
   for (let t = Math.ceil((from + offset) / step) * step - offset; t <= to; t += step) if (t - from > edge && to - t > edge) out.push(t);
   return out;
 }

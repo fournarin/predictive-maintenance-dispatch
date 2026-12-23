@@ -528,22 +528,22 @@ def capacity_left(
 def minutes_left(order: WorkOrder, *, now: datetime, step: int | None) -> int | None:
     """About how much of a job under way is left, or None when nothing says (ADR-159).
 
-    Inside its estimate, what remains of the estimate. Past it, the estimate was
-    wrong and the clock knows nothing more; the step the technician has reached
-    does: on step two of ten, nine of the ten are still to do, and they are
-    priced at their share of the estimate. No steps, or none reached, is None:
-    the caller has to treat the end as unknown rather than as now.
+    The later of what the clock and the steps say. The clock says what remains of
+    the estimate. The step the technician has reached says how much of the work
+    is still to do, priced at its share of the estimate: a twenty-five minute job
+    on step two of ten after eighteen has not got seven to go. Past the estimate
+    with no steps to go by it is None, and the caller has to treat the end as
+    unknown rather than as now.
     """
     ran = sum(
         ((one.ended_at or now) - one.started_at).total_seconds() for one in order.work_segments
     )
-    left = order.estimated_minutes - ran / 60
-    if left > 0:
-        return math.ceil(left)
+    by_the_clock = order.estimated_minutes - ran / 60
     steps = len(order.playbook_snapshot)
     if step is None or steps == 0:
-        return None
-    return math.ceil(order.estimated_minutes * (steps - min(max(step, 1), steps) + 1) / steps)
+        return math.ceil(by_the_clock) if by_the_clock > 0 else None
+    to_do = (steps - min(max(step, 1), steps) + 1) / steps
+    return math.ceil(max(by_the_clock, order.estimated_minutes * to_do))
 
 
 def _no_capacity_cause(shift_id: ShiftId | None, assignments: Sequence[tuple[UserId, int]]) -> str:

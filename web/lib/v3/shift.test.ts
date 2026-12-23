@@ -31,8 +31,10 @@ test("a job past its estimate and on an early step leaves room for the steps it 
   const [running, next] = lay([late, job("offered", 30)], T, END, NOW);
   assert.deepEqual(spans([running!, next!]), [[10, 60], [78, 108]]);
   assert.deepEqual(running!.late, { more: 18 * MIN, step: 2, steps: 10 });
-  // Inside its estimate the estimate stands, whatever step it is on.
-  assert.equal(lay([{ ...job("now", 120, 10), step: 2, steps: 10 }], T, END, NOW)[0]!.late, undefined);
+  // Inside its estimate it is drawn to what the round counts as left.
+  const [slow] = lay([{ ...job("now", 60, 10), step: 2, steps: 10, left_minutes: 54 }], T, END, NOW);
+  assert.equal(slow!.late, undefined);
+  assert.deepEqual(spans([slow!]), [[10, 114]]);
 });
 
 test("a free person's next job starts now, and nothing is drawn outside the shift", () => {
