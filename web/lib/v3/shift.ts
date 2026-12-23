@@ -4,8 +4,8 @@ import type { Stretch } from "@/lib/control";
 export type Bar = Pick<Stretch, "ref" | "machine_id" | "title" | "state"> & {
   from: number;
   until: number;
-  /** Running past its estimate: which step it is on, and what the steps not reached are priced at. */
-  late?: { step: number; steps: number; more: number };
+  /** Running past its estimate: how long what is left is counted as, and the step it is on where it has steps. */
+  late?: { more: number; step: number | null; steps: number };
 };
 
 const MINUTE = 60_000;
@@ -15,8 +15,8 @@ const MINUTE = 60_000;
  * a running one to its estimate or to now, whichever is later. Work not started
  * is laid after it in order, because nobody starts a second job while on a
  * first; that is where it would go, not when somebody promised it. A job past
- * its estimate on step two of ten is not about to end: what comes next is laid
- * after the share of the estimate its remaining steps are priced at.
+ * its estimate is not about to end: what comes next is laid after what the round
+ * counts as left of it (ADR-159), or after its whole estimate when nothing says.
  */
 export function lay(stretches: readonly Stretch[], start: number, end: number, now: number): Bar[] {
   const bars: Bar[] = [];
@@ -29,9 +29,8 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
     if (one.started_at) {
       from = Date.parse(one.started_at);
       until = one.ended_at ? Date.parse(one.ended_at) : Math.max(from + cost, now);
-      if (!one.ended_at && from + cost <= now && one.steps) {
-        const step = Math.min(Math.max(one.step ?? 1, 1), one.steps);
-        late = { step, steps: one.steps, more: (cost * (one.steps - step + 1)) / one.steps };
+      if (!one.ended_at && from + cost <= now) {
+        late = { more: (one.left_minutes ?? one.estimated_minutes) * MINUTE, step: one.step ?? null, steps: one.steps ?? 0 };
       }
       if (!one.ended_at) next = Math.max(next, until + (late?.more ?? 0));
     } else {

@@ -17,7 +17,7 @@ import { currentRound, proposals, ticketAt } from "@/lib/work";
 import { cars } from "@/app/board/parts";
 import { Ask, Queue, TakeBack, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
-import { FloorPlan, LineNames, Person } from "./floor-plan";
+import { Badge, FloorPlan, LineNames, Person } from "./floor-plan";
 import { Rest } from "./rest";
 import { Shift } from "./shift";
 import "./control.css";
@@ -152,9 +152,9 @@ export default async function OverviewPage({
             <header className="ctl-head">
               <h2 id="floor-h" className="sr-only">ผังสายการผลิต</h2>
               <ul className="ctl-legend" aria-label="ความหมายของสัญลักษณ์">
-                <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`แจ้งเตือนแล้ว ${count(places, "over_threshold")}`}</li>
-                <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกินเกณฑ์ ${count(places, "predicted")}`}</li>
-                <li><span className="ctl-dot reported" aria-hidden="true" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
+                <li><Mark state="over_threshold" />{`แจ้งเตือนแล้ว ${count(places, "over_threshold")}`}</li>
+                <li><Mark state="predicted" />{`คาดว่าจะเกินเกณฑ์ ${count(places, "predicted")}`}</li>
+                <li><Mark state="reported" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
                 <li><span className="ctl-dot tight" aria-hidden="true" />คอขวด</li>
                 <li>
                   <svg viewBox="-9 -11 18 21" width={14} height={16} aria-hidden="true">
@@ -265,6 +265,15 @@ export default async function OverviewPage({
 
       </div>
     </DeskShell>
+  );
+}
+
+/** The mark as the floor draws it. */
+function Mark({ state }: { state: Place["machine"]["state"] }) {
+  return (
+    <svg viewBox="-14 -14 28 28" width={18} height={18} aria-hidden="true">
+      <Badge state={state} />
+    </svg>
   );
 }
 

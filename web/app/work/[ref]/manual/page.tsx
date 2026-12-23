@@ -133,7 +133,7 @@ export default async function ManualPage({
           </p>
         )}
       </section>
-      <p className="prov">ข้อความที่ระบบอ่านจากคู่มือ รูปและตารางอาจไม่ครบ ถ้าขั้นตอนอ้างรูป ให้เปิดไฟล์คู่มือ</p>
+      <p className="prov">ข้อความที่ระบบอ่านจากคู่มือ รูปและตารางอาจไม่ครบ ถ้าขั้นตอนอ้างรูป ให้เปิดไฟล์คู่มือด้านล่าง</p>
       <div className="done-btn">
         <Link className="btn pri" href={back}>
           <ArrowLeft size={24} aria-hidden />

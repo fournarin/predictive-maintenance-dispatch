@@ -149,7 +149,7 @@ export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (o
 /** How far below the belt's middle a line's names are set: one height for all of them, under the lowest thing on the line. */
 function under(line: FloorLine, at: PlacedLine): number {
   const below = line.stations.flatMap((station, s) => station.machines.filter((_, k) => at.stations[s]!.spots[k]!.side === "bottom"));
-  return below.some(loud) ? 82 : below.length > 0 ? 64 : 41;
+  return below.some(loud) ? 84.5 : below.length > 0 ? 64 : 41;
 }
 
 /** Is there another robot on the same side of this station. */
@@ -213,7 +213,7 @@ function Label({ machine, pull, y }: { machine: MachineMark; pull: number; y: nu
   const x = pull === 0 ? -width / 2 : pull < 0 ? 14 - width : -14;
   return (
     <g transform={`translate(${x.toFixed(1)} ${y})`}>
-      <rect className="fp-tag" y={-10.5} width={width.toFixed(1)} height={21} rx={6} />
+      <rect className="fp-tag" y={-10} width={width.toFixed(1)} height={19.5} rx={6} />
       {icon > 0 && (
         <g transform="translate(14 0) scale(.68)">
           <Badge state={machine.state} />

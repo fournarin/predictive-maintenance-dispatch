@@ -22,15 +22,15 @@ test("a job offered to somebody mid-job starts when that job is due to end", () 
   assert.deepEqual(spans(lay([job("now", 45, 30), job("offered", 90)], T, END, NOW)), [[30, 75], [75, 165]]);
 });
 
-test("a job past its estimate runs to now, never into the past", () => {
-  assert.deepEqual(spans(lay([job("now", 20, 10), job("offered", 30)], T, END, NOW)), [[10, 60], [60, 90]]);
+test("a job past its estimate runs to now, and with nothing to say what is left the next waits its whole estimate", () => {
+  assert.deepEqual(spans(lay([job("now", 20, 10), job("offered", 30)], T, END, NOW)), [[10, 60], [80, 110]]);
 });
 
 test("a job past its estimate and on an early step leaves room for the steps it has not done", () => {
-  const late = { ...job("now", 20, 10), step: 2, steps: 10 };
+  const late = { ...job("now", 20, 10), step: 2, steps: 10, left_minutes: 18 };
   const [running, next] = lay([late, job("offered", 30)], T, END, NOW);
   assert.deepEqual(spans([running!, next!]), [[10, 60], [78, 108]]);
-  assert.deepEqual(running!.late, { step: 2, steps: 10, more: 18 * MIN });
+  assert.deepEqual(running!.late, { more: 18 * MIN, step: 2, steps: 10 });
   // Inside its estimate the estimate stands, whatever step it is on.
   assert.equal(lay([{ ...job("now", 120, 10), step: 2, steps: 10 }], T, END, NOW)[0]!.late, undefined);
 });

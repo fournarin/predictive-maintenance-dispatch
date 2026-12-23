@@ -8,12 +8,12 @@
   min-width: 0;
   font-size: 20px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.45;
 }
 
 .v3.phone .tk-title h1 {
   font-size: 20px;
-  line-height: 1.3;
+  line-height: 1.45;
 }
 
 .tk-title small {
@@ -32,6 +32,11 @@
   padding: 4px 8px 4px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--bg-surface);
+}
+
+/* No round button at the end: the label ends where the page's own content does. */
+.v3.phone .top:not(:has(.tk-me)) {
+  padding-right: 16px;
 }
 
 .v3.phone .top:has(.back) {
@@ -90,7 +95,7 @@
 }
 
 .v3.phone .tk-strip {
-  margin-top: 10px;
+  margin-top: 18px;
 }
 
 .v3.phone .tk-strip text {
@@ -116,7 +121,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0;
+  margin: 12px 0 4px;
   font-weight: 600;
 }
 
@@ -265,9 +270,8 @@
 }
 
 .v3.phone form:not(:has(input[name="lock_state"]:checked)) .hand .btn {
-  background: var(--bg-surface);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  background: var(--bg-selected);
+  color: var(--ink-3);
 }
 
 /* No network: a point cannot be confirmed, so its tile does not look or act as if it could. */
