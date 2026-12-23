@@ -1,0 +1,51 @@
+NAME                               IMAGE                            COMMAND                  SERVICE            CREATED              STATUS                     PORTS
+pdm-rehearsal-api-1                pdm-rehearsal-api                "python -m pdm.api"      api                About a minute ago   Up About a minute          127.0.0.1:8000->8000/tcp
+pdm-rehearsal-llm-server-1         ollama/ollama:0.5.7              "/bin/ollama serve"      llm-server         3 minutes ago        Up 3 minutes               11434/tcp
+pdm-rehearsal-migrate-1            pdm-rehearsal-migrate            "alembic upgrade head"   migrate            3 minutes ago        Exited (0) 3 minutes ago   
+pdm-rehearsal-postgres-1           postgres:16-alpine               "docker-entrypoint.s…"   postgres           3 minutes ago        Up 3 minutes (healthy)     5432/tcp
+pdm-rehearsal-qdrant-1             qdrant/qdrant:v1.12.4            "./entrypoint.sh"        qdrant             3 minutes ago        Up 3 minutes               6333-6334/tcp
+pdm-rehearsal-web-1                pdm-rehearsal-web                "docker-entrypoint.s…"   web                3 minutes ago        Up 3 minutes               0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+pdm-rehearsal-worker-authoring-1   pdm-rehearsal-worker-authoring   "python -m pdm.worke…"   worker-authoring   About a minute ago   Up About a minute          
+pdm-rehearsal-worker-runtime-1     pdm-rehearsal-worker-runtime     "python -m pdm.worke…"   worker-runtime     About a minute ago   Up About a minute          
+worker-runtime-1  | 2026-12-23 16:20:46,820 WARNING __main__ SYNTHETIC SIGNALS: the demo plant. Every reading and every work order this process issues is about a machine that does not exist.
+worker-runtime-1  | 2026-12-23 16:20:46,848 INFO pdm.workers.runtime.handlers no trigger tick was pending; starting the chain
+worker-runtime-1  | 2026-12-23 16:20:46,849 INFO pdm.workers.runtime.handlers no dispatch round was pending; starting the chain
+worker-runtime-1  | 2026-12-23 16:20:46,850 INFO pdm.workers.runtime.handlers no PM scan was pending; starting the chain
+worker-runtime-1  | 2026-12-23 16:20:46,851 INFO __main__ worker-runtime 6c9eb90c38f6:1: dispatch round every 300s of clock time
+worker-runtime-1  | 2026-12-23 16:20:46,851 INFO __main__ worker-runtime 6c9eb90c38f6:1: 40 PM task(s) in plant.yaml, scanned every 300s of clock time
+worker-runtime-1  | 2026-12-23 16:20:46,851 INFO __main__ worker-runtime 6c9eb90c38f6:1: trigger loop every 10s of clock time, signals from synthetic
+worker-runtime-1  | 2026-12-23 16:20:46,857 INFO pdm.workers.loop claimed job 3 (observe)
+worker-runtime-1  | 2026-12-23 16:20:46,963 INFO pdm.workers.runtime.handlers tick: 164 signals, 0 raised, 0 predicted, 10 repeated, 0 suppressed, 0 in cooldown -> 0 issued, 0 cancelled, 0 expired, 0 resolved
+worker-runtime-1  | 2026-12-23 16:20:46,965 INFO pdm.workers.loop claimed job 4 (dispatch)
+worker-runtime-1  | 2026-12-23 16:20:46,975 INFO pdm.workers.loop claimed job 5 (pm_scan)
+worker-runtime-1  | 2026-12-23 16:20:56,988 INFO pdm.workers.loop claimed job 6 (observe)
+worker-runtime-1  | 2026-12-23 16:21:06,995 INFO pdm.workers.loop claimed job 9 (observe)
+worker-runtime-1  | 2026-12-23 16:21:07,048 INFO pdm.workers.runtime.handlers tick: 82 signals, 0 raised, 0 predicted, 5 repeated, 0 suppressed, 0 in cooldown -> 0 issued, 0 cancelled, 0 expired, 0 resolved
+worker-runtime-1  | 2026-12-23 16:21:17,053 INFO pdm.workers.loop claimed job 10 (observe)
+worker-runtime-1  | 2026-12-23 16:21:27,061 INFO pdm.workers.loop claimed job 11 (observe)
+worker-runtime-1  | 2026-12-23 16:21:37,068 INFO pdm.workers.loop claimed job 12 (observe)
+worker-runtime-1  | 2026-12-23 16:21:47,075 INFO pdm.workers.loop claimed job 13 (observe)
+api-1  | INFO:     Started server process [1]
+api-1  | INFO:     Waiting for application startup.
+api-1  | INFO:     Application startup complete.
+api-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+worker-authoring-1  | [0;93m2026-12-23 16:20:47.025351964 [W:onnxruntime:Default, device_discovery.cc:134 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+worker-authoring-1  | /app/src/pdm/retrieval/embedding.py:110: UserWarning: The model sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 now uses mean pooling instead of CLS embedding. In order to preserve the previous behaviour, consider either pinning fastembed version to 0.5.1 or using `add_custom_model` functionality.
+worker-authoring-1  |   self._model = TextEmbedding(model_name=model_name, cache_dir=self.cache_dir)
+worker-authoring-1  | 2026-12-23 16:20:49,493 INFO httpx HTTP Request: GET http://qdrant:6333 "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:49,865 INFO __main__ worker-authoring b05d2a410887:1: claiming authoring jobs
+worker-authoring-1  | /opt/venv/lib/python3.12/site-packages/qdrant_client/qdrant_remote.py:282: UserWarning: Qdrant client version 1.19.0 is incompatible with server version 1.12.4. Major versions should match and minor version difference must not exceed 1. Set check_compatibility=False to skip version check.
+worker-authoring-1  |   show_warning(
+worker-authoring-1  | 2026-12-23 16:20:49,870 INFO pdm.workers.loop claimed job 1 (ingest)
+worker-authoring-1  | 2026-12-23 16:20:49,896 INFO httpx HTTP Request: GET http://qdrant:6333/collections/manual_chunks/exists "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:49,897 INFO httpx HTTP Request: GET http://qdrant:6333/collections/manual_chunks "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:49,901 INFO httpx HTTP Request: POST http://qdrant:6333/collections/manual_chunks/points/delete?wait=true "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,406 INFO httpx HTTP Request: PUT http://qdrant:6333/collections/manual_chunks/points?wait=true "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,406 INFO pdm.workers.authoring.handlers ingested 266957a270e5: 11 of 11 pages readable, 12 chunks
+worker-authoring-1  | 2026-12-23 16:20:50,410 INFO pdm.workers.loop claimed job 2 (ingest)
+worker-authoring-1  | 2026-12-23 16:20:50,424 INFO httpx HTTP Request: GET http://qdrant:6333/collections/manual_chunks/exists "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,425 INFO httpx HTTP Request: GET http://qdrant:6333/collections/manual_chunks "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,426 INFO httpx HTTP Request: POST http://qdrant:6333/collections/manual_chunks/points/delete?wait=true "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,591 INFO httpx HTTP Request: PUT http://qdrant:6333/collections/manual_chunks/points?wait=true "HTTP/1.1 200 OK"
+worker-authoring-1  | 2026-12-23 16:20:50,591 INFO pdm.workers.authoring.handlers ingested ca1a406f2a2e: 7 of 7 pages readable, 7 chunks
+web 200

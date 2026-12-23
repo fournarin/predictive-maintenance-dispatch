@@ -1,0 +1,443 @@
+
+[1mDestroying this stack's volumes, so the start below is a cold one[0m
+
+[1mStarting the stack (the first run builds two images and pulls three)[0m
+  no terminal here, so Compose is quiet; this is the slow step
+
+[1mWaiting for the two addresses a person types[0m
+  ok   the API answers on http://localhost:8000/health
+  ok   the web app answers on http://localhost:3000/sign-in
+
+[1mSeeding the demo world: accounts, roles and the synthetic manuals[0m
+accounts:
+  tech-1   technician  password demo-technician
+  eng-1    engineer    password demo-engineer
+  sup-1    supervisor  password demo-supervisor
+  op-1     operator    password demo-operator
+manuals:
+  r-2000ic-maintenance.pdf  266957a270e5...  ingest job 1
+  m-710ic-maintenance.pdf  ca1a406f2a2e...  ingest job 2
+
+These passwords are in docs/demo.md and in this repository. They are
+for a demo on a machine that has nothing to lose, and they are not
+secrets. Do not leave these accounts on a machine anybody can reach.
+
+The manuals are queued for indexing. worker-authoring has to be running
+for the review queue to have anything in it.
+
+[1mThe 6 checks, in the order the seeding allows[0m
+
+--- web/check-sign-in.py
+1. a signed-out visitor
+  ok   holds no cookie
+
+2. tech-1 signs in
+  ok   the web server set pdm_session on its own origin
+  ok   it is HttpOnly
+  ok   the app bar names สมชาย
+  ok   and names the role: ช่าง
+  ok   offered: งานของฉัน
+  ok   offered: แจ้งซ่อม
+  ok   not offered: อนุมัติขั้นตอน
+  ok   not offered: กระดานงาน
+
+2. eng-1 signs in
+  ok   the web server set pdm_session on its own origin
+  ok   it is HttpOnly
+  ok   the app bar names ปราณี
+  ok   and names the role: วิศวกร
+  ok   offered: อนุมัติขั้นตอน
+  ok   offered: ยังไม่มีขั้นตอน
+  ok   offered: สายการผลิต
+  ok   offered: ข้อเสนอปรับค่า
+  ok   not offered: งานของฉัน
+  ok   not offered: กระดานงาน
+
+2. sup-1 signs in
+  ok   the web server set pdm_session on its own origin
+  ok   it is HttpOnly
+  ok   the app bar names อนันต์
+  ok   and names the role: หัวหน้ากะ
+  ok   offered: กระดานงาน
+  ok   offered: สายการผลิต
+  ok   offered: แจ้งซ่อม
+  ok   not offered: งานของฉัน
+
+2. op-1 signs in
+  ok   the web server set pdm_session on its own origin
+  ok   it is HttpOnly
+  ok   the app bar names มาลี
+  ok   and names the role: พนักงานประจำเครื่อง
+  ok   offered: แจ้งซ่อม
+  ok   not offered: งานของฉัน
+  ok   not offered: อนุมัติขั้นตอน
+  ok   not offered: สายการผลิต
+  ok   not offered: กระดานงาน
+
+3. the wrong password
+  ok   one message, which does not say which half was wrong
+  ok   and no session was set
+
+3b. too many wrong passwords says to wait, in the API's own words
+  ok   the person is told to wait five minutes
+  ok   not shown a status code
+
+4. signing out ends the session, not only the cookie
+  ok   the shell is reachable while signed in
+  ok   the API accepts the token the browser holds
+  ok   the cookie is cleared
+  ok   and the API now refuses that same token
+
+all checks passed
+
+--- web/check-the-technicians-screen.py
+seeded: night on 2026-12-23, 3 steps; the round proposed 2
+
+0. before the shift lead answers, the technician has nothing - and is told why
+  ok   the screen says the work is waiting on an approval
+  ok   and no unconfirmed job is on it (ADR-071 §7)
+
+0b. the shift lead confirms, through their own screen
+  ok   the supervisor is asked, by name, about each one
+  ok   and the list empties as they answer
+
+1. the queue shows one job, and says why it is that one
+  ok   the machine the scheduler chose
+  ok   a predicted job is banded as planned, never as urgent (ADR-020)
+  ok   and nothing above the fold calls it urgent
+  ok   when it is expected to cross is on it
+  ok   and never without its interval (ADR-123)
+  ok   a forecast recomputed on every reading is not shown as repeated failures (ADR-093)
+  ok   the priority reason is on the first screen (ADR-005)
+  ok   one more job is queued behind it, and visible
+  ok   and nothing in that list is a link, so it cannot be picked (ADR-011)
+
+1b. disagreeing is recorded, and the queue does not move
+  ok   the objection sits beside the reason (ADR-005)
+  ok   an objection with no reason is refused (ADR-059)
+  ok   it says what was written down, not that it hopes so
+  ok   and says plainly that nothing reordered
+  ok   the job on top is byte-for-byte the one that was there before the objection
+
+2. starting the job goes straight to the steps
+  ok   the first step of three
+  ok   and it is the first step of the playbook that was snapshotted
+  ok   with the page it came from
+  ok   read inside the job, not in another tab (third trial)
+  ok   the cited page opens with its number
+  ok   one tap back to the step it came from
+  ok   and the PDF is still there, through this server (ADR-058)
+
+3. stepping through
+  ok   step two
+  ok   shows the second instruction
+  ok   and the last one offers closing instead of another step
+
+3b. a step that names another page lets the technician open it
+  ok   step two says page 2, and page 2 of the same manual is one tap away
+  ok   labelled as the page the step names
+  ok   page 900 was never read from the manual, so it is not offered as a link
+  ok   and the screen says so
+
+4. closing the job
+  ok   the close screen is reachable from the steps
+  ok   closing from step 1 of 3 says two were never reached (fourth trial)
+  ok   and offers the false-alarm outcome (ADR-022)
+  ok   and says plainly that it never asks for a duration (ADR-006, ADR-025)
+  ok   no field anywhere asks for one
+  ok   a close with no outcome is refused
+  ok   an impossible number comes back as the sentence that says what to change
+  ok   closing lands back on the queue
+
+5. the queue advances to the next job
+  ok   the job that was closed is gone
+  ok   and the one that was queued behind it is now on top
+  ok   with nothing left behind it
+
+6. what the close actually wrote
+  ok   the order is closed
+  ok   with the outcome that was chosen
+  ok   and the chip that was tapped
+  ok   and the minutes that were not repair
+  ok   and the note, which is the only thing here a person wrote in words
+
+7. handing over the next job needs a note
+  ok   the next job starts
+  ok   whitespace is not a handover note (ADR-025)
+  ok   and not without an answer about locks (REQ-H-06)
+  ok   with a note and the answer it goes through
+
+8. the manual opens at a page rather than downloading whole
+  ok   a range request comes back 206 (ADR-019)
+  ok   with only the bytes that were asked for
+
+9. a link to a job that is not there says so
+  ok   /work/WO-999999/steps says the job is not there
+  ok   and keeps the way back to the technician's own work
+  ok   /work/WO-999999/close says the job is not there
+  ok   and keeps the way back to the technician's own work
+  ok   /work/WO-999999/print says the job is not there
+  ok   and keeps the way back to the technician's own work
+
+all checks passed
+
+--- web/check-the-review-screen.py
+seeded: 3 proposals, one page of one manual indexed (160 characters)
+
+1. the queue is grouped by machine model
+  ok   two proposals waiting for the R-2000iC
+  ok   and one for the M-710iC, in its own group
+  ok   the model waiting longest is named first
+  ok   the first group's proposals are listed
+  ok   and the other model's are not mixed into it (ADR-064)
+  ok   a withheld step is reported, not hidden (ADR-037)
+  ok   the other group is one tap away
+  ok   and a technician's objection says who it came from
+
+2. the draft and the page it came from, on one screen
+  ok   the span the step was taken from is highlighted
+  ok   and it is the span, not the whole page
+  ok   the manual the page belongs to is named
+  ok   with a link that opens it at that page (ADR-019)
+  ok   the step citing another document is flagged (ADR-015)
+
+3. no clock, anywhere
+  ok   the review clock is not in the page
+  ok   nor is when it was opened
+
+4. the step from the other manual says which model it is for
+  ok   the evidence panel follows the step's citation
+  ok   and a candidate from another machine model is labelled, never mixed in silently
+
+5. edit and approve
+  ok   the skill is chosen by its Thai name, not typed as an id
+  ok   approving lands back on the queue
+  ok   and says what the press did (fourth trial)
+  ok   the proposal is applied
+  ok   opening the detail was recorded
+  ok   and how long the review took was measured without a timer on screen
+  ok   one step was rewritten, and only that one is in the diff
+  ok   with the reviewer's wording
+  ok   and the confirmation that its words are not on the page is on the record (ADR-150)
+  ok   and the playbook is now servable
+  ok   the technician will be given the corrected step
+  ok   carrying the page the drafter cited, not one a person typed
+
+6. sending a draft back asks for another, in the reviewer's words
+  ok   it lands back on the queue
+  ok   and says so
+  ok   the proposal is sent back, not dismissed
+  ok   and the note is the question the next draft is asked
+
+7. an objection is dismissed with a reason, never silently
+  ok   a dismissal with no reason is refused (ADR-038)
+  ok   with a reason it goes through
+  ok   and says the reason was kept
+  ok   and the row says who and why
+
+8. the queue is empty and says so
+  ok   nothing waiting, stated plainly
+
+8b. a draft that found nothing offers nothing to approve
+  ok   the screen says there is nothing to approve
+  ok   the queue lists it as a gap to decide on
+  ok   and not under awaiting approval, where nothing else is waiting
+  ok   and offers no approve button
+  ok   but can still be closed with a reason
+  ok   and it is still pending
+
+8c. a link to a proposal that is not there says so
+  ok   /review/999999 says the draft is not there
+
+9. a proposal opened by somebody it is not for says whose it is
+  ok   the technician is told whose page it is, got '<!DOCTYPE html><html lang="th" class="ibm_plex_sans_thai_3e0b281-module__d6QtNG_'
+
+all checks passed
+
+--- web/check-the-overview-screen.py
+seeded: night on 2026-12-23, line line-a
+  ok   signing in as sup-1 left a session
+
+1. the line is drawn, and drawn to scale
+  ok   every station is on it
+  ok   each gap is its own buffer, to scale: [1.0, 0.4, 0.0125] == [1.0, 0.4, 0.0125]
+  ok   and the gaps are not all the same width
+
+2. a prediction never appears without its interval
+  ok   the seeded prediction reached the line
+  ok   the screen says when it is expected
+  ok   and never without the give-or-take (ADR-020)
+  ok   and the detected fault is on it too
+  ok   said as elapsed time rather than as a forecast
+
+3. the shift band, from the round rather than recomputed
+  ok   the load is the figure the round gave
+  ok   and the gate's own sentence is quoted, not paraphrased
+
+4. held work is named on the shift lead's board, not counted
+  ok   the heavy shift is holding something back
+  ok   the board has a column for it (ADR-093)
+  ok   why WO-000005 is held is on the board, as the gate wrote it
+  ok   why WO-000006 is held is on the board, as the gate wrote it
+  ok   why WO-000007 is held is on the board, as the gate wrote it
+
+5. releasing it without a reason is impossible from here
+  ok   a release with no reason is refused (ADR-059)
+  ok   and nothing was written down for it
+  ok   with a reason the screen names what it did, by machine and symptom
+  ok   and says the next round places it, rather than pretending the queue moved
+  ok   and the override is on the record, once (ADR-059)
+
+6. what the system cannot answer has its own screen (ADR-093)
+  ok   the screen exists at all
+  ok   SYM-014 is named, not just counted
+  ok   SYM-031 is named, not just counted
+
+7. machine health: two lists, and what the screen cannot say
+  ok   the panel is on the supervisor's overview
+  ok   two lists and never one (ADR-072 §2), the first only over a week of history
+  ok   too little history is one sentence, not a ranking of minutes
+  ok   the screen says what it cannot: อายุเครื่องเทียบกับรุ่นเดียวกัน: ระบบยัง...
+  ok   the screen says what it cannot: งานบำรุงรักษาตามแผน: ยังไม่มีการลงทะเบีย...
+  ok   no reading carries a blended figure (ADR-072 §2)
+
+8. a technician is not offered this screen
+  ok   signing in as tech-1 left a session
+  ok   the page says whose it is
+  ok   and draws no line for them
+
+all checks passed
+
+--- web/check-reporting-a-fault.py
+1. an operator can reach the screen at all
+  ok   an operator lands on reporting (ADR-077 §1)
+  ok   the machines on the floor are offered by station, not typed
+  ok   critical is not on the screen (ADR-077 §2)
+  ok   and the screen says what to do instead
+
+2. what they saw becomes a ticket
+  ok   the screen answers with the ticket number
+  ok   and says a person still releases it (ADR-071)
+
+3. the same machine again is refused, naming what is already open
+  ok   the refusal names the open ticket (ADR-077 §3)
+  ok   by machine and what was seen, not by number alone (fourth trial, finding 20)
+  ok   and says why it is refused
+  ok   and what was typed is still in the form
+  ok   with the machine still chosen
+
+4. saying it is something else gets through, and the ticket says so
+  ok   and offers an empty form for the next fault (finding 19)
+  ok   the photo sent with it is kept, even with no script to shrink it (ADR-142)
+  ok   and the list of reports shows what was written for each (finding 19)
+  ok   a second ticket is written
+  ok   and it is a different ticket rather than the first one again
+
+5. the words on the ticket are the reporter's own
+  ok   two tickets, not four - the refusal held (ADR-023's argument)
+  ok   the description is on the ticket unrewritten (ADR-005)
+  ok   with who reported it
+  ok   and the second's reason is only its reporter's words
+  ok   both are manual work, queued for a round to propose (ADR-010, ADR-071)
+
+6. one photo, kept with the report it came with (ADR-142)
+  ok   on the second ticket, by who reported it
+  ok   and served back through this origin unchanged (ADR-058)
+
+reporting a fault works end to end
+
+--- web/check-the-content-path.py
+seeding: two manuals, one Finding for SYM-047 on MC-018
+
+1. the manuals are indexed because the seed queued them
+  ok   pages were extracted and stored
+  ok   and chunked for retrieval
+
+2. the gaps panel names the symptom nothing serves, and offers a draft
+  ok   SYM-047 is listed as having no playbook (ADR-060)
+  ok   and an engineer is offered a draft from that row
+
+3. asking in Thai, of manuals written in English (ADR-029)
+  ok   the screen accepted the request
+
+4. the draft is in the review queue, with where it came from
+  ok   the queue lists it
+  ok   grouped under its machine model (ADR-064)
+  ok   it drafted a repair rather than fault-finding (got repair)
+  ok   every step comes from the page the answer key names [5] (got [5])
+  ok   the span each step was taken from is highlighted on the page
+  ok   with a link that opens the manual there (ADR-019)
+
+5. a person approves it, and only then does it exist
+  ok   the queue no longer lists what was just approved
+  ok   a playbook exists where there was none
+  ok   and it is approved rather than draft (invariant 3, ADR-038)
+  ok   at revision 1
+  ok   by eng-1
+  ok   with the role held at the moment of approval frozen on it (ADR-024)
+  ok   carrying the skill the reviewer supplied
+  ok   and the duration the manual did not state
+  ok   every step carries its own document and page (principle 2)
+  ok   and the approver's Thai for each step, beside the manual's words (ADR-095)
+  ok   the ticket waiting on this symptom now carries the approved steps (ADR-102)
+
+6. nothing here was approved by anything but a person
+  ok   the approval is in the access log, with who made it (ADR-024)
+
+SYM-047: manual to approved playbook, through the screens
+
+[1mSeeding the demo plant: three lines and three weeks of work, about a minute[0m
+DROP DATABASE
+CREATE DATABASE
+  ok   the API answers on http://localhost:8000/health
+the demo plant, as of 2026-12-23 23:20 plant time
+  3 lines, 20 stations, 40 machines
+  12 technicians on three shifts, 4 approved procedures
+  21 days of work, the last 26 h with readings
+  work orders   399: 391 closed, 3 in_progress, 4 proposed, 1 queued
+  for review    2
+
+sign in as (all invented, for a demo only):
+  sup-1    supervisor  demo-supervisor
+  eng-1    engineer    demo-engineer
+  op-1     operator    demo-operator
+  op-2     operator    demo-operator-2
+  op-3     operator    demo-operator-3
+  tech-1   technician  demo-technician
+  tech-2   technician  demo-technician-2
+  tech-3   technician  demo-technician-3
+  tech-4   technician  demo-technician-4
+  tech-5   technician  demo-technician-5
+  tech-6   technician  demo-technician-6
+  tech-7   technician  demo-technician-7
+  tech-8   technician  demo-technician-8
+  tech-9   technician  demo-technician-9
+  tech-10  technician  demo-technician-10
+  tech-11  technician  demo-technician-11
+  tech-12  technician  demo-technician-12
+
+19 s
+
+[1mMaking sure the shift lead has something waiting[0m
+accounts 17 · manuals 2 · approved playbooks 4 · technicians 12 (4 on night on 2026-12-23)
+open findings 5 · queued 1 · assigned 0 · awaiting confirmation 4
+
+ready: 4 proposal(s) waiting for the shift lead to confirm
+
+[1mWhat the rehearsal found[0m
+  started from nothing (--fresh)
+  ok   web/check-sign-in.py
+  ok   web/check-the-technicians-screen.py
+  ok   web/check-the-review-screen.py
+  ok   web/check-the-overview-screen.py
+  ok   web/check-reporting-a-fault.py
+  ok   web/check-the-content-path.py
+  ok   the demo plant is up
+  ok   the demo has something to show
+
+All 8 checks passed. `docs/demo.md` says what to click and as whom.
+The stack is still up; SIGNAL_SOURCE is synthetic, so work orders will
+appear on their own. Every one of them is about a machine that is not
+there (ADR-044). Stop it with:
+  docker compose --progress quiet -f docker-compose.yml -f docker-compose.rehearsal.yml --env-file .env.example down
+exit 0
