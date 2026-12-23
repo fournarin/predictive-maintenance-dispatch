@@ -13,6 +13,7 @@ timezone: Asia/Bangkok
 lines:
   - line_id: underbody
     name: พื้นตัวถัง
+    carries: underbody
     takt_seconds: 60.0
     stations:
       - station_id: ub-01
@@ -64,6 +65,7 @@ lines:
           - {machine_id: MC-111, model: M-710iC}
   - line_id: main-body
     name: ตัวถังหลัก
+    carries: body
     takt_seconds: 60.0
     stations:
       - station_id: mb-01
@@ -135,6 +137,7 @@ lines:
           - {machine_id: MC-219, model: M-710iC}
   - line_id: closures
     name: ประตูและฝากระโปรง
+    carries: closures
     takt_seconds: 60.0
     stations:
       - station_id: cl-01
