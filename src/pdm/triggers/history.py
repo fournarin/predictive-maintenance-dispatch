@@ -76,6 +76,34 @@ def record(conn: Connection[Any], signals: Sequence[Signal], *, keep: timedelta)
     return written
 
 
+def recent(conn: Connection[Any], *, within: timedelta) -> list[Signal]:
+    """Every series' last stretch of kept readings, oldest first within each.
+
+    What a restarted trigger loop refills its trend windows from (ADR-155). Each
+    series is measured back from its own newest reading, not from the clock: a
+    replayed export's readings are weeks old and are still the last ones.
+    """
+    rows = conn.execute(
+        """
+        SELECT r.measured_at, r.machine_id, r.metric_name, r.value, r.unit
+        FROM signal_reading AS r
+        JOIN (
+            SELECT machine_id, metric_name, max(measured_at) AS newest
+            FROM signal_reading GROUP BY machine_id, metric_name
+        ) AS n USING (machine_id, metric_name)
+        WHERE r.measured_at >= n.newest - %s
+        ORDER BY r.machine_id, r.metric_name, r.measured_at
+        """,
+        (within,),
+    ).fetchall()
+    return [
+        Signal(
+            timestamp=at, machine_id=MachineId(machine), metric_name=metric, value=value, unit=unit
+        )
+        for at, machine, metric, value, unit in rows
+    ]
+
+
 def series(
     conn: Connection[Any], machine_id: MachineId, metric_name: str, *, points: int
 ) -> tuple[Bucket, ...]:

@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict
 from pdm.contracts import FindingRef, MachineId, MachineModel, RuleId, Signal
 from pdm.platform.clock import Clock
 from pdm.platform.config.schema import RuleConfig
-from pdm.triggers import repo
+from pdm.triggers import history, repo
 from pdm.triggers.domain import Debounce, Decision, Outcome, evaluate, forecast
 from pdm.triggers.repo import AlreadyLive
 from pdm.triggers.trend import Window
@@ -99,6 +99,7 @@ class Triggers:
         model_of: Callable[[MachineId], MachineModel] | None = None,
         trend_window: timedelta | None = None,
         trend_min_samples: int = 10,
+        trend_min_span: timedelta = timedelta(0),
         trend_eta_error: Sequence[tuple[float, float]] = (),
         trend_horizon: timedelta | None = None,
     ) -> None:
@@ -121,8 +122,25 @@ class Triggers:
         # other half.
         self.windows = Window(trend_window) if trend_window else None
         self.trend_min_samples = trend_min_samples
+        self.trend_min_span = trend_min_span
         self.trend_eta_error = tuple(trend_eta_error)
         self.trend_horizon = trend_horizon or timedelta(hours=24)
+
+    def remember(self, conn: Connection[Any]) -> int:
+        """Refill the trend windows from the kept readings, deciding nothing (ADR-155).
+
+        The windows live in this process and were forgotten with it (ADR-042),
+        so every restart forecast from ten minutes of noise or, once a trend
+        needs `min_span`, would have been blind for that long. The readings are
+        kept for a day (ADR-152); this reads back one window of them. A feed that
+        starts over at an earlier source time clears the window as it always did.
+        """
+        if self.windows is None:
+            return 0
+        kept = history.recent(conn, within=self.windows.span)
+        for signal in kept:
+            self.windows.add(signal)
+        return len(kept)
 
     def observe(
         self,
@@ -176,6 +194,7 @@ class Triggers:
                     cooldown=self.cooldown,
                     horizon=self.trend_horizon,
                     min_samples=self.trend_min_samples,
+                    min_span=self.trend_min_span,
                     eta_error=self.trend_eta_error,
                 )
 

@@ -285,6 +285,9 @@ class TrendConfig(BaseModel):
 
     window_minutes: int = Field(gt=0)
     min_samples: int = Field(ge=2)
+    # How long a stretch the readings must cover before a trend is believed. Ten
+    # readings a minute apart are nine minutes of noise (ADR-155).
+    min_span_minutes: int = Field(default=0, ge=0)
     # Beyond this horizon the extrapolation is not reported. ADR-020 requires
     # error to be reported per horizon precisely because it grows with distance.
     max_horizon_hours: int = Field(gt=0)

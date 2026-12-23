@@ -186,3 +186,4 @@ Three decisions carry most of the system's shape, and the rest follow from them:
 | [152](0152-the-readings-are-kept-for-the-chart.md) | The readings are kept for a day by source time, trimmed in the tick that writes them, averaged into buckets for the machine page's chart with gaps left as gaps | |
 | [153](0153-a-work-order-carries-comments.md) | A work order carries comments: written by the crew while the job is open, shown on the board and the technician's screen, append-only by the schema | |
 | [154](0154-a-settings-file-is-edited-as-a-checked-copy.md) | A settings file is edited as a checked copy: the loader runs on a scratch directory, safety changes are named, only a valid file downloads, and a person applies it | |
+| [155](0155-a-forecast-needs-ninety-minutes-of-readings.md) | A forecast needs ninety minutes of readings, and a restarted loop refills its windows from the kept ones: false forecasts after a start fall from 25-62% to 0-10% | |

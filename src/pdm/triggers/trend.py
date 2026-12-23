@@ -107,6 +107,10 @@ class Window:
         self._span = span
         self._by_channel: dict[ChannelKey, deque[tuple[datetime, float]]] = {}
 
+    @property
+    def span(self) -> timedelta:
+        return self._span
+
     def add(self, signal: Signal) -> list[tuple[datetime, float]]:
         """Record a reading and return the window it now belongs to.
 
@@ -274,11 +278,13 @@ def crossing(
     now: datetime,
     horizon: timedelta,
     min_samples: int,
+    min_span: timedelta = timedelta(0),
 ) -> Crossing | None:
     """When this channel is expected to breach, if that can be said at all.
 
     Returns None - the common case, and not a failure - when any of ADR-043's
-    three conditions is unmet: too few samples, a slope pointing the wrong way, a
+    conditions is unmet: too few samples, readings over too short a stretch to
+    tell a drift from noise (`min_span`, ADR-155), a slope pointing the wrong way, a
     value already past the threshold (that is a detection, and both firing would
     be two work orders for one fault), or an interval that does not fit inside
     the horizon.
@@ -289,7 +295,7 @@ def crossing(
     say so (ADR-043 section 2).
     """
     readings = without_spikes(readings)
-    if len(readings) < min_samples:
+    if len(readings) < min_samples or readings[-1][0] - readings[0][0] < min_span:
         return None
 
     line = fit(readings)

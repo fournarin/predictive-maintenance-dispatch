@@ -13,6 +13,31 @@ This is the answer to the advisor's first requirement - "monitor **and
 predict**" - and to ADR-020's promise that the accuracy would be measured before
 any plant data arrived.
 
+## With a minimum span - 23 December 2026
+
+[ADR-155](adr/0155-a-forecast-needs-ninety-minutes-of-readings.md). In the first
+minutes after a start the window holds ten readings, and ten readings of noise
+have a slope: healthy channels were forecast to fail after 25-62% of starts
+([false-forecasts](results/false-forecasts.md)). A trend now needs readings that
+span 90 minutes. Same seeds, same baseline, `scripts/measure_prediction.py`:
+
+| horizon | n | signed mean | MAE | P90 of \|error\| | worst | baseline MAE | baseline P90 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0-1h | 3143 | +3.2 min | **5.4** | 14.0 | +28.3 | 13.5 | 29.0 |
+| 1-3h | 6472 | +8.3 min | **13.9** | 43.4 | +80.0 | 28.6 | 62.9 |
+| 3-6h | 8968 | +21.9 min | **31.1** | 111.3 | +185.0 | 59.4 | 136.5 |
+| 6-12h | 2553 | +241.0 min | **241.0** | 395.9 | +455.1 | 303.5 | 583.5 |
+| 12h+ | 2168 | +619.0 min | **619.0** | 813.6 | +917.0 | 1222.5 | 1886.1 |
+
+Predictions on a channel that never crosses: 254 (was 517). Inside six hours the
+error falls a little and the worst case a great deal: from 417 minutes early to
+80 late inside one to three hours, because the fits that landed hours early were
+the short ones. **The 6-12h row is worse, 241 minutes against 146**, and that is
+which forecasts are left rather than a worse fit: the linear channels gave their
+6-12h answers in the first ninety minutes, and what remains in that row is the
+exponential channel, late by construction. A forecast that far ahead was
+already the one ADR-020 says not to lean on.
+
 ## After the spike filter - 3 October 2026
 
 ADR-125. An examiner re-fitted the report's worked example and found its

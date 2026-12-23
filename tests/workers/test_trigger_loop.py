@@ -122,6 +122,7 @@ def _loop(
     predicting: bool = True,
     fallback: dict[str, Any] | None = None,
     drafts: JobQueue | None = None,
+    min_span: timedelta = timedelta(0),
 ) -> TriggerLoop:
     policy = CONFIG.policy.triggers
     triggers = Triggers(
@@ -132,6 +133,7 @@ def _loop(
         model_of=CONFIG.model_of,
         trend_window=timedelta(minutes=policy.trend.window_minutes) if predicting else None,
         trend_min_samples=policy.trend.min_samples,
+        trend_min_span=min_span,
         trend_horizon=timedelta(hours=policy.trend.max_horizon_hours),
     )
     return TriggerLoop(
@@ -838,3 +840,34 @@ class TestTheChain:
         queue.claim(conn)
 
         assert ensure_tick_queued(conn, queue) is None
+
+
+class TestARestartRemembersTheReadings:
+    """ADR-155: a new process refills its trend windows from what was kept."""
+
+    SPAN = timedelta(minutes=CONFIG.policy.triggers.trend.min_span_minutes)
+
+    def test_a_drift_seen_before_the_restart_is_forecast_after_it(
+        self, conn: Connection[Any], clock: SimulatedClock
+    ) -> None:
+        warming = _warming(count=24)
+        before = _loop(clock, warming[:12], min_span=self.SPAN)
+        clock.advance(timedelta(minutes=55))
+        assert before.tick(conn).observation.forecast == ()
+
+        # The process ends here. The second one has read an hour of its own.
+        clock.advance(timedelta(minutes=5))
+        after = _loop(clock, warming[12:], min_span=self.SPAN)
+        clock.advance(timedelta(minutes=55))
+
+        assert len(after.tick(conn).observation.forecast) == 1
+
+    def test_what_it_remembers_raises_nothing_by_itself(
+        self, conn: Connection[Any], clock: SimulatedClock
+    ) -> None:
+        first = _loop(clock, _warming(count=24), min_span=self.SPAN)
+        clock.advance(timedelta(hours=2))
+        assert len(first.tick(conn).issued) == 1
+
+        again = _loop(clock, [], min_span=self.SPAN)
+        assert again.tick(conn).issued == ()
