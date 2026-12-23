@@ -17,7 +17,14 @@ test("the machine list opens one machine, with its open job and its rules", asyn
   const machine = one(`SELECT machine_id FROM work_order WHERE work_order_ref = '${ref}'`);
   const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
   await page.goto("/machines");
-  await page.getByRole("link", { name: machine, exact: true }).first().click();
+  // One line at a time, so the machine's own line is opened first.
+  const row = page.getByRole("link", { name: machine, exact: true });
+  const lines = page.getByRole("link", { name: /^สาย / });
+  for (let i = 0; (await row.count()) === 0 && i < (await lines.count()); i += 1) {
+    const to = (await lines.nth(i).getAttribute("href"))!;
+    await page.goto(new URL(to, page.url()).toString());
+  }
+  await row.first().click();
   await page.waitForURL(new RegExp(`/machines/${machine}$`));
   await expect(page.locator("h1")).toContainText(machine);
   await expect(page.getByRole("region", { name: "ใบงานที่เปิดอยู่" })).toContainText(ref);
