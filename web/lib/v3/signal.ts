@@ -1,0 +1,99 @@
+/** Where a machine's readings fall on the chart (ADR-158): arithmetic only, tested on its own. */
+import type { Trend } from "@/lib/floor";
+
+export type Point = { t: number; v: number | null };
+export type View = {
+  from: number;
+  to: number;
+  points: Point[];
+  x: (t: number) => number;
+  y: (v: number) => number;
+  limit: number;
+  /** Where the forecast says the limit is reached, clipped to the chart. */
+  band: { x: number; width: number } | null;
+  ticks: number[];
+};
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+
+/** The last `span` of readings, and as much of the future as a forecast needs. */
+export function frame(trend: Trend, span: number): View {
+  const all = trend.points.map((one) => ({ t: Date.parse(one.t), v: one.v }));
+  const end = all.at(-1)?.t ?? 0;
+  const from = end - span;
+  const points = all.filter((one) => one.t >= from);
+  const eta = trend.eta_on_chart ? Date.parse(trend.eta_on_chart) : null;
+  const give = (trend.eta_confidence_minutes ?? 0) * MIN;
+  // Not past the forecast's own middle by more than its give-or-take, nor by
+  // more than the past shown: a band twice as wide as the line says nothing.
+  const to = eta === null ? end : Math.min(Math.max(end, eta + give), end + span);
+  const values = points.flatMap((one) => (one.v === null ? [] : [one.v]));
+  const low = Math.min(trend.threshold, ...values);
+  const high = Math.max(trend.threshold, ...values);
+  const pad = (high - low || Math.abs(high) || 1) * 0.12;
+  const x = (t: number) => ((t - from) / (to - from || 1)) * 1000;
+  const y = (v: number) => 100 - ((v - (low - pad)) / (high - low + 2 * pad)) * 100;
+  let band: View["band"] = null;
+  if (eta !== null && eta - give < to) {
+    const left = Math.max(end, eta - give);
+    const right = Math.min(to, eta + give);
+    if (right > left) band = { x: x(left), width: x(right) - x(left) };
+  }
+  return { from, to, points, x, y, limit: y(trend.threshold), band, ticks: ticks(from, to) };
+}
+
+/** The line, broken where nothing was read: a gap is not a value. */
+export function path(view: View): string {
+  let d = "";
+  let pen = false;
+  for (const one of view.points) {
+    if (one.v === null) {
+      pen = false;
+      continue;
+    }
+    d += `${pen ? "L" : "M"}${view.x(one.t).toFixed(1)} ${view.y(one.v).toFixed(2)}`;
+    pen = true;
+  }
+  return d;
+}
+
+/** A yes/no signal as stretches of one answer, each held until the next reading. */
+export function stretches(view: View, bad: (v: number) => boolean): { from: number; to: number; bad: boolean }[] {
+  const out: { from: number; to: number; bad: boolean }[] = [];
+  let open = false;
+  for (const one of view.points) {
+    const last = out.at(-1);
+    if (last && open) last.to = one.t;
+    if (one.v === null) {
+      open = false;
+      continue;
+    }
+    const now = bad(one.v);
+    if (!last || !open || last.bad !== now) out.push({ from: one.t, to: one.t, bad: now });
+    open = true;
+  }
+  // The newest answer stands until the next reading says otherwise: one reading's width of it is drawn.
+  const last = out.at(-1);
+  const step = view.points.length > 1 ? view.points[1]!.t - view.points[0]!.t : 0;
+  if (last && open) last.to = Math.min(view.to, last.to + step);
+  return out;
+}
+
+/** The reading nearest a moment. */
+export function near(points: readonly Point[], t: number): Point | null {
+  let best: Point | null = null;
+  for (const one of points) {
+    if (one.v !== null && (best === null || Math.abs(one.t - t) < Math.abs(best.t - t))) best = one;
+  }
+  return best;
+}
+
+/** Whole hours, four to seven of them, none against the edge. */
+function ticks(from: number, to: number): number[] {
+  const step = [1, 2, 3, 4, 6, 8, 12].map((one) => one * HOUR).find((one) => (to - from) / one <= 7) ?? 24 * HOUR;
+  const out: number[] = [];
+  const edge = (to - from) * 0.03;
+  for (let t = Math.ceil(from / step) * step; t <= to; t += step) if (t - from > edge && to - t > edge) out.push(t);
+  return out;
+}
