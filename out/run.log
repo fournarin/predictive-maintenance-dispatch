@@ -7,33 +7,9 @@ ok 04-under-repair-dark 200 /overview?m=MC-305  height 909
 ok 05-normal-machine 200 /overview?m=MC-101  height 909
 ok 07-set-aside 200 /overview?do=aside  height 909
 ok 08-give-to-someone 200 /overview?m=MC-208  height 909
-ok 09-1280x720 200 /overview?m=MC-208  height 1049
+ok 09-1280x720 200 /overview?m=MC-208  height 953
 ok 10-1024-tablet 200 /overview?m=MC-208  height 1375
 ok 11-1920 200 /overview?m=MC-208  height 1080
-ok 12-phone 200 /overview?m=MC-208  height 2451
+ok 12-phone 200 /overview?m=MC-208  height 2387
+ok 17-after-confirm 200 /overview?confirmed=WO-000397  height 969
 ok 18-unsent-machine 200 /overview?m=MC-303  height 909
-ok p01-job 200 /work  height 2110
-ok p02-job-full 200 /work  height 2110
-ok p03-step-lock 200 /work/WO-000392/steps?step=2  height 1452
-ok p04-step-lock-full 200 /work/WO-000392/steps?step=2  height 1452
-ok p05-step-normal 200 /work/WO-000392/steps?step=1  height 990
-ok p06-step-ahead 200 /work/WO-000392/steps?step=5  height 1249
-p07-job-dark eval: "dark"
-ok p07-job-dark 200 /work  height 2110
-p08-step-dark eval: "dark"
-ok p08-step-dark 200 /work/WO-000392/steps?step=2  height 1452
-ok p09-small 200 /work  height 2185
-ok p10-small-step 200 /work/WO-000392/steps?step=2  height 1483
-ok p11-all-steps 200 /work?tab=steps  height 1769
-ok p12-history 200 /work?tab=history  height 844
-ok p13-talk 200 /work?tab=talk  height 844
-ok p14-close 200 /work/WO-000392/close?reached=1  height 1443
-ok p15-handover 200 /work/WO-000392/handover?reached=2  height 879
-ok p16-manual 200 /work/WO-000392/manual?doc=ca1a406f2a2e73d80b6b122ee20b786434180659cc353bc9f694fefc2551231c&page=2&step=2  height 986
-ok p17-offline 200 /work/WO-000392/steps?step=2  height 1452
-ok p18-after-off 200 /work/WO-000392/steps?step=2  height 1599
-ok p19-other-job 200 /work  height 2198
-ok p20-other-step 200 /work/WO-000391/steps  height 1393
-ok p21-nothing 200 /work  height 844
-ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 969
-ok p22-new-job 200 /work  height 1607
