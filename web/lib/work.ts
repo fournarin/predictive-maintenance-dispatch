@@ -202,6 +202,10 @@ export type Ticket = {
   recurrence: Recurrence | null;
   // What the job page shows besides the steps (ADR-134).
   station_name?: string | null;
+  // The line as the floor names it: station numbers repeat on every line (ADR-157).
+  line_name?: string | null;
+  // The rule behind the job is one the plant marked as safety.
+  safety_critical?: boolean;
   machine_model?: string | null;
   started_at?: string | null;
   step_reached?: number | null;

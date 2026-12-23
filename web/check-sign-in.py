@@ -128,22 +128,22 @@ PEOPLE = [
         "สมชาย",
         "ช่าง",
         ["งานของฉัน", "แจ้งซ่อม"],
-        ["อนุมัติขั้นตอน", "กระดานงาน"],
+        ["ตรวจขั้นตอน", "ใบงาน"],
     ),
     (
         "eng-1",
         "demo-engineer",
         "ปราณี",
         "วิศวกร",
-        ["อนุมัติขั้นตอน", "ยังไม่มีขั้นตอน", "สายการผลิต", "ข้อเสนอปรับค่า"],
-        ["งานของฉัน", "กระดานงาน"],
+        ["ตรวจขั้นตอน", "ยังไม่มีขั้นตอน", "ภาพรวม", "ข้อเสนอปรับค่า"],
+        ["งานของฉัน", "ใบงาน"],
     ),
     (
         "sup-1",
         "demo-supervisor",
         "อนันต์",
         "หัวหน้ากะ",
-        ["กระดานงาน", "สายการผลิต", "แจ้งซ่อม"],
+        ["ใบงาน", "ภาพรวม", "แจ้งซ่อม"],
         ["งานของฉัน"],
     ),
     # One screen, and only that one: an operator neither reviews a playbook nor
@@ -154,9 +154,17 @@ PEOPLE = [
         "มาลี",
         "พนักงานประจำเครื่อง",
         ["แจ้งซ่อม"],
-        ["งานของฉัน", "อนุมัติขั้นตอน", "สายการผลิต", "กระดานงาน"],
+        ["งานของฉัน", "ตรวจขั้นตอน", "ภาพรวม", "ใบงาน"],
     ),
 ]
+
+
+SCREENS = {
+    "งานของฉัน": "/work",
+    "ใบงาน": "/board",
+    "ภาพรวม": "/overview",
+    "ตรวจขั้นตอน": "/review",
+}
 
 
 def main() -> None:
@@ -175,7 +183,8 @@ def main() -> None:
         for screen in offered:
             expect(screen in page, f"offered: {screen}")
         for screen in withheld:
-            expect(screen not in page, f"not offered: {screen}")
+            # By its link, not its word: "ใบงาน" is also what a technician prints.
+            expect(f'href="{SCREENS[screen]}"' not in page, f"not offered: {screen}")
 
     print("\n3. the wrong password")
     jar.clear()

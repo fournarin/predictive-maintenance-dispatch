@@ -10,7 +10,7 @@ test("the engineer reads a draft beside its page and sends it back", async ({ br
   const { context, page } = await as(browser, "eng-1", DESK);
 
   await page.goto("/review");
-  await expect(page.getByRole("heading", { level: 1, name: "อนุมัติขั้นตอน" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ตรวจขั้นตอน" })).toBeVisible();
   await expect(page.locator(`a[href="/review/${id}"]`).first()).toBeVisible();
 
   await page.goto(`/review/${id}`);

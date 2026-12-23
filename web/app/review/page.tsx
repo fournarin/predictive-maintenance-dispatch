@@ -60,17 +60,9 @@ export default async function ReviewQueuePage({
     groups.find((group) => group.machine_model === asked) ?? groups[0];
 
   return (
-    <Desk account={account} current="/review" title="อนุมัติขั้นตอน">
+    <Desk account={account} current="/review" title="ตรวจขั้นตอน">
       <h2 className="rq-h rq-top">คิวรีวิว · ร่างที่รอวิศวกรตรวจ</h2>
-      <FirstVisit
-        screen="review-queue"
-        title="หน้านี้คือร่างขั้นตอนซ่อมที่รอวิศวกรตรวจ"
-        lines={[
-          "ระบบคัดขั้นตอนจากคู่มือเป็นร่าง ช่างจะได้ขั้นตอนก็ต่อเมื่อวิศวกรอนุมัติ",
-          "ร่างแยกตามรุ่นเครื่อง ตรวจทีละรุ่น เพื่อไม่ให้ขั้นจากคู่มือรุ่นอื่นปนเข้ามา",
-          "แตะร่างเพื่อเทียบทีละขั้นกับหน้าคู่มือ แล้วอนุมัติ ตีกลับ หรือปิดร่าง",
-        ]}
-      />
+      <FirstVisit screen="review-queue">ช่างจะได้ขั้นตอนเมื่อคุณอนุมัติเท่านั้น แตะร่างเพื่อเทียบทีละขั้นกับหน้าคู่มือ</FirstVisit>
 
       {doneLine && (
         <p className="callout is-ok" role="status">

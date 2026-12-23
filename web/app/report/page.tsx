@@ -79,15 +79,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   return (
     <PhoneFrame top={top}>
       {!station && (
-        <FirstVisit
-          screen="report"
-          title="หน้านี้ใช้แจ้งเครื่องที่ผิดปกติ"
-          lines={[
-            "แจ้งสิ่งที่เห็นหรือได้ยิน ไม่ต้องรู้ว่าเสียตรงไหน",
-            "เลือกสถานี แล้วเลือกเครื่อง แตะตอบคำถามสั้น ๆ แล้วกดส่ง",
-            "ส่งแล้วหัวหน้ากะจะยืนยันว่าให้ช่างคนไหนไปดู ติดตามได้ที่ \u201cเรื่องที่คุณแจ้งไว้\u201d",
-          ]}
-        />
+        <FirstVisit screen="report">เลือกเครื่องที่ผิดปกติ ตอบสั้น ๆ แล้วกดส่ง หัวหน้ากะจะส่งช่างไปดู</FirstVisit>
       )}
       {station && (
         <div className="aplate">

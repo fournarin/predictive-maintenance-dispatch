@@ -45,13 +45,13 @@ export default async function GapsPage({
       <div className="v3-page">
         <p className="label v3-lead">
           ใบงานของอาการเหล่านี้ถึงมือช่างโดยไม่มีขั้นตอน ระบบร่างขั้นตอนจากคู่มือให้เองเมื่ออาการเกิดครั้งแรก
-          ร่างจะไปรอที่หน้า “อนุมัติขั้นตอน” วิศวกรตรวจเทียบกับหน้าคู่มือแล้วอนุมัติก่อนถึงมือช่าง
+          ร่างจะไปรอที่หน้า “ตรวจขั้นตอน” วิศวกรตรวจเทียบกับหน้าคู่มือแล้วอนุมัติก่อนถึงมือช่าง
         </p>
 
         {drafting !== undefined && (
           <p className="v3-note ok" role="status">
             {already === undefined
-              ? `✓ สั่งร่าง ${drafting} แล้ว ร่างจะไปรออยู่ที่หน้า "อนุมัติขั้นตอน" ภายในไม่กี่นาที`
+              ? `✓ สั่งร่าง ${drafting} แล้ว ร่างจะไปรออยู่ที่หน้า "ตรวจขั้นตอน" ภายในไม่กี่นาที`
               : already === "review"
                 ? `${drafting} มีร่างรออนุมัติอยู่แล้ว ไม่ได้สั่งซ้ำ`
                 : `${drafting} กำลังร่างอยู่แล้ว ไม่ได้สั่งซ้ำ`}
@@ -92,12 +92,12 @@ export default async function GapsPage({
                           row.proposals_waiting - (row.proposals_not_found ?? 0) > 0 ? (
                             <>
                               {`มีร่างรอวิศวกรดู ${row.proposals_waiting - (row.proposals_not_found ?? 0)} ฉบับ `}
-                              <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                              <Link href="/review">ที่หน้า “ตรวจขั้นตอน”</Link>
                             </>
                           ) : (
                             <>
                               {"ระบบค้นคู่มือแล้วไม่พบเรื่องนี้ รอวิศวกรตัดสินใจ "}
-                              <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                              <Link href="/review">ที่หน้า “ตรวจขั้นตอน”</Link>
                             </>
                           )
                         ) : account.role === "engineer" ? (
@@ -143,7 +143,7 @@ export default async function GapsPage({
                         {row.proposals_waiting > 0 ? (
                           <>
                             {"มีร่างรอวิศวกรดู "}
-                            <Link href="/review">ที่หน้า “อนุมัติขั้นตอน”</Link>
+                            <Link href="/review">ที่หน้า “ตรวจขั้นตอน”</Link>
                           </>
                         ) : account.role === "engineer" ? (
                           <DraftRequest symptomCode={row.symptom_code} machineModel={row.machine_model} title={row.title} />
@@ -212,7 +212,7 @@ export default async function GapsPage({
                       <th scope="row" className="mono">{row.machine_model}</th>
                       <td className="num">{`${row.not_found} เรื่อง`}</td>
                       <td>
-                        <Link className="v3-target" href="/review">ตัดสินใจที่หน้า “อนุมัติขั้นตอน”</Link>
+                        <Link className="v3-target" href="/review">ตัดสินใจที่หน้า “ตรวจขั้นตอน”</Link>
                       </td>
                     </tr>
                   ))}

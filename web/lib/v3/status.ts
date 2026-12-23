@@ -36,7 +36,7 @@ export function priorityPill(one: {
   origin?: "condition" | "scheduled" | "manual";
 }): Pill {
   if (one.origin === "scheduled") return { label: "PM", tone: "pm" };
-  const label = { critical: "วิกฤต", high: "สูง", medium: "กลาง", low: "ต่ำ" }[one.severity];
+  const label = { critical: "วิกฤต", high: "ความสำคัญสูง", medium: "ความสำคัญกลาง", low: "ไม่เร่ง" }[one.severity];
   if (one.finding_kind === "predicted") return { label: `คาดการณ์ · ${label}`, tone: "warn" };
   if (one.severity === "critical" || one.severity === "high") return { label, tone: "danger" };
   return { label, tone: "neutral" };

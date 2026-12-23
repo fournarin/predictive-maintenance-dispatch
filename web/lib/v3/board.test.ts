@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dueLabel, matches, paginate, readTab, slots } from "./board.ts";
+import { dueLabel, matches, paginate, readTab, stateOf } from "./board.ts";
 
 const detected = { severity: "high", finding_kind: "detected", origin: "condition" } as const;
 const predicted = { severity: "critical", finding_kind: "predicted", origin: "condition" } as const;
@@ -24,28 +24,20 @@ test("a long list pages at 50 and says where it is", () => {
   assert.deepEqual([paginate([], 1).from, paginate([], 1).to], [0, 0]);
 });
 
-test("one status is lit; the lead cannot press the technician's buttons", () => {
-  const proposal = slots("proposal");
-  assert.deepEqual(proposal.filter((s) => s.current).map((s) => s.key), ["open"]);
-  assert.equal(proposal.find((s) => s.key === "hold")!.action, "aside");
-  for (const kind of ["proposal", "held", "aside", "unassigned"] as const) {
-    const work = slots(kind).find((s) => s.key === "work")!;
-    assert.ok(work.disabledReason, `${kind}: starting is the technician's`);
-  }
-  assert.equal(slots("active", "in_progress").find((s) => s.current)!.key, "work");
-  assert.equal(slots("active", "handed_over").find((s) => s.current)!.label, "ส่งต่อรอคนรับ");
-  assert.equal(slots("finished").find((s) => s.current)!.key, "done");
-  for (const kind of ["proposal", "unassigned", "held", "aside", "active", "finished"] as const) {
-    for (const slot of slots(kind)) assert.ok(slot.current || slot.disabledReason || slot.action, `${kind}/${slot.key} is neither lit, pressable nor explained`);
-  }
+test("every pile has a state, and says who moves it on when the lead cannot", () => {
+  assert.equal(stateOf("proposal").note, null, "the buttons beside it say what the lead can do");
+  assert.equal(stateOf("active", "in_progress").label, "กำลังซ่อม");
+  assert.equal(stateOf("active", "handed_over").label, "ส่งต่อ รอคนรับ");
+  for (const status of ["assigned", "in_progress", "handed_over"]) assert.match(stateOf("active", status).note!, /มือถือ/);
 });
 
-test("due: now for a fault, before the ETA for a forecast", () => {
+test("due: over the limit for a fault, how far off for a forecast", () => {
   const now = new Date("2026-12-05T07:41:00Z");
-  assert.equal(dueLabel(detected, "Asia/Bangkok", now), "ตอนนี้");
-  assert.equal(dueLabel({ ...predicted, eta: "2026-12-05T09:20:00Z" }, "Asia/Bangkok", now), "ก่อน 16:20");
-  assert.equal(dueLabel({ ...predicted, eta: "2026-12-05T07:00:00Z" }, "Asia/Bangkok", now), "เลยเวลาที่คาด");
-  assert.equal(dueLabel(pm, "Asia/Bangkok", now), null);
+  assert.equal(dueLabel(detected, now), "เกินเกณฑ์แล้ว");
+  assert.equal(dueLabel({ ...predicted, eta: "2026-12-05T09:20:00Z" }, now), "อีกราว 99 นาที");
+  assert.equal(dueLabel({ ...predicted, eta: "2026-12-05T20:41:00Z" }, now), "อีกราว 13 ชม.");
+  assert.equal(dueLabel({ ...predicted, eta: "2026-12-05T07:00:00Z" }, now), "เลยเวลาที่คาด");
+  assert.equal(dueLabel(pm, now), null);
 });
 
 test("an unknown tab is the to-do pile", () => {
