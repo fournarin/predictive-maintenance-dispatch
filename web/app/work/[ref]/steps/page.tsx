@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRightLeft, ArrowUp, BookOpen, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, ArrowUp, BookOpen, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -265,12 +265,18 @@ export default async function StepsPage({
             {`กลับไปทำขั้นที่ ${earlier.number}`}
           </Link>
         ) : missing.some((one) => one.item !== "wait_started") ? (
-          <a className="tk-up" href="#next-point">
-            <ArrowUp size={24} aria-hidden />
-            <span>
-              <Th>{nextLine(missing)}</Th>
-            </span>
-          </a>
+          <>
+            <a className="tk-up online-only" href="#next-point">
+              <ArrowUp size={24} aria-hidden />
+              <span>
+                <Th>{nextLine(missing)}</Th>
+              </span>
+            </a>
+            <p className="tk-up offline-only">
+              <WifiOff size={24} aria-hidden />
+              รอเน็ตกลับมา แล้วค่อยยืนยัน
+            </p>
+          </>
         ) : missing.length > 0 ? (
           // Refused by the API as well; this only says so before the tap (ADR-135).
           <NotYet

@@ -123,6 +123,8 @@ class Trend(BaseModel):
     # When the newest reading was taken. A point carries its bucket's start,
     # which can be a quarter of an hour before the reading that ended it.
     last_at: datetime | None = None
+    # When the readings went past the limit, while they still are.
+    past_since: datetime | None = None
 
 
 class OrderLine(BaseModel):
@@ -359,6 +361,13 @@ def _trends(
                 threshold=rules[0].threshold,
                 points=tuple(TrendPoint(t=b.start, v=b.value) for b in buckets),
                 last_at=kept.last_at(conn, machine, metric),
+                past_since=kept.past_since(
+                    conn,
+                    machine,
+                    metric,
+                    threshold=rules[0].threshold,
+                    below=rules[0].comparison == "below",
+                ),
                 eta=forecast.eta if forecast is not None else None,
                 eta_on_chart=_on_the_readings_clock(forecast),
                 eta_confidence_minutes=(

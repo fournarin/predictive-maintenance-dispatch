@@ -78,6 +78,7 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
   const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter - 24);
   const edge = at.cy - PLAN.belt / 2;
   const near = crowded(line, at);
+  const names = under(line, at);
   const lift = (name.length - 1) * 10 + (dry ? 22 : 0);
   return (
     <g className="fp-l" style={{ "--i": row } as CSSProperties}>
@@ -127,7 +128,7 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
               <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} paired={pair(station, k)} crowded={near.has(machine.machine_id)} pose={(index + k) % 3} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
             ))}
             {it.name && (
-              <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.cy + under(it.machines, station, it.bottleneck)} textAnchor="middle">
+              <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.cy + names} textAnchor="middle">
                 {twoLines(signPieces(it.name), station.room).map((one, row) => (
                   <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
@@ -145,11 +146,10 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
 /** A station's sign may also break after its verb: "ติดตั้ง / หลังคา", which running text keeps whole. */
 export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (one.startsWith("ติดตั้ง") && one !== "ติดตั้ง" ? ["ติดตั้ง", one.slice(7)] : [one]));
 
-/** How far below the belt's middle a station's name is set: close under the lowest thing it stands under. */
-function under(machines: readonly MachineMark[], station: PlacedStation, bottleneck: boolean): number {
-  const below = machines.filter((_, k) => station.spots[k]!.side === "bottom");
-  if (below.some(loud)) return 87;
-  return below.length > 0 ? 64 : bottleneck ? 41 : 37;
+/** How far below the belt's middle a line's names are set: one height for all of them, under the lowest thing on the line. */
+function under(line: FloorLine, at: PlacedLine): number {
+  const below = line.stations.flatMap((station, s) => station.machines.filter((_, k) => at.stations[s]!.spots[k]!.side === "bottom"));
+  return below.some(loud) ? 87 : below.length > 0 ? 64 : 41;
 }
 
 /** Is there another robot on the same side of this station. */

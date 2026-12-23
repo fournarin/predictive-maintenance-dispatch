@@ -100,6 +100,9 @@ const LOCK_LABELS = {
   not_isolated: "งานนี้ไม่ได้ตัดพลังงาน",
 } as const;
 
+/** On a job with a point to lock and no lock recorded, "not isolated" is a claim about the breaker too, so it says both. */
+export const notIsolated = (locks: LockContext) => (locks.recordAt === null ? LOCK_LABELS.not_isolated : "ยังไม่ได้ตัดพลังงาน และไม่มีกุญแจของฉันที่เครื่อง");
+
 const WAITS = [0, 15, 30, 60] as const;
 
 export function CloseForm({
@@ -257,7 +260,7 @@ export function CloseForm({
           <div>
             <dt>กุญแจ</dt>
             <dd>
-              <b>{review.lock_state ? LOCK_LABELS[review.lock_state] : "-"}</b>
+              <b>{review.lock_state === "not_isolated" ? notIsolated(locks) : review.lock_state ? LOCK_LABELS[review.lock_state] : "-"}</b>
               <small>
                 {locks.onJob.length > 0 ? `ทะเบียน: ${locks.onJob.join(", ")}` : "ทะเบียน: ไม่มีกุญแจค้างในงานนี้"}
                 {review.lock_reason ? ` · เหตุ: ${review.lock_reason}` : ""}
@@ -376,6 +379,7 @@ export function CloseForm({
         </details>
       </div>
     )}
+    <NotRecorded locks={locks} />
     <div className="g1">
       {(Object.keys(LOCK_LABELS) as (keyof typeof LOCK_LABELS)[])
             .filter((answer) => answer !== "released_machine_locked" || locks.otherJobs.length > 0)
@@ -384,13 +388,12 @@ export function CloseForm({
           <input type="radio" name="lock_state" value={answer} required disabled={lockOff[answer]} />
           <span className="mk" aria-hidden />
           <span>
-            {LOCK_LABELS[answer]}
+            {answer === "not_isolated" ? notIsolated(locks) : LOCK_LABELS[answer]}
             {lockWhy[answer] && <small>{lockWhy[answer]}</small>}
           </span>
         </label>
       ))}
     </div>
-    <NotRecorded locks={locks} />
     {locks.onJob.length > 0 && (
       <div className="sub-q">
         <p className="where">

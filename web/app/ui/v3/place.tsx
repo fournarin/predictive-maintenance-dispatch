@@ -44,7 +44,7 @@ function Strip({ line, machine }: { line: PlanLine; machine: string }) {
   // The pointer stands clear of the robot and of the names, on whichever side the machine is.
   const over = mine.findIndex((one) => one.machine_id === machine) < Math.ceil(mine.length / 2);
   const CY = (over ? 18 : 1) + 27 + BELT / 2;
-  const names = CY + (over ? 61 : 78);
+  const names = CY + (over ? 68 : 80);
   const signs = near.map((index) => (line.stations[index]!.name ? signLines(line.stations[index]!.name!, 82) : []));
   const height = names + (Math.max(1, ...signs.map((one) => one.length)) - 1) * 18 + 6;
   return (

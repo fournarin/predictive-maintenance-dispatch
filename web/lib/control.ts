@@ -43,6 +43,9 @@ export type Stretch = {
   started_at: string | null;
   ended_at: string | null;
   estimated_minutes: number;
+  /** How far a running one has got, and of how many steps. */
+  step?: number | null;
+  steps?: number;
 };
 
 export type PersonOnShift = { user: string; name: string; skills: string[]; stretches: Stretch[] };

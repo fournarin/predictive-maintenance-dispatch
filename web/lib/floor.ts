@@ -62,6 +62,8 @@ export type Trend = {
   eta_confidence_minutes: number | null;
   /** When the newest reading was taken; absent from an older API. */
   last_at?: string | null;
+  /** When the readings went past the limit, while they still are. */
+  past_since?: string | null;
 };
 
 export type MachineDetail = {

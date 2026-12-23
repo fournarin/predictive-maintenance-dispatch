@@ -16,7 +16,7 @@ export const PLAN = {
   robot: 27,
   tag: 20,
   name: 32,
-  gap: 13,
+  gap: 14,
 } as const;
 
 /** Pixels a unit of the picture takes where a narrow screen slides it instead of shrinking it (control.css sets that width). */

@@ -1,7 +1,12 @@
 /** The shift as bars on its own clock (ADR-158): arithmetic only, tested on its own. */
 import type { Stretch } from "@/lib/control";
 
-export type Bar = Pick<Stretch, "ref" | "machine_id" | "title" | "state"> & { from: number; until: number };
+export type Bar = Pick<Stretch, "ref" | "machine_id" | "title" | "state"> & {
+  from: number;
+  until: number;
+  /** Running past its estimate: which step it is on, and what the steps not reached are priced at. */
+  late?: { step: number; steps: number; more: number };
+};
 
 const MINUTE = 60_000;
 
@@ -9,7 +14,9 @@ const MINUTE = 60_000;
  * Where each stretch is drawn. Finished and running work sits where it happened,
  * a running one to its estimate or to now, whichever is later. Work not started
  * is laid after it in order, because nobody starts a second job while on a
- * first; that is where it would go, not when somebody promised it.
+ * first; that is where it would go, not when somebody promised it. A job past
+ * its estimate on step two of ten is not about to end: what comes next is laid
+ * after the share of the estimate its remaining steps are priced at.
  */
 export function lay(stretches: readonly Stretch[], start: number, end: number, now: number): Bar[] {
   const bars: Bar[] = [];
@@ -18,10 +25,15 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
     const cost = one.estimated_minutes * MINUTE;
     let from: number;
     let until: number;
+    let late: Bar["late"];
     if (one.started_at) {
       from = Date.parse(one.started_at);
       until = one.ended_at ? Date.parse(one.ended_at) : Math.max(from + cost, now);
-      if (!one.ended_at) next = Math.max(next, until);
+      if (!one.ended_at && from + cost <= now && one.steps) {
+        const step = Math.min(Math.max(one.step ?? 1, 1), one.steps);
+        late = { step, steps: one.steps, more: (cost * (one.steps - step + 1)) / one.steps };
+      }
+      if (!one.ended_at) next = Math.max(next, until + (late?.more ?? 0));
     } else {
       from = next;
       until = next + cost;
@@ -29,7 +41,7 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
     }
     from = Math.max(from, start);
     until = Math.min(until, end);
-    if (until > from) bars.push({ ref: one.ref, machine_id: one.machine_id, title: one.title, state: one.state, from, until });
+    if (until > from) bars.push({ ref: one.ref, machine_id: one.machine_id, title: one.title, state: one.state, from, until, ...(late ? { late } : {}) });
   }
   return bars;
 }

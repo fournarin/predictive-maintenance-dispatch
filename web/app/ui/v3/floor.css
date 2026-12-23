@@ -55,8 +55,8 @@
 
 /* The line past a stop: what would come off its end does not (ADR-158). */
 .fp-dry {
-  fill: var(--danger-mark);
-  opacity: 0.2;
+  fill: var(--dry, var(--danger-mark));
+  opacity: var(--dry-a, 0.2);
 }
 
 .fp-dry.predicted {

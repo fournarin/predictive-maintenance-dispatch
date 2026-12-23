@@ -180,3 +180,29 @@ def last_at(conn: Connection[Any], machine_id: MachineId, metric_name: str) -> d
         (str(machine_id), metric_name),
     ).fetchone()
     return row[0] if row else None
+
+
+def past_since(
+    conn: Connection[Any], machine_id: MachineId, metric_name: str, *, threshold: float, below: bool
+) -> datetime | None:
+    """When the run of readings past the limit that is still going began, if one is.
+
+    Read from the readings and not from the chart's buckets: a bucket carries its
+    own start, which put a door's warning minutes before the reading that gave it.
+    """
+    row = conn.execute(
+        """
+        WITH one AS (
+            SELECT measured_at,
+                   CASE WHEN %(below)s THEN value < %(limit)s ELSE value > %(limit)s END AS past
+            FROM signal_reading
+            WHERE machine_id = %(machine)s AND metric_name = %(metric)s
+        )
+        SELECT min(measured_at) FROM one
+        WHERE measured_at > coalesce(
+            (SELECT max(measured_at) FROM one WHERE NOT past), '-infinity'::timestamptz
+        )
+        """,
+        {"below": below, "limit": threshold, "machine": str(machine_id), "metric": metric_name},
+    ).fetchone()
+    return row[0] if row else None
