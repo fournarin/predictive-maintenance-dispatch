@@ -41,6 +41,8 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
   const point = at === null ? null : near(view.points, at);
   const last = view.points.findLast((one) => one.v !== null) ?? null;
   const shown = point ?? last;
+  // Red says the limit was crossed; on a healthy machine it is a line to read against.
+  const over = last !== null && crossed(last.v!);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -71,7 +73,7 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           {shown?.v != null && (
             <>
               <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
-              <span className="label">{` ${clock(shown.t, timezone)}`}</span>
+              <span className="label">{` ${point ? "" : "ล่าสุด "}${clock(shown.t, timezone)}`}</span>
             </>
           )}
         </p>
@@ -81,18 +83,19 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด${yesNo ? "" : ` เกณฑ์ ${figure(trend.threshold)} ${unit}`}`}</title>
           {view.band && <rect className="sig-band" x={view.band.x} y={0} width={view.band.width} height={100} />}
           {yesNo ? (
-            stretches(view, crossed).map((one) => <rect key={one.from} className={one.bad ? "sig-bad" : "sig-ok"} x={view.x(one.from)} width={view.x(one.to) - view.x(one.from)} y={one.bad ? 22 : 40} height={one.bad ? 56 : 20} />)
+            stretches(view, crossed).map((one) => <rect key={one.from} className={one.bad ? "sig-bad" : "sig-ok"} x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), one.bad ? 8 : 0)} y={one.bad ? 38 : 45} height={one.bad ? 24 : 10} />)
           ) : (
             <>
-              <path className="sig-limit" d={`M0 ${view.limit}H1000`} />
+              <path className={over ? "sig-limit over" : "sig-limit"} d={`M0 ${view.limit}H1000`} />
               <path className="sig-line" d={path(view)} />
             </>
           )}
+          {view.band && last && <path className="sig-until" d={`M${view.x(last.t)} 0V100`} />}
           {view.band && last && <path className="sig-ahead" d={`M${view.x(last.t)} ${view.y(last.v!)}L${view.band.x + view.band.width / 2} ${view.limit}`} />}
         </svg>
-        {!yesNo && <span className={view.limit > 80 ? "sig-limit-label up" : "sig-limit-label"} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
+        {!yesNo && <span className={`sig-limit-label${view.limit > 80 ? " up" : ""}${over ? " over" : ""}`} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
         {view.band && view.band.width > 260 && (
-          <span className="sig-band-label" style={{ left: `${view.band.x / 10}%`, width: `${view.band.width / 10}%` }}>
+          <span className={view.limit < 50 ? "sig-band-label" : "sig-band-label top"} style={{ left: `${view.band.x / 10}%`, width: `${view.band.width / 10}%` }}>
             คาดว่าถึงเกณฑ์ช่วงนี้
           </span>
         )}
@@ -104,12 +107,18 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
         )}
       </div>
       <div className="sig-axis" aria-hidden="true">
-        {view.ticks.map((one) => (
+        {view.ticks.map((one, index) => (
           <span key={one} style={{ left: `${view.x(one) / 10}%` }}>
-            {clock(one, timezone)}
+            {tick(one, index === 0 ? null : view.ticks[index - 1]!, timezone)}
           </span>
         ))}
       </div>
     </div>
   );
+}
+
+/** The hour, and the date with it where a new day begins. */
+function tick(at: number, before: number | null, timezone: string): string {
+  const day = (ms: number) => new Intl.DateTimeFormat("th-TH", { timeZone: timezone, day: "numeric", month: "short" }).format(ms);
+  return before !== null && day(at) !== day(before) ? `${day(at)} ${clock(at, timezone)}` : clock(at, timezone);
 }

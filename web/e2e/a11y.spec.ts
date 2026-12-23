@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { type Scan, as, axe, fileDraft, workingJob } from "./world";
+import { MACHINE, type Scan, as, axe, fileDraft, workingJob } from "./world";
 
 /**
  * An axe-core scan of every screen of the second frontend (ADR-144), first in
@@ -47,7 +47,7 @@ test("operator report", async ({ browser }) => {
   const { context, page } = await as(browser, "op-1", PHONE);
   await page.goto("/report");
   await scan("report-stations@390", page);
-  await page.goto("/report?machine=MC-012");
+  await page.goto(`/report?machine=${MACHINE}`);
   await scan("report-form@390", page);
   await context.close();
 });
@@ -80,9 +80,9 @@ test("machine and crew pages", async ({ browser }) => {
   const { context, page } = await as(browser, "sup-1", DESK);
   await page.goto("/machines");
   await scan("machines@1280", page);
-  await page.goto("/machines/MC-012");
+  await page.goto(`/machines/${MACHINE}`);
   await scan("machine@1280", page);
-  await page.goto("/machines/MC-012?tab=rules");
+  await page.goto(`/machines/${MACHINE}?tab=rules`);
   await scan("machine-rules@1280", page);
   await page.goto("/technicians");
   await scan("technicians@1280", page);

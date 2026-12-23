@@ -218,6 +218,7 @@ class TestTheFloorOverHttp:
             "order_status": None,
             "title": None,
             "at_it": [],
+            "sent_to": [],
         }
 
     def test_an_offer_is_on_the_shift_until_it_is_started(self, client: TestClient) -> None:
@@ -232,6 +233,7 @@ class TestTheFloorOverHttp:
         assert of(ref)["state"] == "offered"
         assert client.post(f"/dispatch/proposals/{ref}/confirm").status_code == 201
         assert of(ref)["state"] == "held"
+        assert _machines(client.get("/overview/floor").json())[BOTTLENECK]["sent_to"] == ["Somchai"]
 
         client.delete("/sessions")
         _sign_in(client, str(TECH))

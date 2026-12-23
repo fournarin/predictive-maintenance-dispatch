@@ -354,8 +354,8 @@ class TestTheBoard:
     def test_a_proposal_says_what_waiting_costs_in_cars(
         self, client: TestClient, world: dict[str, Any], database_url: str
     ) -> None:
-        """ADR-141: the board's one number per row is the score's own term (ADR-021),
-        not a second estimate made by the screen."""
+        """ADR-157 item 11: cars, so it can be checked against the takt. The station is
+        the bottleneck, whose weight of three moves the rank and not the count."""
         _signed_in(client, Role.SUPERVISOR)
 
         (waiting,) = client.get("/dispatch/proposals").json()
@@ -363,9 +363,9 @@ class TestTheBoard:
         with connect(database_url) as conn:
             order = work_repo.get(conn, world["ref"])
         assert order is not None
-        expected = downtime_or_unknown(order, CONFIG)
-        assert expected is not None and expected > 0, "the fixture's machine is the bottleneck"
-        assert waiting["downtime_units"] == round(expected, 1)
+        # No buffer at the bottleneck, and one car a minute: a minute a car.
+        assert waiting["cars_lost"] == order.estimated_minutes
+        assert downtime_or_unknown(order, CONFIG) == 3 * order.estimated_minutes
 
     def test_a_proposal_says_why_this_person_in_one_line(
         self, client: TestClient, world: dict[str, Any], database_url: str

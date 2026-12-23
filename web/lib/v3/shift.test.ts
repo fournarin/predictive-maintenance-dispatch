@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { lay, ticks } from "./shift.ts";
+import { freeAt, lay, spell, ticks } from "./shift.ts";
 
 const T = Date.parse("2026-12-23T15:00:00Z");
 const MIN = 60_000;
@@ -33,4 +33,17 @@ test("a free person's next job starts now, and nothing is drawn outside the shif
 
 test("a tick every two hours", () => {
   assert.equal(ticks(T, END).length, 4);
+});
+
+test("the chart shows the hour behind and five ahead, inside the shift", () => {
+  const HOUR = 60 * MIN;
+  assert.deepEqual(spell(T, END, T + 10 * MIN), { start: T, end: T + 6 * HOUR });
+  assert.deepEqual(spell(T, END, T + 90 * MIN), { start: T + 30 * MIN, end: T + 390 * MIN });
+  assert.deepEqual(spell(T, END, T + 460 * MIN), { start: T + 2 * HOUR, end: END });
+  assert.deepEqual(spell(T, T + 4 * HOUR, T), { start: T, end: T + 4 * HOUR });
+});
+
+test("a job past its estimate gives no new time", () => {
+  assert.equal(freeAt(NOW, NOW, "Asia/Bangkok"), "เกินเวลาประเมิน");
+  assert.match(freeAt(NOW + 5 * MIN, NOW, "Asia/Bangkok"), /^ว่างราว \d\d:\d\d$/);
 });

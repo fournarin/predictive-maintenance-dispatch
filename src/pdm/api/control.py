@@ -68,6 +68,8 @@ class MachineMark(BaseModel):
     title: str | None = None
     # Who has an open stretch of work on it now (ADR-025).
     at_it: tuple[str, ...] = ()
+    # Who it was sent to and has not started it.
+    sent_to: tuple[str, ...] = ()
 
 
 class FloorStation(BaseModel):
@@ -200,6 +202,12 @@ def floor(
                 for _, each in here
                 for one in each.work_segments
                 if one.ended_at is None
+            ),
+            sent_to=tuple(
+                name(one.user)
+                for _, each in here
+                if each.status is WorkOrderStatus.ASSIGNED
+                for one in each.assignees
             ),
         )
 

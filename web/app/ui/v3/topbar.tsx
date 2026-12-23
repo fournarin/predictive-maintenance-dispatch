@@ -25,7 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { initials } from "@/lib/v3/format";
 import { isCurrent, type NavGroup } from "@/lib/v3/nav";
@@ -68,6 +68,7 @@ export function TopBar({
   synthetic,
   search,
   signOut,
+  status,
 }: {
   current: string;
   groups: NavGroup[];
@@ -76,6 +77,7 @@ export function TopBar({
   synthetic: boolean;
   search: SearchEntry[];
   signOut?: (form: FormData) => void | Promise<void>;
+  status?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -113,6 +115,7 @@ export function TopBar({
             );
           })}
         </nav>
+        {status}
         {synthetic && (
           <span className="v3-sim-tag" role="note" title="ไม่ใช่สัญญาณจากเครื่องจริง">
             ข้อมูลจำลอง

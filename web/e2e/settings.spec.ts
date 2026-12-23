@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { as } from "./world";
+import { CONFIG, as } from "./world";
 
 /**
  * The settings, read-only (PHASE-2 item 4, ADR-151). What the screen shows is
@@ -11,7 +11,6 @@ import { as } from "./world";
  * page made up, or a file it shortened, fails here.
  */
 
-const CONFIG = join(__dirname, "..", "..", "config");
 const DESK = { width: 1440, height: 900 };
 
 test("the settings show the files as loaded, with their comments, and download them whole", async ({ browser }) => {
@@ -19,7 +18,7 @@ test("the settings show the files as loaded, with their comments, and download t
   await page.goto("/settings");
   await page.waitForURL(/\/settings\/plant$/);
   await expect(page.getByRole("region", { name: "ผลตรวจไฟล์ตั้งค่า" })).toContainText("ตรวจผ่าน");
-  await expect(page.getByRole("region", { name: "ผลตรวจไฟล์ตั้งค่า" })).toContainText("ตรงกับไฟล์บนดิสก์");
+  await expect(page.getByRole("region", { name: "ผลตรวจไฟล์ตั้งค่า" })).toContainText("ไฟล์บนดิสก์ตรงกับที่ API โหลดไว้");
 
   // Rules: one row per rule rules.yaml writes, and its comments on screen.
   await page.getByRole("navigation", { name: "ไฟล์ตั้งค่า" }).getByRole("link", { name: "กฎและเกณฑ์" }).click();

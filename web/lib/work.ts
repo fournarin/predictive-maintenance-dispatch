@@ -352,7 +352,7 @@ export type Proposal = {
   // Who else on this shift could take it, for "ให้คนอื่น" (ADR-132).
   others: { user: string; name: string }[];
   // Cars lost if it waits, and why this person, both from the API (ADR-141).
-  downtime_units?: number | null;
+  cars_lost?: number | null;
   assigned_because?: string | null;
 };
 

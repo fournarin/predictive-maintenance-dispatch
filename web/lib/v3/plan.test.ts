@@ -31,4 +31,11 @@ test("a name breaks between words and never into three lines", () => {
   assert.deepEqual(twoLines(["ติดตั้ง", "หลังคา"], 66), ["ติดตั้ง", "หลังคา"]);
   assert.deepEqual(twoLines(["ติดตั้ง", "หลังคา"], 200), ["ติดตั้งหลังคา"]);
   assert.equal(twoLines(["เชื่อม", "เสริม", "ความ", "แข็งแรง"], 60).length, 2);
+  assert.match(twoLines(["สถานี", "ที่", "ชื่อยาว", "มาก", "จน", "ไม่", "พอดี", "สองบรรทัด"], 66)[1]!, /…$/);
+});
+
+test("a station with six robots is wide enough for three on a side", () => {
+  const [placed] = plan([[{ seq: 1, buffer_units: 4, machines: [1, 2, 3, 4, 5, 6] }, { seq: 2, buffer_units: 0, machines: [1] }]]).lines;
+  const [wide] = placed!.stations;
+  for (const spot of wide!.spots) assert.ok(spot.x - 16 >= wide!.x && spot.x + 16 <= wide!.x + wide!.width);
 });

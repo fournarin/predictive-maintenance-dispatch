@@ -6,15 +6,15 @@
  * front of it is drawn touching the next one. Pure arithmetic, tested on its own.
  */
 export const PLAN = {
-  width: 992,
-  gutter: 92,
-  end: 16,
-  station: 66,
-  belt: 36,
-  robot: 28,
-  tag: 22,
-  name: 36,
-  gap: 2,
+  width: 956,
+  gutter: 88,
+  end: 10,
+  station: 64,
+  belt: 34,
+  robot: 27,
+  tag: 21,
+  name: 34,
+  gap: 13,
 } as const;
 
 /** How far a robot's base stands from the edge of the belt. */
@@ -27,6 +27,7 @@ export type Spot = { x: number; y: number; side: "top" | "bottom" };
 export type PlacedStation = {
   x: number;
   cx: number;
+  width: number;
   /** The belt after this station: how long, and how many units it holds. */
   buffer: { x: number; width: number; units: number } | null;
   spots: Spot[];
@@ -37,12 +38,17 @@ export type PlacedLine = { top: number; cy: number; x: number; width: number; st
 
 export const ROW = PLAN.tag * 2 + PLAN.robot * 2 + PLAN.belt + PLAN.name;
 
+/** A station is as wide as its robots need: two a side in the usual width, more in a wider one. */
+function across(station: PlanStation): number {
+  return Math.max(PLAN.station, Math.ceil(station.machines.length / 2) * APART);
+}
+
 /** Pixels a buffered unit is drawn as: the largest that lets every line fit. */
 export function unitWidth(lines: readonly (readonly PlanStation[])[]): number {
   const room = PLAN.width - PLAN.gutter - PLAN.end;
   const fits = lines.map((stations) => {
     const units = stations.slice(0, -1).reduce((sum, one) => sum + one.buffer_units, 0);
-    const left = room - stations.length * PLAN.station;
+    const left = room - stations.reduce((sum, one) => sum + across(one), 0);
     return units > 0 ? Math.max(0, left) / units : Infinity;
   });
   const unit = Math.min(...fits);
@@ -59,8 +65,9 @@ export function plan(lines: readonly (readonly PlanStation[])[]): { height: numb
       const here = x;
       const last = index === stations.length - 1;
       const width = last ? 0 : station.buffer_units * unit;
-      x += PLAN.station + width;
-      return { station, x: here, cx: here + PLAN.station / 2, buffer: last ? null : { x: here + PLAN.station, width, units: station.buffer_units } };
+      const own = across(station);
+      x += own + width;
+      return { station, x: here, own, cx: here + own / 2, buffer: last ? null : { x: here + own, width, units: station.buffer_units } };
     });
     return {
       top,
@@ -74,6 +81,7 @@ export function plan(lines: readonly (readonly PlanStation[])[]): { height: numb
         return {
           x: one.x,
           cx: one.cx,
+          width: one.own,
           buffer: one.buffer,
           spots: spots(one.cx, cy, one.station.machines.length),
           room: Number.isFinite(room) ? room : PLAN.station * 2,
@@ -99,16 +107,26 @@ function spots(cx: number, cy: number, count: number): Spot[] {
   });
 }
 
-/** A station's name in at most two lines, broken only between Thai words. */
+/** A station's name in at most two lines, broken only between Thai words; what still does not fit ends in "…". */
 export function twoLines(pieces: readonly string[], room: number): string[] {
-  const most = Math.max(6, Math.floor((room - 8) / 7.6)); // 7.6 px: a Thai base letter at 14 px
+  const most = Math.max(6, Math.floor((room - 6) / 8)); // 8 px: a Thai base letter at the size the picture sets
   const lines: string[] = [""];
   for (const piece of pieces) {
     const now = lines[lines.length - 1]!;
     if (now !== "" && letters(now + piece) > most && lines.length < 2) lines.push(piece.trimStart());
     else lines[lines.length - 1] = now + piece;
   }
-  return lines.map((one) => one.trim()).filter(Boolean);
+  return lines.map((one) => cut(one.trim(), most + 2)).filter(Boolean);
+}
+
+function cut(text: string, most: number): string {
+  if (letters(text) <= most) return text;
+  let kept = "";
+  for (const ch of text) {
+    if (letters(kept + ch) >= most) break;
+    kept += ch;
+  }
+  return `${kept.trim()}…`;
 }
 
 /** Letters that take width: vowels and tone marks above or below do not. */

@@ -12,6 +12,8 @@ export type MachineMark = {
   order_status: string | null;
   title: string | null;
   at_it: string[];
+  /** Who it has been sent to and has not started. */
+  sent_to: string[];
 };
 
 export type FloorStation = {

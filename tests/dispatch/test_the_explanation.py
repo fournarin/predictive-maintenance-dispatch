@@ -3,7 +3,7 @@
 `plan.md`'s failure mode that matters most is a system nobody uses, and the way
 an optimiser gets there is by being unable to say why. So the test that carries
 this file is not that an explanation appears - it is that the number in it is the
-one worked out before the code was: **335 units**, from the same two-job shift
+one worked out before the code was: **95 cars**, from the same two-job shift
 the solver tests use.
 
 The other three worth reading:
@@ -100,12 +100,14 @@ def _explainer(
 #   BIG   120 minutes at st-01  ->  (120 - 20) x 1 = 100 units,  0.833 per minute
 #   FAST   30 minutes at st-03  ->   30 x 3        =  90 units,  3.000 per minute
 #
-# The plan is FAST at 0 and BIG at 30, costing 3.000 x 0 + 0.833 x 30 = 25.0.
+# The plan is FAST at 0 and BIG at 30. In cars, which is what the sentence says
+# (ADR-157 item 11), st-03's weight of three is not there: a minute's delay costs
+# FAST 1.000 car and BIG 0.833, so the plan costs 1.000 x 0 + 0.833 x 30 = 25.0.
 #
 # Force FAST to the end and the only remaining plan is BIG at 0, FAST at 120:
-#   0.833 x 0 + 3.000 x 120 = 360.0.
+#   0.833 x 0 + 1.000 x 120 = 120.0.
 #
-# So moving FAST later starts it 120 minutes later and costs 360.0 - 25.0 = 335.
+# So moving FAST later starts it 120 minutes later and costs 120.0 - 25.0 = 95.
 #
 # Force BIG to the end and nothing moves - it was already last - so that one
 # costs nothing, which is the other branch and just as much a fact about the
@@ -122,14 +124,14 @@ def _the_known_shift() -> tuple[list[Queued], list[Technician], list[tuple[UserI
 
 class TestTheCounterfactual:
     def test_the_cost_of_moving_it_later_is_the_one_computed_by_hand(self) -> None:
-        """335 units and 120 minutes, from the arithmetic in the comment above."""
+        """95 cars and 120 minutes, from the arithmetic in the comment above."""
         queue, people, roster = _the_known_shift()
         answer = _explainer(queue, technicians=people, roster=roster).why("WO-FAST")
 
         assert answer.reason is Reason.MOVING_IT_LATER_COSTS
         assert answer.minutes_later == 120
         assert answer.units_lost_if_later is not None
-        assert round(answer.units_lost_if_later) == 335
+        assert round(answer.units_lost_if_later) == 95
 
     def test_the_sentence_carries_the_number(self) -> None:
         """ADR-005 wants the answer where the job is, and a technician reads the
@@ -138,7 +140,7 @@ class TestTheCounterfactual:
         answer = _explainer(queue, technicians=people, roster=roster).why("WO-FAST")
 
         assert "ช้าลง 120 นาที" in answer.sentence
-        assert "เสียราว 335 คัน" in answer.sentence
+        assert "เสียราว 95 คัน" in answer.sentence
 
     def test_a_job_already_last_costs_nothing_to_move(self) -> None:
         """The other branch, and it has to exist: an explanation that always
@@ -177,7 +179,9 @@ class TestTheCounterfactual:
         # if BIG is still in the plan at all.
         assert answer.minutes_later == 120
         assert answer.units_lost_if_later is not None
-        assert answer.units_lost_if_later > 300, "a dropped job would read far cheaper"
+        # Dropped, BIG would cost its delay to the end of the shift, 250 cars, and
+        # the difference would not be the 95 of both jobs being done.
+        assert round(answer.units_lost_if_later) == 95
 
     def test_the_expensive_job_is_the_one_the_plan_put_first(self) -> None:
         """Ties the explanation to the plan it explains. If the counterfactual

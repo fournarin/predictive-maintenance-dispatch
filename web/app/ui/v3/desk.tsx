@@ -41,12 +41,15 @@ export async function DeskShell({
   account,
   current,
   waiting,
+  status,
   children,
 }: {
   account: Account;
   current: string;
   /** Jobs waiting for a decision, when the page has already read them. */
   waiting?: number;
+  /** What the page keeps in sight in the bar, like the shift and its clock. */
+  status?: ReactNode;
   children: ReactNode;
 }) {
   const groups = navFor(account.role);
@@ -71,6 +74,7 @@ export async function DeskShell({
         synthetic={signalsAreSynthetic()}
         search={search}
         signOut={signOut}
+        status={status}
       />
       <main className="v3-content">{children}</main>
     </div>

@@ -11,31 +11,45 @@ import { PLAN, ROW, plan, twoLines, type PlacedLine, type PlacedStation, type Sp
  * Drawn on the server from `/overview/floor`; a mark is a link, so choosing a
  * machine works before any script runs.
  */
-export function FloorPlan({ floor, selected, href }: { floor: Floor; selected: string | null; href: (machine: string) => string }) {
+export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
   const { height, lines } = plan(floor.lines.map((line) => line.stations));
   return (
     <svg className="fp" viewBox={`0 0 ${PLAN.width} ${height}`} role="group" aria-label="ผังสายการผลิตมองจากด้านบน">
       {floor.lines.map((line, index) => (
-        <Line key={line.line_id} line={line} at={lines[index]!} selected={selected} href={href} />
+        <Line key={line.line_id} line={line} at={lines[index]!} first={index === 0} selected={selected} stopped={stopped} href={href} />
       ))}
     </svg>
   );
 }
 
-function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; selected: string | null; href: (machine: string) => string }) {
+/** What a stop at the chosen machine would do to its line: the cars that would not come off the end. */
+export type Stopped = { machine: string; cars: number; ahead: boolean };
+
+function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; at: PlacedLine; first: boolean; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
+  // The belt from the stopped station to the end of the line is what runs dry.
+  const from = stopped && stopped.cars > 0 ? line.stations.findIndex((station) => station.machines.some((one) => one.machine_id === stopped.machine)) : -1;
+  const dry = from >= 0 ? at.stations[from]! : null;
   const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter);
   const edge = at.cy - PLAN.belt / 2;
   const near = crowded(line, at);
+  const lift = (name.length - 1) * 10 + (dry ? 12 : 0);
   return (
     <g>
-      <text className="fp-line" x={0} y={at.cy + 5 - (name.length - 1) * 10}>
+      {!first && <path className="fp-rule" d={`M0 ${at.top - PLAN.gap / 2}H${PLAN.width}`} />}
+      <text className="fp-line" x={0} y={at.cy + 5 - lift}>
         {name.map((one, index) => (
           <tspan key={one} x={0} dy={index === 0 ? 0 : 20}>
             {one}
           </tspan>
         ))}
       </text>
+      {dry && (
+        <text className={stopped!.ahead ? "fp-lost ahead" : "fp-lost"} x={0} y={at.cy + 9 - lift + (name.length - 1) * 20 + 22}>
+          {`−${stopped!.cars} คัน`}
+        </text>
+      )}
       <rect className="fp-belt" x={at.x} y={edge} width={at.width} height={PLAN.belt} rx={4} />
+      {dry && <rect className={stopped!.ahead ? "fp-dry ahead" : "fp-dry"} x={dry.x + dry.width / 2} y={edge} width={at.x + at.width - dry.x - dry.width / 2} height={PLAN.belt} rx={4} />}
       {at.stations.map((station, index) => {
         const it = line.stations[index]!;
         const gap = station.buffer;
@@ -48,7 +62,8 @@ function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; s
                 d={Array.from({ length: Math.max(0, gap.units - 1) }, (_, k) => `M${(gap.x + ((k + 1) * gap.width) / gap.units).toFixed(1)} ${edge + 9}v${PLAN.belt - 18}`).join("")}
               />
             )}
-            <rect className={it.bottleneck ? "fp-cell tight" : "fp-cell"} x={station.x + 1} y={edge + 1} width={PLAN.station - 2} height={PLAN.belt - 2} rx={3} />
+            <rect className="fp-cell" x={station.x + 1} y={edge + 1} width={station.width - 2} height={PLAN.belt - 2} rx={3} />
+            {it.bottleneck && <path className="fp-tight" d={`M${station.x + 3} ${edge + PLAN.belt + 1.5}h${station.width - 6}`} />}
             <g transform={`translate(${station.cx} ${at.cy})`}>
               <Load carries={line.carries} part={(index + 1) / line.stations.length} />
             </g>
@@ -56,7 +71,7 @@ function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; s
               <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} paired={pair(station, k)} tight={near.has(machine.machine_id)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
             ))}
             {it.name && (
-              <text className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 14} textAnchor="middle">
+              <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 17} textAnchor="middle">
                 {twoLines(thaiPieces(it.name), station.room).map((one, row) => (
                   <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
@@ -77,7 +92,7 @@ const pair = (station: PlacedStation, k: number) => station.spots.some((one, ind
 const loud = (machine: MachineMark) => machine.state !== "normal" || machine.at_it.length > 0;
 
 /** Room a label with the whole number takes; two closer than this say the digits only. */
-const LABEL = 88;
+const LABEL = 92;
 
 /** Which machines on this line have another label too near for the whole number. */
 function crowded(line: FloorLine, at: PlacedLine): Set<string> {
@@ -100,7 +115,7 @@ function Machine({ machine, spot, lean, paired, tight, selected, href }: { machi
   const up = spot.side === "top";
   const labelled = loud(machine) || selected;
   const busy = machine.at_it.length > 0;
-  const says = [machine.machine_id, SAYS[machine.state], machine.title, busy ? `${machine.at_it.join(", ")} กำลังซ่อม` : null].filter(Boolean).join(" · ");
+  const says = [machine.machine_id, SAYS[machine.state], machine.title, busy ? `${machine.at_it.join(", ")} กำลังซ่อม` : machine.sent_to.length > 0 ? `ส่งให้ ${machine.sent_to.join(", ")} แล้ว` : null].filter(Boolean).join(" · ");
   return (
     <g transform={`translate(${spot.x} ${spot.y})`}>
       <a
@@ -112,10 +127,11 @@ function Machine({ machine, spot, lean, paired, tight, selected, href }: { machi
         // reached with a pointer here and by name in the machine list.
         tabIndex={labelled ? undefined : -1}
         data-m={machine.machine_id}
+        data-side={spot.side}
       >
         <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
         <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} />
-        {busy && <Person x={-lean * 21} y={up ? -1 : 1} />}
+        {(busy || machine.sent_to.length > 0) && <Person x={-lean * 21} y={up ? -1 : 1} waiting={!busy} />}
         {labelled && <Label machine={machine} tight={tight} pull={tight && paired ? -lean : 0} y={up ? -23 : 23} />}
       </a>
     </g>
@@ -126,12 +142,12 @@ function Machine({ machine, spot, lean, paired, tight, selected, href }: { machi
 function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boolean; pull: number; y: number }) {
   const text = tight ? machine.machine_id.replace(/^\D+/, "") : machine.machine_id;
   const icon = machine.state === "normal" ? 0 : 20;
-  const width = text.length * 8.2 + icon + 10;
+  const width = text.length * 8.9 + icon + 10;
   // Two side by side each lean outwards, so both have their number.
   const x = pull === 0 ? -width / 2 : pull < 0 ? 14 - width : -14;
   return (
     <g transform={`translate(${x.toFixed(1)} ${y})`}>
-      <rect className="fp-tag" y={-11} width={width.toFixed(1)} height={22} rx={6} />
+      <rect className="fp-tag" y={-10.5} width={width.toFixed(1)} height={21} rx={6} />
       {icon > 0 && (
         <g transform="translate(14 0) scale(.68)">
           <Badge state={machine.state} />
@@ -152,7 +168,8 @@ function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boole
 function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling: boolean }) {
   return (
     <g className="fp-robot" transform={`scale(${lean} ${flip ? -1 : 1})`} aria-hidden="true">
-      <path className="fp-tool" d={handling ? "M-9 24.5h18M-8 21.5v6M8 21.5v6M0 24.5v-3" : "M-3.5 28.5v-4.5h7v4.5"} />
+      <path className="fp-tool" d={handling ? "M-9 24.5h18M-8 21.5v6M8 21.5v6M0 24.5v-3" : "M0 22.5v5.5"} />
+      {!handling && <circle className="fp-tip" cy={28} r={2} />}
       <path className="fp-out" d="M9 10.5L0 22.5" strokeWidth={6.5} />
       <path className="fp-in" d="M9 10.5L0 22.5" strokeWidth={4} />
       <rect className="fp-plate" x={-10} y={-10} width={20} height={20} rx={4.5} />
@@ -192,9 +209,9 @@ function Badge({ state }: { state: MachineMark["state"] }) {
 }
 
 /** Somebody, from the front: a head and shoulders reads as a person at this size and a top view does not. */
-export function Person({ x = 0, y = 0 }: { x?: number; y?: number }) {
+export function Person({ x = 0, y = 0, waiting = false }: { x?: number; y?: number; waiting?: boolean }) {
   return (
-    <g className="fp-person" transform={`translate(${x} ${y})`} aria-hidden="true">
+    <g className={waiting ? "fp-person waiting" : "fp-person"} transform={`translate(${x} ${y})`} aria-hidden="true">
       <circle cy={-5.5} r={4.3} />
       <path d="M-7.5 9a7.5 7.8 0 0 1 15 0z" />
     </g>

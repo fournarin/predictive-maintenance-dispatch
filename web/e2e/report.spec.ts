@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { as, one } from "./world";
+import { MACHINE, as, one } from "./world";
 
 /**
  * The operator's report (set 4, ADR-142), the way someone on the floor makes
@@ -62,8 +62,8 @@ test("an operator reports a machine with a photo", async ({ browser }) => {
 
 test("the report shows the machine as it looks, says the photo is a sample, and lets the person pick again", async ({ browser }) => {
   const { context, page } = await as(browser, "op-1");
-  await page.goto("/report?machine=MC-012");
-  // MC-012 is an R-2000iC, whose photo plant.yaml marks as a sample (ADR-147).
+  await page.goto(`/report?machine=${MACHINE}`);
+  // It is an R-2000iC, whose photo plant.yaml marks as a sample (ADR-147).
   await expect(page.locator(".rp-photo-m figcaption")).toContainText("ภาพตัวอย่าง");
   await page.getByRole("link", { name: "เปลี่ยนเครื่อง" }).click();
   await page.waitForURL((url) => url.pathname === "/report" && !url.searchParams.has("machine"));

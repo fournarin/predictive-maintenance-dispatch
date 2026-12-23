@@ -43,9 +43,9 @@
   --sim-tint: #ffffff;
   --sim-line: #868f98;
   --neutral-mark: #6d757d;
-  --steel: #c3c9ce;
-  --steel-2: #aab2b9;
-  --steel-line: #7c858d;
+  --steel: #d5dade;
+  --steel-2: #bcc3c9;
+  --steel-line: #8a939b;
   --belt: #e7eaec;
   --belt-tick: #cbd1d6;
   --car: #fbfcfc;
@@ -128,9 +128,9 @@ html[data-theme="dark"] .v3 {
   --sim-tint: #15181a;
   --sim-line: #6f7881;
   --neutral-mark: #929aa2;
-  --steel: #4a5258;
-  --steel-2: #5d666d;
-  --steel-line: #8b949c;
+  --steel: #3b4247;
+  --steel-2: #4a5258;
+  --steel-line: #6f7981;
   --belt: #1d2123;
   --belt-tick: #30363a;
   --car: #2a3034;
@@ -170,9 +170,9 @@ html[data-theme="dark"] .v3 {
     --sim-tint: #15181a;
     --sim-line: #6f7881;
     --neutral-mark: #929aa2;
-    --steel: #4a5258;
-    --steel-2: #5d666d;
-    --steel-line: #8b949c;
+    --steel: #3b4247;
+    --steel-2: #4a5258;
+    --steel-line: #6f7981;
     --belt: #1d2123;
     --belt-tick: #30363a;
     --car: #2a3034;

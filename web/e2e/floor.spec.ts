@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { as, one, workingJob } from "./world";
+import { CONFIG, as, one, workingJob } from "./world";
 
 /**
  * The machine and crew pages (PLAN M9), read-only. The history count is checked
@@ -31,7 +31,7 @@ test("the machine list opens one machine, with its open job and its rules", asyn
   await expect(page).toHaveURL(/tab=rules/);
   // The page header names the model (plant.yaml), so the rule applies only to an R-2000iC.
   const model = await page.locator("h1").locator("xpath=ancestor::header[1]").innerText();
-  const rules = readFileSync(join(__dirname, "..", "..", "config", "rules.yaml"), "utf8");
+  const rules = readFileSync(join(CONFIG, "rules.yaml"), "utf8");
   const block = rules.split("- rule_id: ").find((one) => one.startsWith("R-motor-temp-high\n"));
   const threshold = block?.match(/threshold: ([0-9.]+)/)?.[1];
   expect(threshold).toBeTruthy();
@@ -62,12 +62,12 @@ test("the crew list says who is working from an open stretch of work", async ({ 
   await context.close();
 });
 
-test("the board's machine field opens the machine's page", async ({ browser }) => {
+test("the machine on a job opens the machine's page", async ({ browser }) => {
   const { ref } = workingJob();
   const machine = one(`SELECT machine_id FROM work_order WHERE work_order_ref = '${ref}'`);
   const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
   await page.goto(`/board?tab=active&wo=${ref}`);
-  await page.locator(".bd3-mlink", { hasText: machine }).click();
+  await page.locator(`main a[href="/machines/${machine}"]`).first().click();
   await page.waitForURL(new RegExp(`/machines/${machine}$`));
   await context.close();
 });

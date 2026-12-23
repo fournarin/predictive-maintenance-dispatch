@@ -34,6 +34,14 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
   return bars;
 }
 
+/** The part of the shift worth drawing: the hour behind now and five ahead, inside the shift, and never less than those six hours of it. */
+export function spell(start: number, end: number, now: number): { start: number; end: number } {
+  const hours = 6 * 60 * MINUTE;
+  if (end - start <= hours) return { start, end };
+  const from = Math.min(Math.max(start, now - 60 * MINUTE), end - hours);
+  return { start: from, end: from + hours };
+}
+
 /** Every second hour of the shift, its end left out so the last label stays inside. */
 export function ticks(start: number, end: number): number[] {
   const out: number[] = [];
@@ -43,7 +51,7 @@ export function ticks(start: number, end: number): number[] {
 
 /** When somebody's hands are free, said as an estimate; past it, the estimate was wrong and no new one is made up. */
 export function freeAt(until: number, now: number, timezone: string): string {
-  return until <= now ? "เกินเวลาที่คาด" : `ว่างราว ${clock(until, timezone)}`;
+  return until <= now ? "เกินเวลาประเมิน" : `ว่างราว ${clock(until, timezone)}`;
 }
 
 export function clock(ms: number, timezone: string): string {

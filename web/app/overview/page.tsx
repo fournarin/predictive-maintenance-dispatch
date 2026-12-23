@@ -1,4 +1,4 @@
-import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, X } from "lucide-react";
 import Link from "next/link";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
@@ -6,16 +6,16 @@ import { NotYours, Shell } from "@/app/ui/shell";
 import { OfflineWatch } from "@/app/ui/v2/offline";
 import { DeskShell } from "@/app/ui/v3/desk";
 import { Signal } from "@/app/ui/v3/signal";
-import { bannerFor } from "@/lib/banners";
-import { floor as readFloor } from "@/lib/control";
+import { floor as readFloor, type PersonOnShift } from "@/lib/control";
 import { machineDetail } from "@/lib/floor";
 import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { clock } from "@/lib/v3/shift";
+import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
-import { Ask, Queue, type Place, type Waiting } from "./ask";
+import { cars } from "@/app/board/parts";
+import { Ask, Queue, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
 import { FloorPlan } from "./floor-plan";
 import { Shift } from "./shift";
@@ -35,7 +35,7 @@ const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า",
 export default async function OverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string; do?: string; confirmed?: string; rejected?: string; given?: string; to?: string; error?: string }>;
+  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; given?: string; to?: string; error?: string }>;
 }) {
   const account = await requireAccount();
   if (account.role !== "supervisor" && account.role !== "engineer") {
@@ -48,6 +48,7 @@ export default async function OverviewPage({
   const params = await searchParams;
   const [floor, offered, round] = await Promise.all([readFloor(), proposals(), currentRound()]);
   const tz = floor.timezone;
+  const now = Date.parse(floor.at);
   const jobs = await mapLimit(offered, API_PARALLEL, async (one) => ({ one, job: await ticketAt(one.ref) }));
   const waiting = jobs
     .filter((row): row is Waiting => row.job !== null)
@@ -56,63 +57,84 @@ export default async function OverviewPage({
   const places = new Map<string, Place>(
     floor.lines.flatMap((line) => line.stations.flatMap((station) => station.machines.map((machine) => [machine.machine_id, { machine, station, line }] as const))),
   );
-  // The one asked for; else the first question; else the worst thing on the floor.
+  // The question asked for, or the machine; else the first question; else the worst thing on the floor.
   const worst = [...places.values()].find((place) => place.machine.state === "over_threshold") ?? [...places.values()].find((place) => place.machine.state !== "normal");
-  const id = (params.m && places.has(params.m) ? params.m : null) ?? waiting.find((row) => places.has(row.job.machine_id))?.job.machine_id ?? worst?.machine.machine_id ?? null;
-  const place = id ? places.get(id)! : null;
-  const asked = waiting.find((row) => row.job.machine_id === id) ?? null;
+  const asked =
+    waiting.find((row) => row.one.ref === params.wo) ??
+    (params.m ? waiting.find((row) => row.job.machine_id === params.m) : waiting.find((row) => places.has(row.job.machine_id))) ??
+    null;
+  const id = asked?.job.machine_id ?? (params.m && places.has(params.m) ? params.m : null) ?? worst?.machine.machine_id ?? null;
+  const place = id ? (places.get(id) ?? null) : null;
   const [detail, job] = await Promise.all([
     id ? machineDetail(id).catch(() => null) : null,
     asked ? asked.job : place?.machine.order_ref ? ticketAt(place.machine.order_ref) : null,
   ]);
 
-  // An offer nobody has answered has no time yet: the most important would go first.
+  // Open work nobody has been offered: held by the gate, put aside, or no hands for it.
+  const reasons = new Map([...round.unassigned, ...round.set_aside.map((one) => ({ ...one, why: `คุณพักไว้ ${one.why}` })), ...round.held].map((one) => [one.ref, one.why]));
+  const unsent = [...places.values()].flatMap((one) => {
+    const why = one.machine.order_status === "queued" && one.machine.order_ref ? reasons.get(one.machine.order_ref) : undefined;
+    return why ? [{ place: one, why }] : [];
+  });
+
+  // An offer nobody has answered has no time yet: the most important would go
+  // first. Whoever is free, or free soonest, comes first in the list of people.
   const turn = new Map(waiting.map((row, index) => [row.one.ref, index]));
-  const people = floor.people.map((person) => ({
-    ...person,
-    stretches: [...person.stretches].sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
-  }));
+  const busy = (person: PersonOnShift) => lay(person.stretches, 0, Infinity, now).filter((one) => one.state === "now" || one.state === "held");
+  const people = floor.people
+    .map((person) => ({
+      ...person,
+      stretches: [...person.stretches].sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
+    }))
+    .sort((a, b) => (busy(a).at(-1)?.until ?? 0) - (busy(b).at(-1)?.until ?? 0));
+  const free = people.filter((person) => busy(person).length === 0).length;
 
   const href = (machine: string) => `/overview?m=${encodeURIComponent(machine)}`;
-  const free = floor.people.filter((person) => !person.stretches.some((one) => one.state === "now" || one.state === "held")).length;
-  const left = floor.shift_ends_at ? Math.max(0, Math.round((Date.parse(floor.shift_ends_at) - Date.parse(floor.at)) / 60_000)) : null;
-  const down = [...places.values()].filter((one) => one.machine.state === "over_threshold").length;
+  const open = (ref: string) => `/overview?wo=${encodeURIComponent(ref)}`;
+  const here = asked ? open(asked.one.ref) : id ? href(id) : "/overview";
+  const left = floor.shift_ends_at ? Math.max(0, Math.round((Date.parse(floor.shift_ends_at) - now) / 60_000)) : null;
+  const lost = asked ? cars(asked.one) : null;
 
-  const said: string[] = [];
-  for (const [verb, ref] of [["confirmed", params.confirmed], ["rejected", params.rejected]] as const) {
-    if (!ref) continue;
-    const ticket = await ticketAt(ref);
-    const at = ticket ? places.get(ticket.machine_id) : undefined;
-    const names = floor.people.filter((person) => person.stretches.some((one) => one.ref === ref)).map((person) => person.name);
-    said.push(bannerFor(verb, ref, at ? ticket?.title : undefined, names));
-  }
-  if (params.given) {
-    const ticket = await ticketAt(params.given);
-    said.push(`ส่ง${ticket ? `งาน ${ticket.title}` : ` ${params.given}`} ให้ ${params.to ?? "ช่างที่คุณเลือก"} แล้ว`);
-  }
+  // What the last press did, by machine and by name, with the way to it.
+  const done = params.given ?? params.confirmed ?? params.rejected ?? null;
+  const about = done ? await ticketAt(done) : null;
+  const to = people.filter((person) => person.stretches.some((one) => one.ref === done)).map((person) => person.name);
+  const said =
+    done === null
+      ? null
+      : params.rejected
+        ? `พักงาน ${about?.machine_id ?? done} ไว้จนจบกะ เรียกกลับได้ที่หน้าใบงาน`
+        : `ส่งงาน ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว รอเริ่มงาน`;
 
   return (
-    <DeskShell account={account} current="/overview" waiting={waiting.length}>
+    <DeskShell
+      account={account}
+      current="/overview"
+      waiting={waiting.length}
+      status={
+        <p className="ctl-clock">
+          <b>{`${floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"} ${clock(now, tz)}`}</b>
+          {left !== null && <span>{`เหลือ ${Math.floor(left / 60)} ชม. ${left % 60} นาที`}</span>}
+        </p>
+      }
+    >
       <OfflineWatch />
       <KeepFresh seconds={60} />
       <div className="ctl">
         <h1 className="sr-only">ภาพรวม</h1>
         <div className="ctl-main">
-          <section className="ctl-floor" aria-label="ผังสายการผลิต">
+          <section className="ctl-floor" aria-labelledby="floor-h">
             <header className="ctl-head">
-              <p>
-                <b>{floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"}</b>
-                {left !== null && <span className="label">{` เหลือ ${Math.floor(left / 60)} ชม. ${left % 60} นาที`}</span>}
-              </p>
+              <h2 id="floor-h">ผังสายการผลิต</h2>
               <ul className="ctl-legend" aria-label="ความหมายของสัญลักษณ์">
-                <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`เกินเกณฑ์ ${down}`}</li>
+                <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`เกินเกณฑ์ ${count(places, "over_threshold")}`}</li>
                 <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกิน ${count(places, "predicted")}`}</li>
                 <li><span className="ctl-dot reported" aria-hidden="true" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
-                <li><span className="ctl-dot tight" aria-hidden="true" />คอขวดของสาย</li>
+                <li><span className="ctl-dot tight" aria-hidden="true" />คอขวด</li>
               </ul>
             </header>
-            <FloorHover machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>
-              <FloorPlan floor={floor} selected={id} href={href} />
+            <FloorHover selected={id} machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>
+              <FloorPlan floor={floor} selected={id} stopped={asked && lost ? { machine: asked.job.machine_id, cars: lost, ahead: asked.job.finding_kind === "predicted" } : null} href={href} />
             </FloorHover>
           </section>
 
@@ -138,46 +160,48 @@ export default async function OverviewPage({
           </section>
 
           <section className="ctl-card" aria-labelledby="shift-h">
-            <h2 id="shift-h">
-              ช่างในกะ <span className="label">{`ว่าง ${free} จาก ${floor.people.length}`}</span>
-            </h2>
+            <header className="ctl-head">
+              <h2 id="shift-h">
+                ช่างในกะ <span className="label">{`ว่าง ${free} จาก ${people.length}`}</span>
+              </h2>
+              <ul className="ctl-legend" aria-label="ความหมายของแถบ">
+                <li><span className="ctl-key now" aria-hidden="true" />กำลังทำ</li>
+                <li><span className="ctl-key held" aria-hidden="true" />ส่งแล้ว</li>
+                <li><span className="ctl-key offered" aria-hidden="true" />รอยืนยัน</li>
+              </ul>
+            </header>
             <Shift floor={{ ...floor, people }} href={href} />
           </section>
         </div>
 
         <aside className="ctl-side" aria-label="สิ่งที่ต้องตัดสินใจ">
-          {said.map((one) => (
-            <p className="bd3-callout ok" role="status" key={one}>
-              <CircleCheck size={18} aria-hidden="true" />
-              <span>{one}</span>
-            </p>
-          ))}
-          {params.error && (
-            <p className="bd3-callout bad" role="alert">
-              <CircleAlert size={18} aria-hidden="true" />
-              <span>{params.error}</span>
-            </p>
-          )}
           {place ? (
             <Ask
               place={place}
               job={job}
               proposal={asked?.one ?? null}
-              people={floor.people}
+              why={job ? (reasons.get(job.ref) ?? null) : null}
+              people={people}
               at={floor.at}
               timezone={tz}
               asking={params.do === "aside"}
-              here={({ aside }) => `${href(place.machine.machine_id)}${aside ? "&do=aside" : ""}`}
+              here={({ aside }) => `${here}${aside ? "&do=aside" : ""}`}
             />
           ) : (
             <section className="ctl-ask">
               <h2>ทุกเครื่องปกติ</h2>
-              <p className="label">{`ไม่มีเรื่องรอคุณตัดสินใจ ข้อมูลเมื่อ ${clock(Date.parse(floor.at), tz)}`}</p>
+              <p className="label">{`ไม่มีเรื่องรอคุณตัดสินใจ ข้อมูลเมื่อ ${clock(now, tz)}`}</p>
             </section>
           )}
           <section className="ctl-next" aria-labelledby="next-h">
-            <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณตัดสินใจ"}</h2>
-            <Queue waiting={waiting} selected={id} href={href} />
+            <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
+            <Queue waiting={waiting} selected={asked?.one.ref ?? null} href={open} />
+            {unsent.length > 0 && (
+              <>
+                <h3>{`ยังไม่มีคนรับ ${unsent.length} งาน`}</h3>
+                <Unsent rows={unsent.slice(0, 4)} href={href} />
+              </>
+            )}
             {round.held.length > 0 && (
               <Link className="ctl-held" href="/board">
                 <span>
@@ -189,6 +213,20 @@ export default async function OverviewPage({
             )}
           </section>
         </aside>
+
+        {/* Over the page, not in it: nothing moves under the next press. */}
+        {(said || params.error) && (
+          <div className={params.error ? "ctl-said bad" : "ctl-said"} role={params.error ? "alert" : "status"}>
+            {params.error ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}
+            <p>
+              {params.error ?? said}
+              {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
+            </p>
+            <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
+              <X size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </div>
     </DeskShell>
   );
