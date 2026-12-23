@@ -30,6 +30,9 @@ test("machines stand on both sides, the first half above", () => {
 test("a name breaks between words and never into three lines", () => {
   assert.deepEqual(twoLines(["ติดตั้ง", "หลังคา"], 66), ["ติดตั้ง", "หลังคา"]);
   assert.deepEqual(twoLines(["ติดตั้ง", "หลังคา"], 200), ["ติดตั้งหลังคา"]);
+  // Two lines of like length, never one word alone, and never a hyphen at the start of a line.
+  assert.deepEqual(twoLines(["ส่ง", "ตัวถัง", "เข้า", "ห้อง", "สี"], 100), ["ส่งตัวถัง", "เข้าห้องสี"]);
+  assert.deepEqual(twoLines(["ประกบ", "พื้น", "หน้า", "-", "หลัง"], 90), ["ประกบพื้น", "หน้า-หลัง"]);
   assert.equal(twoLines(["เชื่อม", "เสริม", "ความ", "แข็งแรง"], 60).length, 2);
   assert.match(twoLines(["สถานี", "ที่", "ชื่อยาว", "มาก", "จน", "ไม่", "พอดี", "สองบรรทัด"], 66)[1]!, /…$/);
 });

@@ -66,8 +66,8 @@ test("on a phone the list comes first and a job is its own page", async ({ brows
   const { context, page } = await as(browser, "sup-1", { width: 390, height: 844 });
   await page.goto("/board");
   await expect(page.locator(".v3-mnav")).toBeVisible();
-  await expect(page.locator("aside.v3-sidebar")).toBeHidden();
-  await expect(page.locator(".v3-mtop")).toContainText("ข้อมูลจำลอง");
+  await expect(page.locator(".v3-top-nav")).toBeHidden();
+  await expect(page.locator(".v3-sim-tag")).toContainText("จำลอง");
   await page.locator(".bd3-card").first().click();
   const confirm = page.locator(".bd3-confirm");
   await expect(confirm).toBeInViewport();

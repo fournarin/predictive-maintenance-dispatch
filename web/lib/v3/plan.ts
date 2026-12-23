@@ -12,9 +12,9 @@ export const PLAN = {
   station: 64,
   belt: 34,
   robot: 27,
-  tag: 21,
-  name: 34,
-  gap: 13,
+  tag: 20,
+  name: 32,
+  gap: 9,
 } as const;
 
 /** How far a robot's base stands from the edge of the belt. */
@@ -77,7 +77,8 @@ export function plan(lines: readonly (readonly PlanStation[])[]): { height: numb
       stations: at.map((one, index) => {
         const before = at[index - 1];
         const after = at[index + 1];
-        const room = Math.min(before ? one.cx - before.cx : Infinity, after ? after.cx - one.cx : Infinity);
+        // Up to the neighbour's name, and at the end of a line up to the picture's edge.
+        const room = Math.min(before ? one.cx - before.cx : Infinity, after ? after.cx - one.cx : 2 * (PLAN.width - one.cx));
         return {
           x: one.x,
           cx: one.cx,
@@ -107,16 +108,18 @@ function spots(cx: number, cy: number, count: number): Spot[] {
   });
 }
 
-/** A station's name in at most two lines, broken only between Thai words; what still does not fit ends in "…". */
+/** A name in at most two lines of like length, broken only between Thai words; what still does not fit ends in "…". */
 export function twoLines(pieces: readonly string[], room: number): string[] {
   const most = Math.max(6, Math.floor((room - 6) / 8)); // 8 px: a Thai base letter at the size the picture sets
-  const lines: string[] = [""];
-  for (const piece of pieces) {
-    const now = lines[lines.length - 1]!;
-    if (now !== "" && letters(now + piece) > most && lines.length < 2) lines.push(piece.trimStart());
-    else lines[lines.length - 1] = now + piece;
-  }
-  return lines.map((one) => cut(one.trim(), most + 2)).filter(Boolean);
+  const whole = pieces.join("").trim();
+  if (letters(whole) <= most) return [whole];
+  const breaks = pieces
+    .slice(1)
+    .map((_, index) => [pieces.slice(0, index + 1).join("").trim(), pieces.slice(index + 1).join("").trim()] as const)
+    .filter(([first, second]) => first && second && !first.endsWith("-") && !second.startsWith("-"));
+  const longer = (pair: readonly [string, string]) => Math.max(letters(pair[0]), letters(pair[1]));
+  const best = breaks.sort((a, b) => longer(a) - longer(b))[0] ?? [whole];
+  return best.map((one) => cut(one, most + 2));
 }
 
 function cut(text: string, most: number): string {

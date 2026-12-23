@@ -168,9 +168,6 @@ export default async function BoardPage({
     <DeskShell account={account} current="/board" waiting={waiting.length}>
       <OfflineWatch />
       <KeepFresh />
-      <p className="bd3-offline" role="status">
-        {`ข้อมูลเมื่อ ${plantTime(round.at, tz)} · ระบบไม่ตอบ · ยังยืนยันงานไม่ได้จนกว่าจะเชื่อมต่อได้`}
-      </p>
       <div className="bd3">
         <PageHeader
           title="ใบงาน"

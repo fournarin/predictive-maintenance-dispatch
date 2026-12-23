@@ -727,6 +727,19 @@ html[data-theme="dark"] .v3-theme svg:last-child {
   display: none;
 }
 
+/* Out of reach: the picture stays and says it is old. */
+.v3-stale {
+  display: none;
+  padding: var(--s2) var(--s4);
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+html[data-offline] .v3-stale {
+  display: block;
+}
+
 /* Never quiet enough to miss: outlined in ink, on every screen (REQ-G-11). */
 .v3-sim-tag {
   flex: none;
@@ -1220,4 +1233,25 @@ html[data-theme="dark"] .v3-theme svg:last-child {
 
 .comment-form .btn {
   justify-self: start;
+}
+
+/* A whole screen that could not be drawn. */
+.v3-down {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--s6);
+}
+
+.v3-down > section {
+  display: grid;
+  gap: var(--s3);
+  max-width: 520px;
+}
+
+.v3-down > section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s2);
 }

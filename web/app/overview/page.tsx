@@ -166,7 +166,7 @@ export default async function OverviewPage({
               </h2>
               <ul className="ctl-legend" aria-label="ความหมายของแถบ">
                 <li><span className="ctl-key now" aria-hidden="true" />กำลังทำ</li>
-                <li><span className="ctl-key held" aria-hidden="true" />ส่งแล้ว</li>
+                <li><span className="ctl-key sent" aria-hidden="true" />ส่งแล้ว</li>
                 <li><span className="ctl-key offered" aria-hidden="true" />รอยืนยัน</li>
               </ul>
             </header>

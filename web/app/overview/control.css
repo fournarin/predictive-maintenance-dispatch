@@ -376,7 +376,12 @@
 
 .sig-chart {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s1);
+  min-width: 0;
+}
+
+.sig-chart > * {
   min-width: 0;
 }
 
@@ -406,23 +411,19 @@
 
 .sig-tabs {
   display: flex;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-}
-
-.sig-head > .sig-tabs:first-child {
-  margin-left: -10px;
 }
 
 .v3 .sig-tabs button {
   flex: none;
   white-space: nowrap;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-badge);
+  border-radius: 0;
   background: transparent;
   color: var(--ink-3);
   font-size: var(--text-label);
@@ -435,9 +436,9 @@
 }
 
 .v3 .sig-tabs button[aria-pressed="true"] {
-  background: var(--bg-selected);
   color: var(--ink);
   font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
 }
 
 .sig-plot {
@@ -654,7 +655,7 @@
   background: var(--ink);
 }
 
-.ctl-key.held {
+.ctl-key.sent {
   border: 1.5px solid var(--line-strong);
 }
 
@@ -707,7 +708,7 @@
   display: grid;
   gap: var(--s3);
   /* The panel keeps its height from one job to the next, so the list under it stays where it was. */
-  grid-template-rows: minmax(468px, auto) 1fr;
+  grid-template-rows: minmax(448px, auto) minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -775,12 +776,16 @@
   border-top: 1px solid var(--line);
 }
 
-.ctl-cost p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--s2);
+.ctl-lost {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+}
+
+.ctl-lost p:first-child {
   font-size: 17px;
+  white-space: nowrap;
 }
 
 .ctl-cost b {
@@ -1006,6 +1011,28 @@
   font-size: 17px;
 }
 
+/* Being read: the cards where they will be, breathing slowly, and still for a reader who asked for that. */
+.ctl-wait {
+  min-height: 200px;
+  animation: ctl-wait 1.6s ease-in-out infinite alternate;
+}
+
+.ctl-wait.floor {
+  min-height: 560px;
+}
+
+@keyframes ctl-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctl-wait {
+    animation: none;
+  }
+}
+
 /* What the last press did: over the page, at the corner the eye leaves by. */
 .ctl-said {
   position: fixed;
@@ -1052,6 +1079,22 @@
 
 .ctl-held > span {
   display: grid;
+}
+
+/* The question stays beside the floor while the page scrolls; a long list scrolls in its own card. */
+@media (min-width: 1280px) and (min-height: 760px) {
+  .ctl-side {
+    position: sticky;
+    top: calc(var(--top-h) + var(--s3));
+    align-self: start;
+    height: calc(100dvh - var(--top-h) - 2 * var(--s3));
+  }
+
+  .ctl-next {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 
 /* A smaller desk: the floor is drawn smaller, so its words are set larger to stay 14 px. */
@@ -1136,8 +1179,20 @@
     min-height: 44px;
   }
 
+  /* Name over the bars, so an hour is wide enough to hold a job's number. */
   .ctl-shift {
-    --who: 132px;
+    --who: 0px;
+  }
+
+  .ctl-shift li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+    padding: var(--s1) 0 var(--s2);
+  }
+
+  .ctl-shift-who {
+    display: flex;
+    gap: var(--s2);
   }
 
   .ctl-said {

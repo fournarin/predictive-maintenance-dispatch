@@ -112,12 +112,16 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
         {lost === null ? (
           <p className="label">ผังสายยังบอกไม่ได้ว่าจะเสียกี่คัน</p>
         ) : (
-          <p>
-            <b>{lost}</b> คัน
-            <span className="label">{`ที่จะเสีย ถ้าต้องหยุดเครื่องซ่อม${job ? ` ${minutesText(job.estimated_minutes)}` : ""}`}</span>
-          </p>
+          <div className="ctl-lost">
+            <p>
+              <b>{lost}</b> คัน
+            </p>
+            <p className="label">
+              {`ที่จะเสีย ถ้าต้องหยุดเครื่องซ่อม${job ? ` ${minutesText(job.estimated_minutes)}` : ""}`}
+              {station.bottleneck && station.buffer_units === 0 && " เพราะเป็นคอขวดที่ไม่มีรถสำรอง"}
+            </p>
+          </div>
         )}
-        {station.bottleneck && station.buffer_units === 0 && <p className="label">สถานีนี้เป็นคอขวดและไม่มีรถสำรองให้สถานีถัดไป</p>}
         {job?.steps.length === 0 && <p className="label">งานนี้ยังไม่มีขั้นตอนที่อนุมัติ</p>}
       </div>
       {asking ? (

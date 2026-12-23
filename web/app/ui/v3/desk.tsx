@@ -76,6 +76,10 @@ export async function DeskShell({
         signOut={signOut}
         status={status}
       />
+      {/* Drawn by the mark OfflineWatch and KeepFresh put on the page. */}
+      <p className="v3-stale" role="status">
+        ติดต่อระบบไม่ได้ จอนี้คือข้อมูลก่อนขาดการติดต่อ ถ้าเพิ่งกดส่งงาน ให้ดูที่ใบงานก่อนกดซ้ำ
+      </p>
       <main className="v3-content">{children}</main>
     </div>
   );
