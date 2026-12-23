@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
-import { DANGER, HAZARD_TITLE } from "@/app/work/[ref]/steps/energy";
+import { DANGER, HAZARD_TITLE, SignalWord } from "@/app/work/[ref]/steps/energy";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { Approved, Clock, Me, PhoneFrame, Row, Th } from "@/app/ui/v2/frame";
 import { LockBar, Sign } from "@/app/ui/v2/signs";
@@ -18,9 +18,8 @@ import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { currentRound, myLocks, myWork, proposals, toolNames, type IsolationPoint, type Reading, type Ticket } from "@/lib/work";
 import { MyLocks } from "@/app/work/my-locks";
-import { StatePill } from "@/app/ui/v3/parts";
+import { Badge } from "@/app/overview/floor-plan";
 import { readJobTab, stepState, type JobTab } from "@/lib/v3/job";
-import { priorityPill } from "@/lib/v3/status";
 
 /**
  * One job, not a menu - the way a ride-hailing app hands a driver one trip
@@ -91,9 +90,6 @@ export default async function WorkPage({
                 : "เมื่อมีงานใหม่ จะขึ้นที่หน้านี้ทันที"}
             </Th>
           </p>
-          <p className="muted" style={{ marginTop: 8 }}>
-            <Th>{round.summary}</Th>
-          </p>
         </div>
         <nav className="sec rows" aria-label="ทางเลือกอื่น">
           <Row icon={<Megaphone size={24} aria-hidden />} label="แจ้งซ่อมเครื่องที่เจอปัญหา" sub="เลือกสถานีและเครื่อง ไม่ต้องพิมพ์" href="/report" />
@@ -155,7 +151,10 @@ export default async function WorkPage({
             <Th>{symptom}</Th>
           </h1>
           <p className="tk-why">
-            <StatePill value={priorityPill(job)} /> <span>{bandFor(job).label}</span>
+            <svg viewBox="-14 -14 28 28" width={24} height={24} aria-hidden="true">
+              <Badge state={job.finding_kind === "predicted" ? "predicted" : job.finding_kind === "detected" ? "over_threshold" : "reported"} />
+            </svg>
+            <Th>{bandFor(job).label}</Th>
           </p>
           {/* The interval always with the time (ADR-123). */}
           {job.eta && job.eta_confidence_minutes !== null && (
@@ -164,10 +163,13 @@ export default async function WorkPage({
             </p>
           )}
           {/* Written by the backend when the job was created, never here; the
-              "<symptom> ที่เครื่อง <machine> · " it opens with is the heading above. */}
-          <p>
-            <Th>{withoutHeading(job.reason, symptom)}</Th>
-          </p>
+              "<symptom> ที่เครื่อง <machine> · " it opens with is the heading above.
+              A forecast's is the heading and the line above it once more. */}
+          {!job.eta && (
+            <p>
+              <Th>{withoutHeading(job.reason, symptom)}</Th>
+            </p>
+          )}
           {seen !== null && (
             <p className="muted">
               <Th>{seen}</Th>
@@ -341,14 +343,16 @@ function Dangers({ steps, points }: { steps: Ticket["steps"]; points: IsolationP
   const danger = hazards.some((code) => DANGER.has(code));
   return (
     <section className="tk-card tk-danger" aria-labelledby="dan-h">
-      {hazards.length > 0 && <span className={`sig ${danger ? "sig-danger" : "sig-caution"}`}>{danger ? "อันตราย" : "ข้อควรระวัง"}</span>}
-      <h2 id="dan-h">{points.length > 0 ? `ล็อก ${points.length} จุดก่อนแตะเครื่อง` : "ระวังก่อนแตะเครื่อง"}</h2>
-      <div className="tk-signs">
-        {points.length > 0 && <Sign code="M021" />}
-        {hazards.map((code) => (
-          <Sign key={code} code={code} />
-        ))}
+      {hazards.length > 0 && <SignalWord danger={danger} />}
+      <div className="tk-doing">
+        <div className="tk-signs">
+          {points.length > 0 && <Sign code="M021" />}
+          {hazards.map((code) => (
+            <Sign key={code} code={code} />
+          ))}
+        </div>
       </div>
+      <h2 id="dan-h">{points.length > 0 ? `ล็อก ${points.length} จุดก่อนแตะเครื่อง` : "ระวังก่อนแตะเครื่อง"}</h2>
       {points.length > 0 && (
         <ul>
           {points.map((point) => (
@@ -390,9 +394,11 @@ function Part({ title, end, children }: { title: string; end: ReactNode; childre
  */
 function ReadingBox({ reading, forecast }: { reading: Reading; forecast: string | null }) {
   const unit = reading.unit ? (UNIT[reading.unit] ?? reading.unit) : "";
-  const rows: { label: string; value: number; unit: string }[] = [];
-  if (reading.value !== null) rows.push({ label: "ตอนนี้", value: reading.value, unit });
-  if (reading.threshold !== null) rows.push({ label: "เกณฑ์", value: reading.threshold, unit });
+  const rows: { label: string; value: number | string; unit: string }[] = [];
+  // A switch has two positions and no unit: said in the words its chart uses.
+  const onOff = reading.unit === "bool";
+  if (reading.value !== null) rows.push(onOff ? { label: "ตอนนี้", value: reading.value === reading.threshold ? "ปกติ" : "แจ้งเตือน", unit: "" } : { label: "ตอนนี้", value: reading.value, unit });
+  if (reading.threshold !== null && !onOff) rows.push({ label: "เกณฑ์", value: reading.threshold, unit });
   if (reading.slope_per_hour !== null) {
     rows.push({ label: reading.slope_per_hour >= 0 ? "เพิ่มขึ้น" : "ลดลง", value: Math.abs(reading.slope_per_hour), unit: `${unit}/ชม.` });
   }
@@ -400,7 +406,9 @@ function ReadingBox({ reading, forecast }: { reading: Reading; forecast: string 
   return (
     <section className="sec" aria-labelledby="sig-h">
       <h2 id="sig-h">
-        <Th>{reading.metric_title ?? reading.metric_name}</Th>
+        <span>
+          <Th>{reading.metric_title ?? reading.metric_name}</Th>
+        </span>
       </h2>
       {/* A row a value: three across was wider than the phone. */}
       <dl className="tk-card tk-reads">
@@ -408,7 +416,7 @@ function ReadingBox({ reading, forecast }: { reading: Reading; forecast: string 
           <div key={row.label}>
             <dt>{row.label}</dt>
             <dd>
-              <b>{figure(row.value)}</b> {row.unit}
+              <b>{typeof row.value === "number" ? figure(row.value) : row.value}</b> {row.unit}
             </dd>
           </div>
         ))}
@@ -562,7 +570,7 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
               }
             : null;
         return (
-          <li key={n} className={`v3-stepcard ${state}${signal ? " energy" : ""}`}>
+          <li key={n} className={`v3-stepcard ${state}${signal?.tone === "sig-danger" ? " danger" : ""}`}>
             <div className="v3-stepcard-h">
               <span className="v3-stepcard-n">{n}</span>
               <span className="v3-stepcard-t">

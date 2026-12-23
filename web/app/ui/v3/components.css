@@ -1117,23 +1117,19 @@ html[data-offline] .v3-stale {
   margin: 0;
   padding: var(--s3) var(--s4);
   border-radius: var(--r-card);
-  border-left: 4px solid var(--line-strong);
   background: var(--bg-subtle);
   color: var(--ink);
 }
 
 .v3 .v3-note.ok {
-  border-left-color: var(--ok);
   background: var(--ok-tint);
 }
 
 .v3 .v3-note.bad {
-  border-left-color: var(--danger);
   background: var(--danger-tint);
 }
 
 .v3 .v3-note.warn {
-  border-left-color: var(--warn-mark);
   background: var(--warn-tint);
 }
 

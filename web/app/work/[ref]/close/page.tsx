@@ -65,7 +65,6 @@ export default async function ClosePage({
     anybodyLocked: (job.confirmations ?? []).some((one) => one.item === "locked"),
     restoreLeft: restore >= 0 ? `ขั้น ${restore + 1} “${job.steps[restore]!.text_th ?? job.steps[restore]!.text}”` : null,
   };
-  const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
 
   const top = (
     <>
@@ -74,7 +73,7 @@ export default async function ClosePage({
       </Link>
       <div className="tk-title">
         <h1>ปิดงาน</h1>
-        <small>{[job.machine_id, symptom].join(" ")}</small>
+        <small>{[job.machine_id, job.station_name].filter(Boolean).join(" ")}</small>
       </div>
     </>
   );

@@ -179,7 +179,7 @@ export default async function StepsPage({
       )}
 
       <section className="v-card step" aria-label={`ขั้นที่ ${at}`}>
-        <KindHeader step={current} revision={job.approval?.revision ?? null} />
+        <KindHeader step={current} />
         <p className="th">
           <Th>{current.text_th ?? current.text}</Th>
         </p>
@@ -364,13 +364,13 @@ export default async function StepsPage({
             icon={<History size={24} aria-hidden />}
             label="ครั้งก่อนที่เครื่องนี้"
             sub={`${history.length} ครั้ง${signalsAreSynthetic() ? " · จำลอง" : ""}`}
-            href="/work#hist-h"
+            href="/work?tab=history"
           />
         )}
         <Row
           icon={<ArrowRightLeft size={24} aria-hidden />}
           label="ส่งต่องาน"
-          sub={`ให้คนอื่นทำต่อ บันทึกว่าถึงขั้น ${at} จาก ${total}`}
+          sub={`บันทึกว่าถึงขั้น ${at} จาก ${total}`}
           href={`/work/${encodeURIComponent(job.ref)}/handover?reached=${at}`}
         />
         <Row

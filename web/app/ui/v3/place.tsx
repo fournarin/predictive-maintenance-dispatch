@@ -1,8 +1,7 @@
 import "./floor.css";
-import { Load, Robot } from "@/app/overview/floor-plan";
+import { Load, Robot, signPieces } from "@/app/overview/floor-plan";
 import { Th } from "@/app/ui/v2/frame";
 import type { PlanLine } from "@/lib/control";
-import { thaiPieces } from "@/lib/thai";
 import { twoLines } from "@/lib/v3/plan";
 import type { Ticket } from "@/lib/work";
 
@@ -28,26 +27,33 @@ export function PlaceHead({ job, plan = null }: { job: Ticket; plan?: PlanLine[]
   );
 }
 
+const signLines = (name: string, room: number) => twoLines(signPieces(name), room);
+
 const WIDTH = 280;
 const MID = WIDTH / 2;
 /** Centre to centre. Not to the buffer's scale: this answers "which robot", not "how far". */
-const STEP = 116;
+const STEP = 112;
 const BELT = 34;
-const TOP = 26;
-const CY = TOP + 27 + BELT / 2;
 
 function Strip({ line, machine }: { line: PlanLine; machine: string }) {
   const here = line.stations.findIndex((station) => station.machines.some((one) => one.machine_id === machine));
   const near = [here - 1, here, here + 1].filter((index) => index >= 0 && index < line.stations.length);
   const first = here === 0 ? MID - 34 : 0;
   const last = here === line.stations.length - 1 ? MID + 34 : WIDTH;
+  const mine = line.stations[here]!.machines;
+  // The pointer stands clear of the robot and of the names, on whichever side the machine is.
+  const over = mine.findIndex((one) => one.machine_id === machine) < Math.ceil(mine.length / 2);
+  const CY = (over ? 18 : 1) + 27 + BELT / 2;
+  const names = CY + (over ? 61 : 78);
+  const signs = near.map((index) => (line.stations[index]!.name ? signLines(line.stations[index]!.name!, 88) : []));
+  const height = names + (Math.max(1, ...signs.map((one) => one.length)) - 1) * 18 + 6;
   return (
-    <svg className="fp tk-strip" viewBox={`0 0 ${WIDTH} ${CY + 80}`} role="img" aria-label={`ตำแหน่งในสาย: สถานีที่ ${here + 1} จาก ${line.stations.length}`}>
+    <svg className="fp tk-strip" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={`ตำแหน่งในสาย: สถานีที่ ${here + 1} จาก ${line.stations.length}`}>
       <rect className="fp-belt" x={first} y={CY - BELT / 2} width={last - first} height={BELT} />
-      {near.map((index) => {
+      {near.map((index, n) => {
         const station = line.stations[index]!;
         const cx = MID + (index - here) * STEP;
-        const mine = index === here;
+        const own = index === here;
         const above = Math.ceil(station.machines.length / 2);
         const half = Math.max(32, above * 16);
         return (
@@ -69,16 +75,17 @@ function Strip({ line, machine }: { line: PlanLine; machine: string }) {
                     <Robot flip={!top} lean={x > cx ? -1 : 1} handling={one.model.startsWith("M-")} />
                   </g>
                   {/* The number is in the heading above; here it only needs pointing at. */}
-                  {this_ && <path className="tk-here" d={top ? "M-9-27h18l-9 11z" : "M-9 27h18l-9-11z"} />}
+                  {this_ && <path className="tk-here" d={top ? "M-8-24h16l-8 10z" : "M-8 24h16l-8-10z"} />}
                 </g>
               );
             })}
-            {station.name && (
-              <text className={mine ? "fp-name tight" : "fp-name"} x={mine ? cx : index < here ? 0 : WIDTH} y={CY + 68} textAnchor={mine ? "middle" : index < here ? "start" : "end"}>
-                {/* The neighbours say only their first line: they are there to be recognised, not read. */}
-                {(mine ? [thaiPieces(station.name).join("")] : twoLines(thaiPieces(station.name), 84).slice(0, 1)).join("")}
-              </text>
-            )}
+            <text className={own ? "fp-name tight" : "fp-name"} y={names} textAnchor={own ? "middle" : index < here ? "start" : "end"}>
+              {signs[n]!.map((one, row) => (
+                <tspan key={one} x={own ? cx : index < here ? 0 : WIDTH} dy={row === 0 ? 0 : 18}>
+                  {one}
+                </tspan>
+              ))}
+            </text>
           </g>
         );
       })}
