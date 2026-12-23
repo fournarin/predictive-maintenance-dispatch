@@ -187,6 +187,7 @@ html[data-offline] .bd3-offline {
 .bd3-card-title {
   font-weight: 600;
   line-height: 22px;
+  text-wrap: pretty;
 }
 
 .bd3-card-foot {
@@ -381,7 +382,7 @@ html[data-offline] .bd3-offline {
 
 .bd3-menu-panel .btn {
   width: 100%;
-  justify-content: flex-start;
+  justify-content: space-between;
 }
 
 .bd3-body {
@@ -455,8 +456,13 @@ html[data-offline] .bd3-offline {
 
 .bd3-history li {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   gap: var(--s4);
+}
+
+.bd3-when {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .bd3-form label {
@@ -582,7 +588,18 @@ html[data-offline] .bd3-offline {
     display: none;
   }
 
-  /* No job picked: the list only. */
+  /* A job opened is the page: its list, the switch between views and the hint wait behind "กลับ". */
+  .bd3:has(.has-detail) > .v3-pagehead,
+  .bd3:has(.has-detail) > .guide {
+    display: none;
+  }
+
+  /* No job picked: the list only, and nothing looks picked. */
+  .v3 .no-pick .bd3-card.selected {
+    background: transparent;
+    box-shadow: none;
+  }
+
   .bd3-split.no-pick .bd3-detail {
     display: none;
   }

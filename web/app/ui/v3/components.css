@@ -775,7 +775,7 @@
 .v3-sim-dot {
   display: none;
   justify-self: center;
-  padding: 0 4px;
+  padding: 0;
   border: 1px solid var(--sim-line);
   border-radius: var(--r-badge);
   background: var(--sim-tint);
@@ -783,6 +783,7 @@
   font-size: var(--text-label);
   line-height: 18px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .v3-person {

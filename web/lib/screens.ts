@@ -16,9 +16,9 @@ export type Tab = {
 
 const WORK: Tab = { href: "/work", label: "งานของฉัน", icon: "🔧" };
 const REPORT: Tab = { href: "/report", label: "แจ้งซ่อม", icon: "📣" };
-const BOARD: Tab = { href: "/board", label: "กระดานงาน", icon: "📋" };
-const LINE: Tab = { href: "/overview", label: "สายการผลิต", icon: "🏭" };
-const REVIEW: Tab = { href: "/review", label: "อนุมัติขั้นตอน", icon: "✅" };
+const BOARD: Tab = { href: "/board", label: "ใบงาน", icon: "📋" };
+const LINE: Tab = { href: "/overview", label: "ภาพรวม", icon: "🏭" };
+const REVIEW: Tab = { href: "/review", label: "ตรวจขั้นตอน", icon: "✅" };
 const GAPS: Tab = { href: "/gaps", label: "ยังไม่มีขั้นตอน", icon: "📚" };
 const LOOPS: Tab = { href: "/loops", label: "ข้อเสนอปรับค่า", icon: "📈" };
 const NOTES: Tab = { href: "/notes", label: "บันทึกจากช่าง", icon: "📝" };

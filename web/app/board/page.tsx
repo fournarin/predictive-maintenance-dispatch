@@ -73,7 +73,7 @@ export default async function BoardPage({
   if (account.role !== "supervisor" && account.role !== "engineer") {
     return (
       <Shell account={account} current="/board">
-        <NotYours home={homeFor(account.role)} what="กระดานงานเป็นของหัวหน้ากะ" />
+        <NotYours home={homeFor(account.role)} what="หน้าใบงานเป็นของหัวหน้ากะ" />
       </Shell>
     );
   }
@@ -93,11 +93,9 @@ export default async function BoardPage({
   const tz = round.timezone;
   const now = new Date(round.at);
 
-  // Most important first, by the score that ranked them (fourth trial). Two equal
-  // scores are put in the order of what waiting costs, not of their numbers.
-  const queue = [...waiting].sort(
-    (a, b) => b.priority_score - a.priority_score || (b.downtime_units ?? 0) - (a.downtime_units ?? 0) || a.ref.localeCompare(b.ref),
-  );
+  // Most important first, by the score that ranked them; a tie goes by reference, as
+  // it does on the technician's phone, so the two see one order (ADR-131).
+  const queue = [...waiting].sort((a, b) => b.priority_score - a.priority_score || a.ref.localeCompare(b.ref));
   const skeleton: Omit<Row, "job">[] = [
     ...queue.map((one) => ({ kind: "proposal" as const, ref: one.ref, proposal: one })),
     ...round.unassigned.map((one) => ({ kind: "unassigned" as const, ref: one.ref, why: one.why })),
@@ -263,6 +261,7 @@ export default async function BoardPage({
               <Detail
                 row={selected}
                 after={after}
+                crew={(crew ?? []).filter((one) => one.on_shift)}
                 showSteps={params.pane === "playbook"}
                 asking={params.do === "aside"}
                 href={href}

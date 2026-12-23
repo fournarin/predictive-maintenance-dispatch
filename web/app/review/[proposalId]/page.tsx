@@ -114,7 +114,7 @@ export default async function ProposalPage({
   const pending = draft.status === "pending";
 
   return (
-    <Desk account={account} current="/review" title="อนุมัติขั้นตอน">
+    <Desk account={account} current="/review" title="ตรวจขั้นตอน">
       <p className="rv-back">
         <Link href={`/review?model=${encodeURIComponent(draft.machine_model)}`}>คิวรีวิว</Link>
         <span className="muted">{` · ${draft.machine_model}`}</span>

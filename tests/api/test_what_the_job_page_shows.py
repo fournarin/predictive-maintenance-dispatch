@@ -200,6 +200,8 @@ class TestTheTicketCarriesItsEvidence:
         body = _ticket(_as(world["client"], TECHNICIAN), world["predicted"])
         assert body["station"] == "สถานี 3"
         assert body["station_name"] == "ติดตั้งหลังคา"
+        # Station numbers start again on every line, so the line goes with them.
+        assert body["line_name"] == "ตัวถังหลัก"
         assert body["machine_model"] == "R-2000iC"
 
     def test_who_approved_the_steps_and_whom_to_ask(self, world: dict[str, Any]) -> None:

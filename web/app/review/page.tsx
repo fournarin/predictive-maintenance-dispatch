@@ -60,7 +60,7 @@ export default async function ReviewQueuePage({
     groups.find((group) => group.machine_model === asked) ?? groups[0];
 
   return (
-    <Desk account={account} current="/review" title="อนุมัติขั้นตอน">
+    <Desk account={account} current="/review" title="ตรวจขั้นตอน">
       <h2 className="rq-h rq-top">คิวรีวิว · ร่างที่รอวิศวกรตรวจ</h2>
       <FirstVisit screen="review-queue">ช่างจะได้ขั้นตอนเมื่อคุณอนุมัติเท่านั้น แตะร่างเพื่อเทียบทีละขั้นกับหน้าคู่มือ</FirstVisit>
 
