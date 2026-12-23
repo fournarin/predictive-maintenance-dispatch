@@ -191,6 +191,76 @@ jobs:
       - name: the image builds (ADR-029)
         run: docker build -t pdm-web:ci .
 
+  screens:
+    name: tier 2 - the screens, in a browser
+    runs-on: ubuntu-latest
+    # The flows and the axe scan of ADR-144, which had only ever run on a laptop:
+    # a check nobody runs goes stale without a red line.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pdm
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: pdm_e2e
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports: ["5432:5432"]
+    env:
+      SIGNAL_SOURCE: synthetic
+      QDRANT_URL: http://localhost:6333
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --frozen
+      - run: npm ci && npm run build
+        working-directory: web
+
+      - name: the flows and the accessibility scan
+        env:
+          DATABASE_URL: postgresql://pdm:ci@localhost:5432/pdm_e2e
+        run: |
+          web/e2e/stack.sh
+          cd web && E2E_WEB_URL=http://localhost:3001 npx playwright test
+
+      # The same screens with JavaScript off, on a world of their own.
+      - name: the screens without JavaScript
+        if: always()
+        env:
+          DATABASE_URL: postgresql://pdm:ci@localhost:5432/pdm_web_check
+          API_PORT: "8002"
+          WEB_PORT: "3002"
+          PDM_WEB_URL: http://localhost:3002
+          PDM_API_URL: http://localhost:8002
+          PYTHONPATH: .
+          STORAGE_DIR: /tmp/pdm-stack-8002/storage
+          CONFIG_DIR: config
+        run: |
+          psql postgresql://pdm:ci@localhost:5432/pdm_e2e -qc 'CREATE DATABASE pdm_web_check'
+          web/e2e/stack.sh
+          for check in sign-in the-technicians-screen the-review-screen the-overview-screen reporting-a-fault; do
+            uv run python "web/check-$check.py"
+          done
+
+      - name: keep what a failure left
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            web/test-results
+            /tmp/pdm-stack-*/*.log
+
 # Steps to add once there is something for them to check. Do not add them early:
 # a CI run that is red from day one is a CI run nobody reads
 # (lessons_carried.md 4.4, and the table in git.md section 6.5).
