@@ -26,7 +26,7 @@
 
 .ctl-floor {
   grid-column: 1 / -1;
-  padding: var(--s2) var(--s4);
+  padding: 6px var(--s4) var(--s2);
 }
 
 .ctl-head {
@@ -50,6 +50,7 @@
 /* The shift and its clock, in the bar: the one thing every glance checks. */
 .ctl-clock {
   display: flex;
+  flex: none;
   gap: var(--s2);
   margin-right: var(--s2);
   color: var(--ink-3);
@@ -641,7 +642,7 @@
   line-height: 60px;
 }
 
-.ctl-nosteps {
+.v3 .ctl-nosteps {
   margin-top: var(--s2);
   color: var(--ink-2);
 }
@@ -949,22 +950,29 @@
   color: var(--warn);
 }
 
-/* What the last press did: over the page, at the corner the eye leaves by. */
+/* What the last press did, above the floor: it covers nothing, and the side with the next question stays where it was. */
 .ctl-said {
-  position: fixed;
-  right: calc(var(--side) + 2 * var(--s3));
-  bottom: var(--s3);
-  z-index: 25;
   display: grid;
+  grid-column: 1;
   grid-template-columns: 20px minmax(0, 1fr) repeat(2, auto);
   gap: var(--s3);
   align-items: center;
-  width: min(420px, calc(100vw - 2 * var(--s3)));
-  padding: var(--s2) var(--s2) var(--s2) var(--s4);
-  border: 1px solid var(--line-strong);
+  padding: var(--s1) var(--s2) var(--s1) var(--s4);
   border-radius: var(--r-card);
   background: var(--bg-surface);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+}
+
+.ctl-said ~ .ctl-main {
+  grid-column: 1;
+}
+
+.ctl-said ~ .ctl-side {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.ctl:has(> .ctl-said) {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .ctl-said > svg {
@@ -976,8 +984,7 @@
 }
 
 .ctl-said p a {
-  display: block;
-  width: fit-content;
+  margin-left: var(--s3);
 }
 
 /* What the gate is holding back (ADR-011), in its own sentence. */
@@ -1075,8 +1082,31 @@
     grid-template-rows: auto;
   }
 
+  .ctl:has(> .ctl-said) {
+    grid-template-rows: none;
+  }
+
+  .ctl-said ~ .ctl-side {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  /* One column: over the page at the thumb, so the next question does not move under it. */
   .ctl-said {
+    position: fixed;
     right: var(--s3);
+    bottom: var(--s3);
+    z-index: 25;
+    width: min(420px, calc(100vw - 2 * var(--s3)));
+    padding: var(--s2) var(--s2) var(--s2) var(--s4);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+  }
+
+  .ctl-said p a {
+    display: block;
+    width: fit-content;
+    margin-left: 0;
   }
 
   .ctl-clock span {
@@ -1094,6 +1124,16 @@
   .fp {
     width: 988px;
     max-width: none;
+    margin-bottom: calc(3 * 24px);
+  }
+
+  /* A band over each line for its name, so the name covers no machine's number. */
+  .fp-l {
+    transform: translateY(calc((var(--i) + 1) * 24px));
+  }
+
+  .ctl-lines li {
+    margin-top: calc(var(--i) * 24px);
   }
 
   .fp text {
@@ -1135,8 +1175,6 @@
   }
 
   .v3 .sig-tabs button {
-  flex: none;
-  white-space: nowrap;
     min-height: 44px;
   }
 

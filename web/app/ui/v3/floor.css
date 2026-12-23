@@ -41,10 +41,6 @@
   stroke-width: 3;
 }
 
-.fp-rule {
-  stroke: var(--line);
-}
-
 /* The line past a stop: what would come off its end does not (ADR-158). */
 .fp-dry {
   fill: var(--danger-mark);

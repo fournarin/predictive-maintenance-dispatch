@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import "@/app/ui/v3/floor.css";
 import { type Floor, type FloorLine, type MachineMark } from "@/lib/control";
 import { thaiPieces } from "@/lib/thai";
@@ -17,7 +19,7 @@ export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; se
   return (
     <svg className="fp" viewBox={`0 0 ${PLAN.width} ${height}`} preserveAspectRatio="xMinYMin meet" role="group" aria-label="ผังสายการผลิตมองจากด้านบน">
       {floor.lines.map((line, index) => (
-        <Line key={line.line_id} line={line} at={lines[index]!} first={index === 0} selected={selected} stopped={stopped} href={href} />
+        <Line key={line.line_id} line={line} at={lines[index]!} index={index} selected={selected} stopped={stopped} href={href} />
       ))}
     </svg>
   );
@@ -32,7 +34,7 @@ export function LineNames({ floor, stopped }: { floor: Floor; stopped: Stopped |
   return (
     <ul className="ctl-lines" aria-hidden="true">
       {floor.lines.map((line, index) => (
-        <li key={line.line_id} style={{ top: Math.round(lines[index]!.top * SLID) }}>
+        <li key={line.line_id} style={{ top: Math.round(lines[index]!.top * SLID), "--i": index } as CSSProperties}>
           {line.name ?? line.line_id}
           {stopped && stopped.cars > 0 && line.stations.some((station) => station.machines.some((one) => one.machine_id === stopped.machine)) && <b className={stopped.state}>{`−${stopped.cars} คัน`}</b>}
         </li>
@@ -44,7 +46,7 @@ export function LineNames({ floor, stopped }: { floor: Floor; stopped: Stopped |
 /** What a stop at the chosen machine would do to its line: the cars that would not come off the end. */
 export type Stopped = { machine: string; cars: number; state: MachineMark["state"] };
 
-function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; at: PlacedLine; first: boolean; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
+function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLine; at: PlacedLine; index: number; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
   // The belt from the stopped station to the end of the line is what runs dry.
   const from = stopped && stopped.cars > 0 ? line.stations.findIndex((station) => station.machines.some((one) => one.machine_id === stopped.machine)) : -1;
   const dry = from >= 0 ? at.stations[from]! : null;
@@ -53,8 +55,7 @@ function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; a
   const near = crowded(line, at);
   const lift = (name.length - 1) * 10 + (dry ? 12 : 0);
   return (
-    <g>
-      {!first && <path className="fp-rule" d={`M0 ${at.top - PLAN.gap / 2}H${PLAN.width}`} />}
+    <g className="fp-l" style={{ "--i": row } as CSSProperties}>
       <text className="fp-line" x={0} y={at.cy + 5 - lift}>
         {name.map((one, index) => (
           <tspan key={one} x={0} dy={index === 0 ? 0 : 20}>
@@ -91,7 +92,7 @@ function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; a
             ))}
             {it.name && (
               <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 17} textAnchor="middle">
-                {twoLines(thaiPieces(it.name), station.room).map((one, row) => (
+                {twoLines(signPieces(it.name), station.room).map((one, row) => (
                   <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
                   </tspan>
@@ -104,6 +105,9 @@ function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; a
     </g>
   );
 }
+
+/** A station's sign may also break after its verb: "ติดตั้ง / หลังคา", which running text keeps whole. */
+const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (one.startsWith("ติดตั้ง") && one !== "ติดตั้ง" ? ["ติดตั้ง", one.slice(7)] : [one]));
 
 /** Is there another robot on the same side of this station. */
 const pair = (station: PlacedStation, k: number) => station.spots.some((one, index) => index !== k && one.side === station.spots[k]!.side);

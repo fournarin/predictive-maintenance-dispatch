@@ -129,6 +129,20 @@ export default async function OverviewPage({
       <KeepFresh seconds={60} />
       <div className="ctl">
         <h1 className="sr-only">ภาพรวม</h1>
+        {/* Above the floor: the side with the next question does not move under the hand. */}
+        {(said || params.error) && (
+          <div className={params.error ? "ctl-said bad" : "ctl-said"} role={params.error ? "alert" : "status"}>
+            {params.error ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}
+            <p>
+              {params.error ?? said}
+              {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
+            </p>
+            {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
+            <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
+              <X size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
         <div className="ctl-main">
           <section className="ctl-floor" aria-labelledby="floor-h">
             <header className="ctl-head">
@@ -212,7 +226,7 @@ export default async function OverviewPage({
             <header>
               <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
               <Link className="ctl-more" href="/board">
-                ใบงานทั้งหมด
+                {waiting.length > 3 ? `ดูครบ ${waiting.length} เรื่อง` : "ใบงานทั้งหมด"}
               </Link>
             </header>
             <Queue waiting={waiting} selected={asked?.one.ref ?? null} href={open} />
@@ -234,20 +248,6 @@ export default async function OverviewPage({
           </section>
         </aside>
 
-        {/* Over the page, not in it: nothing moves under the next press. */}
-        {(said || params.error) && (
-          <div className={params.error ? "ctl-said bad" : "ctl-said"} role={params.error ? "alert" : "status"}>
-            {params.error ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}
-            <p>
-              {params.error ?? said}
-              {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
-            </p>
-            {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
-            <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
-              <X size={18} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
       </div>
     </DeskShell>
   );
