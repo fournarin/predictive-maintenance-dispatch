@@ -183,8 +183,10 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               <path d="M-7.5 9a7.5 7.8 0 0 1 15 0z" />
             </svg>
             <p>
-              <b>{names || "ยังไม่มีชื่อ"}</b>
-              <span className="label">{busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · ")}</span>
+              <span className="ctl-named">
+                <b>{names || "ยังไม่มีชื่อ"}</b>
+                <span className="label">{busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · ")}</span>
+              </span>
               {/* The round only offers people who hold the skill. With none on the job, whose trade it is stands beside the name. */}
               <span className="label">{job?.required_skill_name ?? `${one.assignees.length === 1 ? trades(one.assignees[0]!) : ""} (งานนี้ยังไม่ระบุทักษะ)`.trim()}</span>
             </p>

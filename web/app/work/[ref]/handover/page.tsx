@@ -54,7 +54,7 @@ export default async function HandoverPage({
   // "Got to step 2" was read as "step 2 is done", and step 2 is where the energy goes off: say which is which.
   const open = total > 0 ? (firstUnfinished(job.steps, job.confirmations ?? [], at, new Date(), whoFor(job, account.user))?.number ?? at) : at;
   const word = ENERGY_WORD[job.steps[open - 1]?.kind ?? "normal"];
-  const doneTo = `${open > 1 ? `ทำแล้ว ${open - 1} จาก ${total} ขั้น` : `ยังไม่ได้ทำ จาก ${total} ขั้น`} ขั้นที่ ${open}${word ? ` ${word}` : ""} ยังไม่เสร็จ`;
+  const doneTo = `${open > 1 ? `ทำแล้ว ${open - 1} จาก ${total} ขั้น` : `ยังไม่ได้ทำ จาก ${total} ขั้น`} · ขั้นที่ ${open}${word ? ` ${word}` : ""} ยังไม่เสร็จ`;
 
   return (
     <PhoneFrame
