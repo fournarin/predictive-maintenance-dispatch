@@ -67,6 +67,17 @@ test("shift lead board", async ({ browser }) => {
   await phone.context.close();
 });
 
+test("the control room, light and dark", async ({ browser }) => {
+  for (const [name, viewport] of [["overview@1280", DESK], ["overview@390", PHONE]] as const) {
+    const { context, page } = await as(browser, "sup-1", viewport);
+    await page.goto("/overview");
+    await scan(name, page);
+    await page.getByRole("button", { name: "สลับโหมดมืดและสว่าง" }).click();
+    await scan(`${name}-dark`, page);
+    await context.close();
+  }
+});
+
 test("engineer review", async ({ browser }) => {
   const { context, page } = await as(browser, "eng-1", DESK);
   await page.goto("/review");

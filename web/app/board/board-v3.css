@@ -10,19 +10,6 @@
   flex: 1;
 }
 
-/* Shown only while the API is out of reach (OfflineWatch sets data-offline). */
-.bd3-offline {
-  display: none;
-  margin: 0;
-  padding: var(--s2) var(--s6);
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-html[data-offline] .bd3-offline {
-  display: block;
-}
-
 .v3 .bd3-pager,
 .v3 .bd3-page {
   display: inline-flex;
