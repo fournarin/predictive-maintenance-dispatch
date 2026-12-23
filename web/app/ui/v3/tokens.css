@@ -49,6 +49,9 @@
   --belt: #e7eaec;
   --belt-tick: #cbd1d6;
   --car: #fbfcfc;
+  /* Somebody at work, on the shift chart: ink by day, stepped back at night so the one button stays the brightest thing. */
+  --busy: #14181b;
+  --on-busy: #ffffff;
 
   /* One looped Thai family for everything (REQ-G-06); its figures are tabular. */
   --font-body: var(--font-thai), "Noto Sans Thai Looped", system-ui, sans-serif;
@@ -134,6 +137,9 @@ html[data-theme="dark"] .v3 {
   --belt: #262b2e;
   --belt-tick: #3d454a;
   --car: #2a3034;
+  --busy: #434c53;
+  --on-busy: #ffffff;
+  --sign-edge: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -176,5 +182,8 @@ html[data-theme="dark"] .v3 {
     --belt: #262b2e;
     --belt-tick: #3d454a;
     --car: #2a3034;
+    --busy: #434c53;
+    --on-busy: #ffffff;
+    --sign-edge: #ffffff;
   }
 }

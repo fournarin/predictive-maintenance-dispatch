@@ -60,6 +60,8 @@ export type Trend = {
   /** The same crossing on the readings' own clock, where the chart draws it (ADR-152). */
   eta_on_chart: string | null;
   eta_confidence_minutes: number | null;
+  /** When the newest reading was taken; absent from an older API. */
+  last_at?: string | null;
 };
 
 export type MachineDetail = {

@@ -281,6 +281,8 @@ class TestTheTrend:
         points = trend["points"]
         assert len(points) == CONFIG.policy.triggers.history.chart_points
         assert points[0]["v"] == 70.0
+        # The newest reading's own time, not its bucket's start.
+        assert datetime.fromisoformat(trend["last_at"]) == NOW
         # Two silent hours in a four-hour window: half the buckets are empty, none invented.
         assert sum(1 for p in points if p["v"] is None) >= len(points) // 2 - 1
         assert trend["eta"] is None and trend["eta_confidence_minutes"] is None

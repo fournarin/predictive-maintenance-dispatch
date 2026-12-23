@@ -14,6 +14,7 @@ lines:
   - line_id: underbody
     name: พื้นตัวถัง
     carries: underbody
+    feeds: mb-01
     takt_seconds: 60.0
     stations:
       - station_id: ub-01
@@ -138,6 +139,7 @@ lines:
   - line_id: closures
     name: ประตูและฝากระโปรง
     carries: closures
+    feeds: mb-07
     takt_seconds: 60.0
     stations:
       - station_id: cl-01

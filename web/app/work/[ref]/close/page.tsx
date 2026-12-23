@@ -8,7 +8,7 @@ import { CloseForm, type LockContext } from "@/app/work/[ref]/close/close-form";
 import { plantTime } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { currentRound, ticketAt } from "@/lib/work";
+import { currentRound, lockStep, ticketAt } from "@/lib/work";
 
 /**
  * How the job ended, what held it up, and what is still locked (REQ-H-06).
@@ -62,6 +62,7 @@ export default async function ClosePage({
     onMachine: (job.locks ?? []).map(said),
     otherJobs: (job.locks ?? []).filter((one) => one.work_order_ref !== job.ref).map((one) => `${one.owner_name} ที่ ${one.point_id} (${one.work_order_ref})`),
     hadMine: (job.confirmations ?? []).some((one) => one.item === "locked" && one.by === account.user),
+    recordAt: lockStep(job, account.user),
     anybodyLocked: (job.confirmations ?? []).some((one) => one.item === "locked"),
     restoreLeft: restore >= 0 ? `ขั้น ${restore + 1} “${job.steps[restore]!.text_th ?? job.steps[restore]!.text}”` : null,
   };

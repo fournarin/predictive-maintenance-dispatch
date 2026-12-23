@@ -18,6 +18,7 @@ import { cars } from "@/app/board/parts";
 import { Ask, Queue, TakeBack, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
 import { FloorPlan, LineNames, Person } from "./floor-plan";
+import { Rest } from "./rest";
 import { Shift } from "./shift";
 import "./control.css";
 
@@ -79,8 +80,7 @@ export default async function OverviewPage({
   // What has crossed its limit first: put aside is not put right.
   unsent.sort((a, b) => Number(b.place.machine.state === "over_threshold") - Number(a.place.machine.state === "over_threshold"));
 
-  // An offer nobody has answered has no time yet: the most important would go
-  // first. Whoever is free, or free soonest, comes first in the list of people.
+  // An offer nobody has answered has no time yet: the most important would go first.
   const turn = new Map(waiting.map((row, index) => [row.one.ref, index]));
   const busy = (person: PersonOnShift) => lay(person.stretches, 0, Infinity, now).filter((one) => one.state === "now" || one.state === "held");
   const people = floor.people
@@ -88,7 +88,9 @@ export default async function OverviewPage({
       ...person,
       stretches: [...person.stretches].sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
     }))
-    .sort((a, b) => (busy(a).at(-1)?.until ?? 0) - (busy(b).at(-1)?.until ?? 0));
+    // By name, so nobody moves when a job is sent and each is found where they were.
+    .sort((a, b) => a.name.localeCompare(b.name, "th"));
+  const drawn = (state: PersonOnShift["stretches"][number]["state"]) => people.some((person) => person.stretches.some((one) => one.state === state));
   const free = people.filter((person) => busy(person).length === 0).length;
 
   const href = (machine: string) => `/overview?m=${encodeURIComponent(machine)}`;
@@ -106,12 +108,12 @@ export default async function OverviewPage({
     done === null
       ? null
       : params.rejected
-        ? `พักงาน ${about?.machine_id ?? done} ไว้จนจบกะ`
+        ? `พัก ${about?.machine_id ?? done} ไว้ก่อน`
         : params.back
-          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ยังไม่ได้ส่งให้ใคร`
+          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว`
         : params.brought
-          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ระบบจะเสนอช่างในรอบถัดไป`
-        : `ส่งงาน ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว รอเริ่มงาน`;
+          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว รอระบบเสนอช่าง`
+        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว`;
 
   return (
     <DeskShell
@@ -129,13 +131,12 @@ export default async function OverviewPage({
       <KeepFresh seconds={60} />
       <div className="ctl">
         <h1 className="sr-only">ภาพรวม</h1>
-        {/* Above the floor: the side with the next question does not move under the hand. */}
+        {/* In the bar, so nothing on the page moves under the next press. */}
         {(said || params.error) && (
           <div className={params.error ? "ctl-said bad" : "ctl-said"} role={params.error ? "alert" : "status"}>
             {params.error ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}
             <p>
-              {params.error ?? said}
-              {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
+              {params.error ?? (about && places.has(about.machine_id) ? <Link href={href(about.machine_id)}>{said}</Link> : said)}
             </p>
             {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
             <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
@@ -146,7 +147,7 @@ export default async function OverviewPage({
         <div className="ctl-main">
           <section className="ctl-floor" aria-labelledby="floor-h">
             <header className="ctl-head">
-              <h2 id="floor-h">ผังสายการผลิต</h2>
+              <h2 id="floor-h" className="sr-only">ผังสายการผลิต</h2>
               <ul className="ctl-legend" aria-label="ความหมายของสัญลักษณ์">
                 <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`เกินเกณฑ์ ${count(places, "over_threshold")}`}</li>
                 <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกิน ${count(places, "predicted")}`}</li>
@@ -178,6 +179,7 @@ export default async function OverviewPage({
                 trends={detail.trends ?? []}
                 first={job?.reading?.metric_name ?? null}
                 timezone={tz}
+                now={floor.at}
               />
             ) : (
               <>
@@ -194,8 +196,8 @@ export default async function OverviewPage({
               </h2>
               <ul className="ctl-legend" aria-label="ความหมายของแถบ">
                 <li><span className="ctl-key now" aria-hidden="true" />กำลังทำ</li>
-                <li><span className="ctl-key sent" aria-hidden="true" />ส่งแล้ว</li>
-                <li><span className="ctl-key offered" aria-hidden="true" />รอยืนยัน</li>
+                {drawn("held") && <li><span className="ctl-key sent" aria-hidden="true" />ส่งแล้ว</li>}
+                {drawn("offered") && <li><span className="ctl-key offered" aria-hidden="true" />รอคุณกดส่ง</li>}
               </ul>
             </header>
             <Shift floor={{ ...floor, people }} href={href} />
@@ -226,14 +228,14 @@ export default async function OverviewPage({
             <header>
               <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
               <Link className="ctl-more" href="/board">
-                {waiting.length > 3 ? `ดูครบ ${waiting.length} เรื่อง` : "ใบงานทั้งหมด"}
+                <Rest all="ใบงานทั้งหมด" />
               </Link>
             </header>
-            <Queue waiting={waiting} selected={asked?.one.ref ?? null} href={open} />
+            <Queue waiting={waiting} selected={asked?.one.ref ?? null} at={floor.at} timezone={tz} href={open} />
             {unsent.length > 0 && (
               <>
-                <h3>{`ยังไม่ส่งให้ใคร ${unsent.length} งาน`}</h3>
-                <Unsent rows={unsent.slice(0, 3)} href={href} />
+                <h3>{`ยังไม่ได้จัดช่าง ${unsent.length} งาน`}</h3>
+                <Unsent rows={unsent} href={href} />
               </>
             )}
             {round.held.length > 0 && (

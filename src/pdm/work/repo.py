@@ -271,6 +271,9 @@ def assigned_to(conn: Connection[Any], user: UserId) -> list[tuple[str, WorkOrde
     has confirmed is not this person's, and the query that fixes the disappearing
     job is the one that keeps unapproved work off the screen.
 
+    The job already started comes first whatever arrives behind it (ADR-161): its
+    locks may be on, and a more urgent send must not take its page away.
+
     Bounded by the same fact `open_orders` relies on - open work orders are jobs
     somebody has to do - so there is no index on `assignees` and no LIMIT here.
     """
@@ -280,7 +283,7 @@ def assigned_to(conn: Connection[Any], user: UserId) -> list[tuple[str, WorkOrde
             SELECT work_order_ref, {_COLUMNS} FROM work_order
              WHERE status IN ('assigned', 'in_progress', 'handed_over')
                AND assignees @> %s
-             ORDER BY priority_score DESC, work_order_ref
+             ORDER BY (status = 'in_progress') DESC, priority_score DESC, work_order_ref
             """,
             (Jsonb([{"user": str(user)}]),),
         )

@@ -72,7 +72,9 @@ test("the control room, light and dark", async ({ browser }) => {
     const { context, page } = await as(browser, "sup-1", viewport);
     await page.goto("/overview");
     await scan(name, page);
-    await page.getByRole("button", { name: "สลับโหมดมืดและสว่าง" }).click();
+    // A phone keeps the switch in the account's own panel: the clock needs the bar.
+    if (viewport === PHONE) await page.locator(".v3-top-me > summary").click();
+    await page.getByRole("button", { name: "สลับโหมดมืดและสว่าง" }).filter({ visible: true }).click();
     await scan(`${name}-dark`, page);
     await context.close();
   }

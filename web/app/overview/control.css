@@ -228,22 +228,13 @@
   touch-action: pan-y;
 }
 
-/* A switch: two levels, grey while it says what it should, red from where it does not. */
+/* A switch: one bar, grey while it says what it should, red from where it does not. */
 .sig-switch {
-  fill: none;
-  stroke: var(--ink-4);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
+  fill: var(--steel);
 }
 
 .sig-switch.bad {
-  stroke: var(--danger-mark);
-  stroke-width: 2.5;
-}
-
-.sig-bad-area {
   fill: var(--danger-mark);
-  opacity: 0.16;
 }
 
 .sig-level,
@@ -257,15 +248,13 @@
 }
 
 .sig-level {
+  bottom: calc(58% + 6px);
   left: 0;
-  padding-right: var(--s2);
-  background: var(--bg-surface);
-  transform: translateY(-50%);
 }
 
 .sig-since {
-  top: calc(24% - 10px);
-  margin-right: var(--s2);
+  right: 0;
+  bottom: calc(58% + 6px);
   color: var(--danger);
   font-weight: 600;
 }
@@ -496,7 +485,7 @@
 }
 
 .ctl-key.now {
-  background: var(--ink);
+  background: var(--busy);
 }
 
 .ctl-key.sent {
@@ -508,8 +497,8 @@
 }
 
 .v3 .ctl-bar.now {
-  background: var(--ink);
-  color: var(--bg-surface);
+  background: var(--busy);
+  color: var(--on-busy);
   font-weight: 600;
 }
 
@@ -642,15 +631,63 @@
   line-height: 60px;
 }
 
-.v3 .ctl-nosteps {
-  color: var(--ink);
+.ctl-bare {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+  font-weight: 600;
+  line-height: 21px;
+  text-wrap: balance;
+}
+
+.ctl-bare svg {
+  margin-top: 1px;
+  color: var(--danger-mark);
+}
+
+/* Reasons to pick: one press each, and still a form without a script. */
+.ctl-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.v3 .ctl-why label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+
+.ctl-why input {
+  position: absolute;
+  opacity: 0;
+}
+
+.v3 .ctl-why label:has(:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 600;
+}
+
+.ctl-why label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .ctl-who {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  margin: var(--s3) 0;
+  margin: var(--s2) 0 var(--s3);
 }
 
 .ctl-who svg {
@@ -719,6 +756,10 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 
+.v3 .ctl-menu-panel > .label {
+  padding: var(--s1) var(--s3) 0;
+}
+
 .v3 .ctl-menu-panel .btn {
   justify-content: space-between;
   border-color: transparent;
@@ -782,12 +823,16 @@
   background: var(--bg-selected);
 }
 
+/* As the technician's phone draws them: filled is behind, outlined is now. */
 .ctl-steps i.done {
-  background: var(--steel-line);
+  background: var(--ink);
 }
 
 .ctl-steps i.on {
-  background: var(--ink);
+  height: 12px;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .ctl-step {
@@ -837,6 +882,11 @@
   background: var(--bg-subtle);
 }
 
+.ctl-unsent.many {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .ctl-unsent .label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -869,6 +919,10 @@
 
 .v3 .ctl-queue a[aria-current="true"] {
   background: var(--primary-tint);
+}
+
+.ctl-queue > li[hidden] {
+  display: none;
 }
 
 .ctl-queue .ctl-dot {
@@ -949,41 +1003,69 @@
   color: var(--warn);
 }
 
-/* What the last press did, above the floor: it covers nothing, and the side with the next question stays where it was. */
+/* What the last press did. In the empty middle of the bar: it covers nothing and nothing moves. */
 .ctl-said {
-  display: grid;
-  grid-column: 1;
-  grid-template-columns: 20px minmax(0, 1fr) repeat(2, auto);
-  gap: var(--s3);
+  position: fixed;
+  top: 8px;
+  right: 470px;
+  left: 500px;
+  z-index: 25;
+  display: flex;
   align-items: center;
-  padding: var(--s1) var(--s2) var(--s1) var(--s4);
+  gap: var(--s2);
+  width: fit-content;
+  max-width: calc(100vw - 970px);
+  height: 40px;
+  margin-inline: auto;
+  padding: 0 4px 0 var(--s3);
   border-radius: var(--r-card);
-  background: var(--bg-surface);
+  background: var(--ink);
+  color: var(--bg-surface);
 }
 
-.ctl-said ~ .ctl-main {
-  grid-column: 1;
+.ctl-said > p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ctl-said ~ .ctl-side {
-  grid-row: 1 / span 2;
-  grid-column: 2;
+.v3 .ctl-said a,
+.v3 .ctl-said .btn {
+  color: inherit;
 }
 
-.ctl:has(> .ctl-said) {
-  grid-template-rows: auto minmax(0, 1fr);
+.v3 .ctl-said .btn {
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid currentColor;
+  background: transparent;
+}
+
+.v3 .ctl-said .v3-iconbtn {
+  width: 32px;
+  height: 32px;
+}
+
+.v3 .ctl-said .v3-iconbtn:hover {
+  background: rgb(127 127 127 / 0.35);
 }
 
 .ctl-said > svg {
-  color: var(--ink);
+  flex: none;
 }
 
-.ctl-said.bad > svg {
-  color: var(--danger-mark);
+/* What went wrong is read before it is dismissed: as wide as it needs, under the bar. */
+.ctl-said.bad {
+  top: calc(var(--top-h) + var(--s2));
+  right: var(--s3);
+  left: var(--s3);
+  max-width: 720px;
+  height: auto;
+  min-height: 48px;
 }
 
-.ctl-said p a {
-  margin-left: var(--s3);
+.ctl-said.bad > p {
+  white-space: normal;
 }
 
 /* What the gate is holding back (ADR-011), in its own sentence. */
@@ -1040,6 +1122,16 @@
 
 /* A smaller desk: the floor is drawn smaller, so its words are set larger to stay 14 px. */
 @media (max-width: 1439px) {
+  /* The bar's middle is narrower too: while it speaks, the time left gives way. */
+  .v3:has(.ctl-said) .ctl-clock span {
+    display: none;
+  }
+
+  .ctl-said {
+    right: 330px;
+    max-width: calc(100vw - 830px);
+  }
+
   .ctl {
     --side: 348px;
   }
@@ -1081,31 +1173,20 @@
     grid-template-rows: auto;
   }
 
-  .ctl:has(> .ctl-said) {
-    grid-template-rows: none;
-  }
-
-  .ctl-said ~ .ctl-side {
-    grid-row: 1;
-    grid-column: 1;
-  }
-
-  /* One column: over the page at the thumb, so the next question does not move under it. */
+  /* One column: at the thumb, so the next question does not move under it. */
   .ctl-said {
-    position: fixed;
+    top: auto;
     right: var(--s3);
     bottom: var(--s3);
-    z-index: 25;
-    width: min(420px, calc(100vw - 2 * var(--s3)));
-    padding: var(--s2) var(--s2) var(--s2) var(--s4);
-    border: 1px solid var(--line-strong);
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+    left: var(--s3);
+    max-width: 480px;
+    height: auto;
+    min-height: 56px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
   }
 
-  .ctl-said p a {
-    display: block;
-    width: fit-content;
-    margin-left: 0;
+  .ctl-said > p {
+    white-space: normal;
   }
 
   .ctl-clock span {

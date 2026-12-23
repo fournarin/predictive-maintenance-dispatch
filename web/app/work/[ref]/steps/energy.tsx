@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Lock, Timer, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Timer, TriangleAlert } from "lucide-react";
 
 import { Th } from "@/app/ui/v2/frame";
 import { Sign } from "@/app/ui/v2/signs";
@@ -100,6 +100,12 @@ export function neededLine(missing: Needed[]): string {
   return `ยังต้องยืนยัน: ${[...new Set(missing.map((one) => SAID[one.item] ?? one.item))].join(" · ")}`;
 }
 
+/** "เบรกเกอร์ CP-7 ที่ตู้จ่ายไฟของเซลล์" up to its number, where the place has just been said. */
+function shortName(label: string, id: string): string {
+  const end = label.indexOf(id);
+  return end < 0 ? label : label.slice(0, end + id.length);
+}
+
 export function Points({ job, number, you, now }: { job: Ticket; number: number; you: string; now: Date }) {
   const step = job.steps[number - 1]!;
   const kind = step.kind ?? "normal";
@@ -124,17 +130,19 @@ export function Points({ job, number, you, now }: { job: Ticket; number: number;
         ? `ตรวจพลังงานเป็นศูนย์ ${points.length} จุด · ก่อนลงมือ`
         : "คืนพลังงานตามลำดับ · OSHA 1910.147(e)";
   let count = 0;
+  // One point: the instruction right above names it and where it is, so it is not said again here.
+  const single = points.length === 1 && kind !== "restore";
 
   return (
-    <section className="pts" id="pts" aria-label={heading}>
-      <h2 className="ptsh">{heading}</h2>
+    <section className={single ? "pts one" : "pts"} id="pts" aria-label={heading}>
+      <h2 className={single ? "sr-only" : "ptsh"}>{heading}</h2>
       {kind === "restore" && <RestoreChecks job={job} number={number} next={next} done={done} />}
       {points.map((point) => {
         const lock = (job.locks ?? []).find((one) => one.point_id === point.point_id);
         const items = kind === "isolation" ? ["off", "locked"] : kind === "verify" ? ["verified"] : ["released"];
         return (
           <div className="v-card pt" key={point.point_id}>
-            <h3>
+            <h3 className={single ? "sr-only" : undefined}>
               <Th>{point.label}</Th>
               <small>{`${ENERGY[point.energy] ?? point.energy} · จุด ${point.point_id}`}</small>
             </h3>
@@ -145,7 +153,7 @@ export function Points({ job, number, you, now }: { job: Ticket; number: number;
               const isNext = next !== undefined && next.point_id === point.point_id && next.item === item;
               const label =
                 item === "off"
-                  ? `ปิด${point.label} แล้ว`
+                  ? `ปิด${single ? shortName(point.label, point.point_id) : point.label} แล้ว${point.energy === "electrical" ? " (OFF)" : ""}`
                   : item === "locked"
                     ? isDone && lock
                       ? `ใส่กุญแจ ${lock.lock_no} และป้ายของฉันแล้ว`
@@ -320,7 +328,6 @@ export function NotYet({ missing, label, until }: { missing: Needed[]; label: st
   return (
     <>
       <div className="btn off" aria-disabled>
-        <Lock size={24} aria-hidden />
         {until ?? label}
       </div>
       <p className="miss">{neededLine(missing)}</p>
@@ -338,7 +345,7 @@ export function OfflineNote() {
     <p className="callout is-bad offline-only v-note" role="status">
       <CircleAlert size={20} aria-hidden />
       <span>
-        <b>ยังไม่ได้บันทึก</b> · Wi-Fi หลุด ทำตามใบพิมพ์ แล้วแจ้งหัวหน้ากะ
+        <b>เน็ตหลุด กดยืนยันแล้วยังไม่บันทึก</b> ตัดไฟและคล้องกุญแจจริงให้ครบก่อนเสมอ เน็ตกลับมาแล้วค่อยกดยืนยัน ระหว่างนี้อ่านทุกขั้นได้จาก “ดูทุกขั้น” ด้านล่าง
       </span>
     </p>
   );

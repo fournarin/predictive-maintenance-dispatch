@@ -79,7 +79,7 @@ test("the sticky link names what is next and where, not the step's own name", ()
     { point_id: "TP-1", item: "verified" },
     { point_id: "TP-2", item: "verified" },
   ];
-  assert.equal(nextLine(verify), "ต่อไป: วัดที่ TP-1 / TP-2");
-  assert.equal(nextLine([{ point_id: "CP-3", item: "locked" }]), "ต่อไป: ใส่กุญแจของคุณ ที่ CP-3");
-  assert.equal(nextLine([{ point_id: "CP-3", item: "wait_started" }]), "ต่อไป: รอให้ครบเวลา");
+  assert.equal(nextLine(verify), "แตะยืนยันด้านบน: วัดที่ TP-1 / TP-2");
+  assert.equal(nextLine([{ point_id: "CP-3", item: "locked" }]), "แตะยืนยันด้านบน: ใส่กุญแจของคุณ ที่ CP-3");
+  assert.equal(nextLine([{ point_id: "CP-3", item: "wait_started" }]), "รอให้ครบเวลา");
 });

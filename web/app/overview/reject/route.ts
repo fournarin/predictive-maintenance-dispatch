@@ -20,7 +20,8 @@ export function POST(request: NextRequest): Promise<Response> {
 async function handle(request: NextRequest): Promise<Response> {
   const form = await request.formData();
   const ref = String(form.get("ref") ?? "");
-  const reason = String(form.get("reason") ?? "").trim();
+  // A reason picked, one written, or both.
+  const reason = [form.get("because"), form.get("reason")].map((one) => String(one ?? "").trim()).filter(Boolean).join(" ");
 
   // Back to the screen it was pressed on: one of these two, never an address from the form.
   const from = form.get("back") === "/overview" ? "/overview" : "/board";
@@ -30,7 +31,7 @@ async function handle(request: NextRequest): Promise<Response> {
     return back(`error=${encodeURIComponent("ไม่รู้ว่าจะพักงานไหน")}`);
   }
   if (reason === "") {
-    return back(`error=${encodeURIComponent("เขียนเหตุผลสั้น ๆ ก่อนพักงานนี้")}`);
+    return back(`error=${encodeURIComponent("เลือกหรือเขียนเหตุผลก่อนพักงานนี้")}`);
   }
 
   const response = await callApi(`/dispatch/proposals/${encodeURIComponent(ref)}/reject`, {

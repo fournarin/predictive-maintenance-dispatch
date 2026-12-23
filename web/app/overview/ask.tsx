@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { cars, what } from "@/app/board/parts";
@@ -18,12 +18,18 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-type Hands = { free: boolean; until: number; on: string | null };
+type Hands = { free: boolean; until: number; on: string | null; there: boolean };
 
 /** Is this person free on the shift's own clock, and if not, until about when. */
 function hands(person: PersonOnShift | undefined, now: number): Hands {
   const busy = lay(person?.stretches ?? [], 0, Infinity, now).filter((one) => one.state === "now" || one.state === "held");
-  return { free: busy.length === 0, until: busy.at(-1)?.until ?? now, on: busy[0]?.machine_id ?? null };
+  return { free: busy.length === 0, until: busy.at(-1)?.until ?? now, on: busy[0]?.machine_id ?? null, there: busy[0]?.state === "now" };
+}
+
+/** Where a pair of hands is. Sent is not there yet, and on a cell with its door open that difference matters. */
+function whereabouts(one: Hands, now: number, timezone: string): string {
+  if (one.free) return "ว่างอยู่ตอนนี้";
+  return `${one.there ? "อยู่ที่" : "รับงาน"} ${one.on}${one.there ? "" : " ไว้แล้ว"} ${freeAt(one.until, now, timezone)}`;
 }
 
 /** The machine picked on the floor, and the one question it asks, if it asks one. */
@@ -59,7 +65,8 @@ export function Ask({
     <section className="ctl-ask" aria-labelledby="ask-h">
       <p className={`ctl-kind ${machine.state}`}>
         <span aria-hidden="true" />
-        {SAYS[machine.state]}
+        {/* A door has no limit to cross: a switch that left its normal state has given a warning. */}
+        {job?.reading?.unit === "bool" && machine.state === "over_threshold" ? "แจ้งเตือนแล้ว" : SAYS[machine.state]}
         {job?.safety_critical && " · อุปกรณ์ความปลอดภัย"}
       </p>
       <h2 id="ask-h">{title}</h2>
@@ -91,7 +98,7 @@ export function Ask({
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         )}
-        {proposal && !asking && <span className="label">{`ข้อเสนอนี้ใช้ได้ถึง ${clock(Date.parse(proposal.expires_at), timezone)}`}</span>}
+        {proposal && !asking && <span className="label">{`จัดคิวใหม่ ${clock(Date.parse(proposal.expires_at), timezone)}`}</span>}
       </p>
     </section>
   );
@@ -119,31 +126,43 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <b>{lost}</b> คัน
             </p>
             <p className="label">
-              ที่จะเสีย ถ้าเครื่องหยุดจนซ่อมเสร็จ
+              ผลิตไม่ได้ ถ้าเครื่องหยุดจนซ่อมเสร็จ
               <br />
-              {[job ? whole(minutesText(job.estimated_minutes)) : null, station.bottleneck && station.buffer_units === 0 ? "คอขวด ไม่มีบัฟเฟอร์" : null].filter(Boolean).join(" · ")}
-              {bare && (
-                <>
-                  <br />
-                  <span className="ctl-nosteps">{NO_STEPS}</span>
-                </>
-              )}
+              {[
+                job ? `${whole(minutesText(job.estimated_minutes))}${job.estimate_is_fallback ? " ประเมินคร่าว ๆ" : ""}` : null,
+                station.bottleneck && station.buffer_units === 0 ? "คอขวด" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
         )}
-        {bare && lost === null && <p className="ctl-nosteps">{NO_STEPS}</p>}
       </div>
       {asking ? (
         <form method="post" action="/overview/reject" className="ctl-aside">
           <input type="hidden" name="ref" value={one.ref} />
           <input type="hidden" name="back" value="/overview" />
+          {/* One press for the reasons a lead gives most nights; the box is for the rest. */}
+          <fieldset className="ctl-why">
+            <legend className="sr-only">เหตุผลที่ใช้บ่อย</legend>
+            {WHY_NOT.map((one) => (
+              <label key={one}>
+                <input type="radio" name="because" value={one} />
+                {one}
+              </label>
+            ))}
+          </fieldset>
           <label>
-            เหตุผลที่พักงาน
-            <textarea className="input" name="reason" rows={3} required placeholder="เช่น รออะไหล่ หรือรอหยุดสายช่วงพัก" />
+            ทำไมยังไม่ส่ง
+            <textarea className="input" name="reason" rows={2} placeholder="เลือกข้างบน หรือพิมพ์เอง" />
           </label>
-          <p className="label">ระบบจะไม่เสนองานนี้อีกในกะนี้ งานจะยังขึ้นที่หน้านี้ และเรียกกลับได้ทุกเมื่อ</p>
+          <p className="label">
+            {job?.safety_critical
+              ? "งานนี้เป็นอุปกรณ์ความปลอดภัย พักแล้วเครื่องยังมีปัญหาอยู่ แจ้งคนหน้าเครื่องไว้ด้วย"
+              : "พักได้จนจบกะ งานยังขึ้นที่หน้านี้ และเรียกกลับได้ทุกเมื่อ"}
+          </p>
           <button type="submit" className="btn primary ctl-go">
-            พักไว้จนจบกะ
+            พักไว้ก่อน
           </button>
           <div className="ctl-else">
             <Link className="btn" href={here({ aside: false })}>
@@ -163,23 +182,29 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <span className="label">
                 {[
                   // The round only offers people who hold the skill; said, because it is the first thing asked about a name.
-                  job?.required_skill_name ?? null,
-                  busy.length === 0
-                    ? "ว่างอยู่ตอนนี้"
-                    : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}อยู่ที่ ${person.on} ${freeAt(person.until, now, timezone)}`).join(" · "),
+                  job?.required_skill_name ?? "งานนี้ยังไม่ได้ระบุทักษะ",
+                  busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · "),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
             </p>
           </div>
+          {bare && (
+            // Read before the press, not after it: nobody has said how to make this machine safe.
+            <p className="ctl-bare">
+              <OctagonAlert size={20} aria-hidden="true" />
+              <span>ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
+            </p>
+          )}
           <form method="post" action="/overview/confirm">
             <input type="hidden" name="ref" value={one.ref} />
             <input type="hidden" name="back" value="/overview" />
             {/* Who and where, on the button itself: the last thing read before the press. */}
             <button type="submit" className="btn primary ctl-go">
               <Check size={18} aria-hidden="true" />
-              {names ? `ส่ง ${names} ไป ${machine.machine_id}` : `ยืนยันงาน ${machine.machine_id}`}
+              {/* Hands already on a job are not called off it: this one waits its turn behind. */}
+              {!names ? `ส่งงาน ${machine.machine_id}` : busy.length > 0 ? `ให้ ${names} ทำ ${machine.machine_id} ต่อ` : `ส่ง ${names} ไป ${machine.machine_id}`}
             </button>
           </form>
           <div className="ctl-else">
@@ -190,13 +215,13 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
                 <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
                   <p className="label">{`${job?.required_skill_name ?? "ช่าง"}ในกะนี้`}</p>
                   {rest.map((person) => (
-                    <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง" : `อยู่ที่ ${person.on} ${freeAt(person.until, now, timezone)}`} />
+                    <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง ไปได้เลย" : `ต่อจาก ${person.on} ${freeAt(person.until, now, timezone)}`} />
                   ))}
                 </div>
               </details>
             )}
             <Link className="btn" href={here({ aside: true })}>
-              พักงานไว้
+              พักไว้ก่อน
             </Link>
           </div>
         </>
@@ -205,7 +230,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
   );
 }
 
-const NO_STEPS = "ยังไม่มีขั้นตอนซ่อมที่อนุมัติ";
+const WHY_NOT = ["รออะไหล่", "รอหยุดสายช่วงพัก", "รอช่างว่าง"];
 
 /** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
 const whole = (text: string) => text.replaceAll(" ", "\u00a0");
@@ -252,7 +277,8 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
           <span className="label">
             {[
               stretch?.started_at ? `เริ่ม ${clock(Date.parse(stretch.started_at), timezone)}` : "กำลังซ่อม",
-              until === null ? null : until <= now ? `เกินเวลาประเมิน ${minutesText(Math.max(1, Math.round((now - until) / 60_000)))}` : `น่าจะเสร็จราว ${clock(until, timezone)}`,
+              // The estimate, said as one: a job on its second step of ten will not end when it says.
+              until === null ? null : until <= now ? `เกินเวลาที่ประเมินไว้ ${minutesText(Math.max(1, Math.round((now - until) / 60_000)))}` : `ประเมินไว้ถึง ${clock(until, timezone)}`,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -295,8 +321,24 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
   );
 }
 
+/**
+ * What a job can wait for, which the cars alone do not say: how long a crossing or
+ * a report has been known, and the earliest a forecast could arrive (the near
+ * end of its give-or-take, ADR-020).
+ */
+function howLong(job: Ticket, now: number, timezone: string): string | null {
+  if (job.finding_kind === "predicted") {
+    if (!job.eta) return null;
+    const soonest = Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000;
+    return soonest <= now ? "อาจถึงเกณฑ์ได้ทุกเมื่อ" : `เร็วสุดราว ${when(new Date(soonest).toISOString(), timezone, new Date(now))}`;
+  }
+  if (!job.opened_at) return null;
+  const minutes = Math.max(1, Math.round((now - Date.parse(job.opened_at)) / 60_000));
+  return `${job.finding_kind === "detected" ? "เตือนมา" : "แจ้งมา"} ${minutesText(minutes)}`;
+}
+
 /** The other questions, most important first: what, where, and what each would cost. */
-export function Queue({ waiting, selected, href }: { waiting: Waiting[]; selected: string | null; href: (ref: string) => string }) {
+export function Queue({ waiting, selected, at, timezone, href }: { waiting: Waiting[]; selected: string | null; at: string; timezone: string; href: (ref: string) => string }) {
   return (
     <ol className="ctl-queue">
       {waiting.map(({ one, job }) => {
@@ -307,7 +349,7 @@ export function Queue({ waiting, selected, href }: { waiting: Waiting[]; selecte
               <span className={`ctl-dot ${job.finding_kind === "predicted" ? "predicted" : job.finding_kind === "detected" ? "over_threshold" : "reported"}`} aria-hidden="true" />
               <span className="ctl-queue-t">
                 {what(job)}
-                <span className="label">{[job.machine_id, job.station_name].filter(Boolean).join(" · ")}</span>
+                <span className="label">{[job.machine_id, howLong(job, Date.parse(at), timezone) ?? job.station_name].filter(Boolean).join(" · ")}</span>
               </span>
               {lost !== null && (
                 <span className="ctl-queue-n">
@@ -323,16 +365,20 @@ export function Queue({ waiting, selected, href }: { waiting: Waiting[]; selecte
   );
 }
 
-/** Open work nobody has been offered, with the round's reason: silence here would read as "all clear". */
+/**
+ * Open work nobody has been offered, with the round's reason: silence here would
+ * read as "all clear". Several stand side by side by number, so they do not push
+ * the questions off the card; the panel of each says its reason in full.
+ */
 export function Unsent({ rows, href }: { rows: { place: Place; why: string }[]; href: (machine: string) => string }) {
   return (
-    <ul className="ctl-unsent">
+    <ul className={rows.length > 1 ? "ctl-unsent many" : "ctl-unsent"}>
       {rows.map(({ place, why }) => (
         <li key={place.machine.order_ref}>
-          <Link href={href(place.machine.machine_id)} title={place.machine.title ?? undefined}>
-            <span className={`ctl-dot ${place.machine.state}`} aria-hidden="true" />
+          <Link href={href(place.machine.machine_id)} title={why}>
+            {place.machine.state !== "normal" && <span className={`ctl-dot ${place.machine.state}`} aria-hidden="true" />}
             <b>{place.machine.machine_id}</b>
-            <span className="label">{why}</span>
+            <span className={rows.length > 1 ? "sr-only" : "label"}>{why}</span>
           </Link>
         </li>
       ))}

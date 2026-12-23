@@ -434,7 +434,7 @@ def main() -> None:
     )
 
     print("\n2. starting the job goes straight to the steps")
-    steps = submit("/work", form_with(queue, "รับงานและเริ่มทำ"))
+    steps = submit("/work", form_with(queue, "รับงาน"))
     expect("ขั้นที่ 1 จาก 3" in readable(steps), "the first step of three")
     expect(
         STEPS[0] in readable(steps), "and it is the first step of the playbook that was snapshotted"
@@ -541,7 +541,7 @@ def main() -> None:
 
     print("\n7. handing over the next job needs a note")
     next_ref = ref_from(after_closing)
-    next_steps = submit("/work", form_with(get("/work"), "รับงานและเริ่มทำ"))
+    next_steps = submit("/work", form_with(get("/work"), "รับงาน"))
     expect(next_ref in readable(next_steps), "the next job starts")
     # Handing over is its own screen now, with the lock question on it (ADR-135).
     handover = get(f"/work/{next_ref}/handover")

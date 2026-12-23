@@ -171,3 +171,12 @@ def unit_of(conn: Connection[Any], machine_id: MachineId, metric_name: str) -> s
         (str(machine_id), metric_name),
     ).fetchone()
     return str(row[0]) if row else None
+
+
+def last_at(conn: Connection[Any], machine_id: MachineId, metric_name: str) -> datetime | None:
+    """When the newest stored reading of a series was taken, if there is one."""
+    row = conn.execute(
+        "SELECT max(measured_at) FROM signal_reading WHERE machine_id = %s AND metric_name = %s",
+        (str(machine_id), metric_name),
+    ).fetchone()
+    return row[0] if row else None

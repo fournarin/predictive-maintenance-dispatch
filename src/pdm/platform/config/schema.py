@@ -125,6 +125,9 @@ class LineConfig(BaseModel):
     name: str | None = Field(default=None, min_length=1)
     # What moves along it, so the floor picture draws that and not a block (ADR-158).
     carries: Literal["underbody", "body", "closures"] | None = None
+    # The station of another line this one delivers into, so the floor picture
+    # joins the two belts (ADR-158). For the picture only: no number uses it.
+    feeds: StationId | None = None
     takt_seconds: float = Field(gt=0)
     stations: tuple[StationConfig, ...]
 

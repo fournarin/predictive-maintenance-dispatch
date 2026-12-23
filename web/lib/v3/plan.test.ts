@@ -42,3 +42,27 @@ test("a station with six robots is wide enough for three on a side", () => {
   const [wide] = placed!.stations;
   for (const spot of wide!.spots) assert.ok(spot.x - 16 >= wide!.x && spot.x + 16 <= wide!.x + wide!.width);
 });
+
+test("a line that feeds the first station of the next runs back to it and is joined there", () => {
+  const { lines } = plan([line(10, 5, 3), line(8, 4, 4)], [{ row: 1, station: 0 }, null]);
+  const [over, main] = lines;
+  assert.ok(over!.back && !main!.back);
+  // Its last station stands at the edge the main line starts from, its first at the far end.
+  assert.ok(Math.abs(over!.stations.at(-1)!.x - PLAN.gutter) < 1e-9);
+  assert.ok(over!.stations[0]!.x > over!.stations[1]!.x);
+  // A buffer still lies between its two stations.
+  const [first, second] = over!.stations;
+  assert.ok(Math.abs(second!.x + second!.width - first!.buffer!.x) < 1e-9);
+  assert.ok(over!.link!.d.endsWith(`V${main!.cy}H${PLAN.gutter}`));
+});
+
+test("a line that feeds a station further along joins the belt before it, never across a robot", () => {
+  const { lines } = plan([line(8, 40, 4), line(1, 1)], [null, { row: 0, station: 2 }]);
+  const x = lines[1]!.link!.mark.x;
+  assert.ok(x > lines[0]!.stations[1]!.x + lines[0]!.stations[1]!.width);
+  assert.ok(x < lines[0]!.stations[2]!.x);
+  // Longer than the way to it: nothing is drawn rather than a belt through the machines.
+  assert.equal(plan([line(1, 1, 1), line(40, 9, 1)], [null, { row: 0, station: 1 }]).lines[1]!.link, null);
+  // Two rows away: the line between is in the way.
+  assert.equal(plan([line(8, 4), line(1), line(1)], [null, null, { row: 0, station: 1 }]).lines[2]!.link, null);
+});

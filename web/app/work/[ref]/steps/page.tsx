@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRightLeft, BookOpen, Lock, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, ArrowUp, BookOpen, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -132,7 +132,9 @@ export default async function StepsPage({
       <span className="rail" aria-hidden>
         {job.steps.map((_, index) => {
           const n = index + 1;
-          return <span key={n} className={n < at ? "is-done" : n === at ? "cur" : undefined} />;
+          // Behind you is not done: an isolation nobody confirmed stays marked until somebody does.
+          const open = n < at && needed(job, n, now, account.user).length > 0;
+          return <span key={n} className={n === at ? "cur" : open ? "open" : n < at ? "is-done" : undefined} />;
         })}
       </span>
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
@@ -263,8 +265,8 @@ export default async function StepsPage({
             {`กลับไปทำขั้นที่ ${earlier.number}`}
           </Link>
         ) : missing.some((one) => one.item !== "wait_started") ? (
-          <a className="btn" href="#next-point">
-            <Lock size={24} aria-hidden />
+          <a className="tk-up" href="#next-point">
+            <ArrowUp size={24} aria-hidden />
             <span>
               <Th>{nextLine(missing)}</Th>
             </span>
@@ -279,7 +281,6 @@ export default async function StepsPage({
         ) : unmeasured ? (
           <>
             <div className="btn off" aria-disabled>
-              <Lock size={24} aria-hidden />
               {last ? "ทำขั้นนี้แล้ว ไปปิดงาน" : "ทำขั้นนี้แล้ว ถัดไป"}
             </div>
             <p className="miss">
@@ -333,6 +334,7 @@ export default async function StepsPage({
               ดูทุกขั้น
               <small>{`ทั้ง ${total} ขั้น · อยู่ที่ขั้น ${at}`}</small>
             </span>
+            <ChevronRight size={24} aria-hidden />
           </summary>
           <div className="panel">
           <div className="grab">
