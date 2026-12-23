@@ -1,23 +1,20 @@
-ok e-floor 200 /overview  height 900
-e-floor-dark eval: "dark"
-ok e-floor-dark 200 /overview  height 900
-ok e-ask 200 /overview  height 900
-e-ask-warm-dark eval: "dark"
-ok e-ask-warm-dark 200 /overview?m=MC-207  height 900
-ok e-ask-active 200 /overview?m=MC-305  height 900
-ok e-ask-normal 200 /overview?m=MC-101  height 900
-ok e-ask-aside 200 /overview?do=aside  height 999
-ok e-ask-menu 200 /overview  height 900
-ok e-sig-warm 200 /overview?m=MC-207  height 900
-ok e-sig-bool 200 /overview  height 900
-e-sig-low-dark eval: "dark"
-ok e-sig-low-dark 200 /overview?m=MC-305  height 900
-ok e-shift 200 /overview  height 900
-e-shift-dark eval: "dark"
-ok e-shift-dark 200 /overview  height 900
-ok e-top 200 /overview  height 900
-ok d-light 200 /overview  height 900
-d-dark eval: "dark"
-ok d-dark 200 /overview  height 900
-ok d-search 200 /overview  height 900
-ok m-light 200 /overview  height 2205
+ok 01-light 200 /overview  height 900
+02-dark eval: "dark"
+ok 02-dark 200 /overview  height 900
+ok 03-forecast 200 /overview?m=MC-207  height 900
+04-under-repair-dark eval: "dark"
+ok 04-under-repair-dark 200 /overview?m=MC-305  height 900
+ok 05-normal-machine 200 /overview?m=MC-101  height 900
+ok 06-hover 200 /overview  height 900
+ok 07-set-aside 200 /overview?do=aside  height 999
+ok 08-give-to-someone 200 /overview  height 900
+ok 09-1280x720 200 /overview  height 850
+ok 10-1024-tablet 200 /overview  height 1374
+ok 11-1920 200 /overview  height 1080
+ok 12-phone 200 /overview  height 2197
+ok 13-floor-zoom 200 /overview  height 900
+14-floor-zoom-dark eval: "dark"
+ok 14-floor-zoom-dark 200 /overview  height 900
+ok 15-shift-zoom 200 /overview  height 900
+ok 16-panel-zoom 200 /overview  height 900
+ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 900
