@@ -1,14 +1,12 @@
-ok d-board 200 /board  height 1149
-ok d-board-warm 200 /board?wo=WO-000395  height 1143
-ok d-board-aside 200 /board?wo=WO-000396&do=aside  height 1348
-ok d-board-give 200 /board  height 1149
-ok d-board-put 200 /board?wo=WO-000392  height 965
-ok d-board-active 200 /board?tab=active  height 1166
-ok d-board-steps 200 /board?tab=active&wo=WO-000390&pane=playbook  height 1946
-ok d-board-crew 200 /board?view=crew  height 900
-ok d-board-1100 200 /board  height 1197
-ok m-board 200 /board  height 1101
-ok m-board-job 200 /board?wo=WO-000396  height 1701
-ok m-board-job-full 200 /board?wo=WO-000395  height 1636
-ok m-board-crew 200 /board?view=crew  height 1321
-ok m-more 200 /board  height 1101
+ok d-light 200 /overview  height 968
+d-dark eval: "dark"
+ok d-dark 200 /overview  height 968
+ok d-warm 200 /overview?m=MC-207  height 968
+d-active-dark eval: "dark"
+ok d-active-dark 200 /overview?m=MC-305  height 1004
+ok d-normal 200 /overview?m=MC-101  height 968
+ok d-1280 200 /overview  height 918
+ok d-1024 200 /overview  height 1472
+ok d-1920 200 /overview  height 1226
+ok m-light 200 /overview  height 2229
+ok board-new-frame 200 /board  height 1165
