@@ -154,7 +154,9 @@ export default async function WorkPage({
             <svg viewBox="-14 -14 28 28" width={24} height={24} aria-hidden="true">
               <Badge state={job.finding_kind === "predicted" ? "predicted" : job.finding_kind === "detected" ? "over_threshold" : "reported"} />
             </svg>
-            <Th>{bandFor(job).label}</Th>
+            <span>
+              <Th>{bandFor(job).label}</Th>
+            </span>
           </p>
           {/* The interval always with the time (ADR-123). */}
           {job.eta && job.eta_confidence_minutes !== null && (
