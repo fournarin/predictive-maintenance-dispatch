@@ -304,14 +304,6 @@ function Why({ job, priority, tz, now }: { job: Ticket; priority: string | null;
           <dt>{ORIGIN[job.origin]}</dt>
           <dd>{job.origin === "condition" ? measured(job, tz, now) : job.reason}</dd>
         </div>
-        {/* Since when, not "repeated 4 times": a door left open is read again every
-            minute, and each reading is not a new event. */}
-        {job.recurrence && job.finding_kind === "detected" && (
-          <div>
-            <dt>เป็นมาตั้งแต่</dt>
-            <dd>{when(job.recurrence.detected_at, tz, now)}</dd>
-          </div>
-        )}
         {(job.also_open ?? []).length > 0 && (
           <div>
             <dt>งานอื่นที่เครื่องนี้</dt>
@@ -360,7 +352,7 @@ function Steps({ job, open, tz, now }: { job: Ticket; open: boolean; tz: string;
     const look = job.where_to_look ?? [];
     return (
       <section className="bd3-sec" aria-labelledby="steps-h">
-        <h3 id="steps-h">ขั้นตอนที่ช่างจะได้</h3>
+        <h3 id="steps-h">{["in_progress", "handed_over", "closed"].includes(job.status) ? "ขั้นตอนที่ช่างใช้" : "ขั้นตอนที่ช่างจะได้"}</h3>
         <p className="bd3-none-yet">
           <CircleAlert size={18} aria-hidden="true" />
           <span>
@@ -377,7 +369,7 @@ function Steps({ job, open, tz, now }: { job: Ticket; open: boolean; tz: string;
   const pages = [...new Set(job.steps.map((step) => step.page))].sort((a, b) => a - b);
   return (
     <section className="bd3-sec" aria-labelledby="steps-h">
-      <h3 id="steps-h">ขั้นตอนที่ช่างจะได้</h3>
+      <h3 id="steps-h">{["in_progress", "handed_over", "closed"].includes(job.status) ? "ขั้นตอนที่ช่างใช้" : "ขั้นตอนที่ช่างจะได้"}</h3>
       <p>
         {`${job.steps.length} ขั้นจากคู่มือหน้า ${pages.join(", ")}`}
         {cuts.length > 0 && <b className="bd3-cut">{` · ต้องตัดพลังงานที่ ${cuts.join(", ")}`}</b>}

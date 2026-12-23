@@ -159,6 +159,14 @@ PEOPLE = [
 ]
 
 
+SCREENS = {
+    "งานของฉัน": "/work",
+    "ใบงาน": "/board",
+    "ภาพรวม": "/overview",
+    "ตรวจขั้นตอน": "/review",
+}
+
+
 def main() -> None:
     print("1. a signed-out visitor")
     expect(len(list(jar)) == 0, "holds no cookie")
@@ -175,7 +183,8 @@ def main() -> None:
         for screen in offered:
             expect(screen in page, f"offered: {screen}")
         for screen in withheld:
-            expect(screen not in page, f"not offered: {screen}")
+            # By its link, not its word: "ใบงาน" is also what a technician prints.
+            expect(f'href="{SCREENS[screen]}"' not in page, f"not offered: {screen}")
 
     print("\n3. the wrong password")
     jar.clear()

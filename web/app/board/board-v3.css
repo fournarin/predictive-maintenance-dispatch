@@ -264,6 +264,7 @@ html[data-offline] .bd3-offline {
   font-family: var(--font-head);
   font-size: 24px;
   line-height: 32px;
+  text-wrap: balance;
 }
 
 .bd3-h .bd3-mark {
@@ -341,8 +342,7 @@ html[data-offline] .bd3-offline {
 }
 
 .bd3-ask-until {
-  flex: 1 1 220px;
-  text-align: right;
+  flex-basis: 100%;
 }
 
 .bd3-menu {
@@ -404,7 +404,7 @@ html[data-offline] .bd3-offline {
 
 .bd3-facts > div {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   gap: var(--s4);
 }
 
@@ -648,8 +648,8 @@ html[data-offline] .bd3-offline {
     min-height: 56px;
   }
 
-  .bd3-ask-until {
-    text-align: left;
+  .bd3-acts form .btn {
+    width: 100%;
   }
 
   .bd3-menu-panel {
