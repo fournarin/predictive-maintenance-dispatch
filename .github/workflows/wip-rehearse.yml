@@ -1,0 +1,32 @@
+name: wip-rehearse
+on:
+  push:
+    branches: ["wip/rehearse"]
+permissions:
+  contents: write
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: rehearse
+        run: |
+          uv sync --frozen -q
+          uv run python scripts/rehearse.py --fresh > rehearse.log 2>&1; echo "exit $?" >> rehearse.log
+      - name: look
+        if: always()
+        run: |
+          C="docker compose -f docker-compose.yml -f docker-compose.rehearsal.yml --env-file .env.example"
+          sleep 60; ($C ps -a; $C logs --tail 60 worker-runtime; $C logs --tail 30 api; $C logs --tail 30 worker-authoring) > stack.log 2>&1 || true
+          curl -s -o /dev/null -w "web %{http_code}\n" localhost:3000/sign-in >> stack.log || true
+          tail -80 rehearse.log
+      - name: hand over
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          mkdir /tmp/r; cp rehearse.log stack.log /tmp/r/; git checkout -q -f --orphan fresh; git rm -rfq --cached .; git clean -xfdq
+          cp -r /tmp/r rehearse; git add rehearse; git commit -qm "rehearsal log"; git push -q origin HEAD:refs/heads/wip/rehearse-out-$GITHUB_RUN_NUMBER
