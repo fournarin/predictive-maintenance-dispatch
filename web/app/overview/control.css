@@ -251,6 +251,7 @@
 
 .sig-since {
   top: 2px;
+  margin-right: 6px;
   right: 0;
   color: var(--danger);
   font-weight: 600;
@@ -609,7 +610,7 @@
 
 /* The panel keeps its height from one question to the next, so the list under it stays where it was. */
 .ctl-side:has(.ctl-go) {
-  grid-template-rows: minmax(500px, auto) minmax(0, 1fr);
+  grid-template-rows: minmax(488px, auto) minmax(0, 1fr);
 }
 
 .ctl-card > .ctl-head {
@@ -718,7 +719,7 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--s3);
-  margin-bottom: var(--s3);
+  margin-bottom: var(--s2);
   font-weight: 600;
   line-height: 21px;
 }
@@ -778,7 +779,7 @@
   display: flex;
   align-items: center;
   gap: var(--s3);
-  margin: var(--s2) 0 var(--s3);
+  margin: var(--s1) 0 var(--s2);
 }
 
 .ctl-who svg {
@@ -963,7 +964,7 @@
 
 .ctl-next {
   align-content: start;
-  padding: var(--s3) var(--s2) var(--s2);
+  padding: var(--s3) var(--s2) var(--s1);
 }
 
 .ctl-next > header {

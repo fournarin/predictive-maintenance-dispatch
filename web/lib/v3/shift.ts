@@ -28,7 +28,8 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
     let late: Bar["late"];
     if (one.started_at) {
       from = Date.parse(one.started_at);
-      until = one.ended_at ? Date.parse(one.ended_at) : Math.max(from + cost, now);
+      // What is left as the round counts it (ADR-159); without it, what the estimate says.
+      until = one.ended_at ? Date.parse(one.ended_at) : from + cost <= now ? now : one.left_minutes ? now + one.left_minutes * MINUTE : from + cost;
       if (!one.ended_at && from + cost <= now) {
         late = { more: (one.left_minutes ?? one.estimated_minutes) * MINUTE, step: one.step ?? null, steps: one.steps ?? 0 };
       }

@@ -288,7 +288,9 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
     const number = Math.min(Math.max(job.step_reached ?? 1, 1), Math.max(total, 1));
     const step = job.steps[number - 1];
     const locks = job.locks ?? [];
-    const until = stretch?.started_at ? Date.parse(stretch.started_at) + job.estimated_minutes * 60_000 : null;
+    const due = stretch?.started_at ? Date.parse(stretch.started_at) + job.estimated_minutes * 60_000 : null;
+    // What is left as the round counts it, by the steps as well as by the clock (ADR-159).
+    const until = due === null || due <= now || !stretch?.left_minutes ? due : now + stretch.left_minutes * 60_000;
     return (
       <div className="ctl-under">
         <p>
@@ -297,7 +299,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
             {[
               stretch?.started_at ? `เริ่ม ${clock(Date.parse(stretch.started_at), timezone)}` : "กำลังซ่อม",
               stretch?.started_at ? `ผ่านไป ${minutesText(Math.max(1, Math.round((now - Date.parse(stretch.started_at)) / 60_000)))}` : null,
-              until !== null && until > now ? `ประเมินไว้ถึง ${clock(until, timezone)}` : null,
+              until !== null && until > now ? `น่าจะเสร็จราว ${clock(until, timezone)}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
