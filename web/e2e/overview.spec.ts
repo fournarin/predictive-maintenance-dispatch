@@ -11,52 +11,6 @@ import { as, one } from "./world";
 
 const WIDE = { width: 1440, height: 900 };
 
-test("the lead sends the first job from the floor, and sets the next aside", async ({ browser }) => {
-  const { context, page } = await as(browser, "sup-1", WIDE);
-  await page.goto("/overview");
-  await expect(page.locator(".btn.primary")).toHaveCount(1);
-  const form = page.locator("form:has(.ctl-go)");
-  const ref = await form.locator("input[name=ref]").inputValue();
-  await form.locator(".ctl-go").click();
-  await page.waitForURL(/confirmed=/);
-  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("assigned");
-  await expect(page.locator(".ctl-said")).toContainText("ส่งงาน MC-");
-  await expect(form.locator("input[name=ref]")).not.toHaveValue(ref);
-
-  // Sent to the wrong person: taken back while nobody has started (ADR-160), then sent again.
-  await page.locator(".ctl-said").getByRole("button", { name: "เรียกงานกลับ" }).click();
-  await page.waitForURL(/back=/);
-  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).not.toBe("assigned");
-  await page.goto(`/overview?wo=${ref}`);
-  await expect(form.locator("input[name=ref]")).toHaveValue(ref);
-  await form.locator(".ctl-go").click();
-  await page.waitForURL(/confirmed=/);
-  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("assigned");
-
-  const next = await form.locator("input[name=ref]").inputValue();
-  const reason = `e2e: รอพักเที่ยง ${Date.now()}`;
-  await page.locator(".ctl-ask").getByRole("link", { name: "พักงานไว้" }).click();
-  await page.locator(".ctl-ask textarea[name=reason]").fill(reason);
-  await page.locator(".ctl-ask form button[type=submit]").click();
-  await page.waitForURL(/rejected=/);
-  expect(one(`SELECT state || '|' || reason FROM dispatch_proposal WHERE work_order_ref = '${next}' AND reason IS NOT NULL ORDER BY decided_at DESC LIMIT 1`)).toBe(`rejected|${reason}`);
-  await expect(page.locator(".ctl-said")).toContainText("พักงาน MC-");
-  await context.close();
-});
-
-test("a machine answers to a pointer and to the keyboard", async ({ browser }) => {
-  const { context, page } = await as(browser, "sup-1", WIDE);
-  await page.goto("/overview");
-  const machine = page.locator('.fp a[href="/overview?m=MC-101"]');
-  await machine.hover();
-  await expect(page.locator(".ctl-tip")).toContainText("MC-101");
-  await machine.focus();
-  await page.keyboard.press("Enter");
-  await page.waitForURL(/m=MC-101/);
-  await expect(page.locator(".ctl-ask")).toContainText("MC-101");
-  await context.close();
-});
-
 test("one screen on a desk, and no sideways scroll on a phone", async ({ browser }) => {
   const desk = await as(browser, "sup-1", WIDE);
   await desk.page.goto("/overview");
@@ -77,4 +31,50 @@ test("one screen on a desk, and no sideways scroll on a phone", async ({ browser
   expect((await phone.page.locator(".ctl-go").boundingBox())!.height).toBeGreaterThanOrEqual(56);
   expect(await phone.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await phone.context.close();
+});
+
+test("the lead sends the first job from the floor, and sets the next aside", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", WIDE);
+  await page.goto("/overview");
+  await expect(page.locator(".btn.primary")).toHaveCount(1);
+  const form = page.locator("form:has(.ctl-go)");
+  const ref = await form.locator("input[name=ref]").inputValue();
+  await form.locator(".ctl-go").click();
+  await page.waitForURL(/confirmed=/);
+  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("assigned");
+  await expect(page.locator(".ctl-said")).toContainText("ส่ง MC-");
+  await expect(form.locator("input[name=ref]")).not.toHaveValue(ref);
+
+  // Sent to the wrong person: taken back while nobody has started (ADR-160), then sent again.
+  await page.locator(".ctl-said").getByRole("button", { name: "เรียกงานกลับ" }).click();
+  await page.waitForURL(/back=/);
+  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).not.toBe("assigned");
+  await page.goto(`/overview?wo=${ref}`);
+  await expect(form.locator("input[name=ref]")).toHaveValue(ref);
+  await form.locator(".ctl-go").click();
+  await page.waitForURL(/confirmed=/);
+  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("assigned");
+
+  const next = await form.locator("input[name=ref]").inputValue();
+  const reason = `e2e: รอพักเที่ยง ${Date.now()}`;
+  await page.locator(".ctl-ask").getByRole("link", { name: "พักไว้ก่อน" }).click();
+  await page.locator(".ctl-ask textarea[name=reason]").fill(reason);
+  await page.locator(".ctl-ask form button[type=submit]").click();
+  await page.waitForURL(/rejected=/);
+  expect(one(`SELECT state || '|' || reason FROM dispatch_proposal WHERE work_order_ref = '${next}' AND reason IS NOT NULL ORDER BY decided_at DESC LIMIT 1`)).toBe(`rejected|${reason}`);
+  await expect(page.locator(".ctl-said")).toContainText("พัก MC-");
+  await context.close();
+});
+
+test("a machine answers to a pointer and to the keyboard", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", WIDE);
+  await page.goto("/overview");
+  const machine = page.locator('.fp a[href="/overview?m=MC-101"]');
+  await machine.hover();
+  await expect(page.locator(".ctl-tip")).toContainText("MC-101");
+  await machine.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/m=MC-101/);
+  await expect(page.locator("section.ctl-ask")).toContainText("MC-101");
+  await context.close();
 });

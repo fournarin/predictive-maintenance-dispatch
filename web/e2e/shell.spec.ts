@@ -44,6 +44,7 @@ test("a page that loses the system stays, and says it is old", async ({ browser 
   await page.clock.install();
   await page.goto("/overview");
   await expect(page.locator(".v3-stale")).toBeHidden();
+  await page.waitForLoadState("networkidle"); // hydrated, so the page's own timer is on the clock
   await page.route("**/up", (route) => route.fulfill({ status: 503 }));
   await page.clock.runFor(61_000);
   await expect(page.locator(".v3-stale")).toBeVisible();

@@ -127,7 +127,7 @@ export default async function WorkPage({
   // The title is the backend's "MC-012 มอเตอร์สายพาน..."; the machine is the heading above it.
   const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
   const points = lockPoints(job.steps);
-  const kit = [...(points.length > 0 ? [`กุญแจล็อก ${points.length} ดอก`] : []), ...toolNames(job)];
+  const kit = [...(points.length > 0 ? [`แม่กุญแจล็อก ${points.length} ตัว`] : []), ...toolNames(job)];
   const now_ = job.steps[at - 1]?.kind ?? "normal";
   const doing = ENERGY_WORD[now_];
 
@@ -205,15 +205,7 @@ export default async function WorkPage({
           </div>
         </div>
       )}
-      {total === 0 && (
-        <div className="callout v-note">
-          <CircleAlert size={24} aria-hidden />
-          <div>
-            <b>ยังไม่มีขั้นตอนที่อนุมัติสำหรับงานนี้</b> <Th>ระบบจะไม่เดาขั้นตอนให้</Th>
-          </div>
-        </div>
-      )}
-      <Dangers steps={job.steps} points={points} />
+      {total === 0 ? <NothingApproved engineer={job.engineer ?? null} /> : <Dangers steps={job.steps} points={points} locks={job.locks ?? []} you={account.user} />}
       {job.handover_note && (
         <div className="callout v-note">
           <Info size={24} aria-hidden />
@@ -272,7 +264,7 @@ export default async function WorkPage({
         ) : (
           <form action={startWork.bind(null, job.ref)}>
             <button type="submit" className="btn pri">
-              รับงานและเริ่มทำ
+              {total > 0 ? "รับงานและเริ่มทำ" : "รับงาน"}
               <ArrowRight size={24} aria-hidden />
             </button>
           </form>
@@ -289,7 +281,7 @@ export default async function WorkPage({
           href={total > 0 ? "/work?tab=steps" : steps}
         />
         <Row icon={<MessageSquare size={24} aria-hidden />} label="ข้อความในงานนี้" sub={(job.comments ?? []).length > 0 ? `${job.comments!.length} ข้อความ` : "ยังไม่มีใครเขียน"} href="/work?tab=talk" />
-        <Row icon={<History size={24} aria-hidden />} label="เครื่องนี้เคยซ่อมอะไร" sub={(job.history ?? []).length > 0 ? `${job.history!.length} ครั้งล่าสุด` : "ยังไม่มีงานที่ปิดแล้ว"} href="/work?tab=history" />
+        <Row icon={<History size={24} aria-hidden />} label="เครื่องนี้เคยซ่อมอะไร" sub={job.history?.[0] ? `ล่าสุด ${plantDay(job.history[0].closed_at, round.timezone)} ${OUTCOME[job.history[0].outcome] ?? job.history[0].outcome}` : "ยังไม่มีงานที่ปิดแล้ว"} href="/work?tab=history" />
         {inProgress && <Row icon={<ArrowRightLeft size={24} aria-hidden />} label="ส่งต่องาน" sub="ให้คนอื่นทำต่อ" href={`${base}/handover${total > 0 ? `?reached=${at}` : ""}`} />}
         {inProgress && <Row icon={<SquareCheck size={24} aria-hidden />} label="ปิดงาน" sub="ตอบผลและนาทีที่ต้องรอ" href={`${base}/close${total > 0 ? `?reached=${at - 1}` : ""}`} />}
         <DisagreeForm
@@ -339,10 +331,11 @@ function lockPoints(steps: Ticket["steps"]): IsolationPoint[] {
  * them and the points to lock, gathered before the walk. Marks only: nothing
  * here is read out of the words of a step (REQ-H-02).
  */
-function Dangers({ steps, points }: { steps: Ticket["steps"]; points: IsolationPoint[] }) {
+function Dangers({ steps, points, locks, you }: { steps: Ticket["steps"]; points: IsolationPoint[]; locks: NonNullable<Ticket["locks"]>; you: string }) {
   const hazards = [...new Set(steps.flatMap((step) => step.hazards ?? []))];
   if (hazards.length === 0 && points.length === 0) return null;
   const danger = hazards.some((code) => DANGER.has(code));
+  const mine = (point: string) => locks.find((lock) => lock.point_id === point && lock.owner === you);
   return (
     <section className="tk-card tk-danger" aria-labelledby="dan-h">
       {hazards.length > 0 && <SignalWord danger={danger} />}
@@ -362,11 +355,31 @@ function Dangers({ steps, points }: { steps: Ticket["steps"]; points: IsolationP
               <Lock size={20} aria-hidden />
               <span>
                 <b className="code">{point.point_id}</b> <Th>{point.label.replace(point.point_id, "").trim()}</Th>
+                {mine(point.point_id) && <b className="tk-on">{`กุญแจของคุณ ${mine(point.point_id)!.lock_no} ล็อกอยู่`}</b>}
               </span>
             </li>
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * No approved steps means no approved lock points either, and a page without a
+ * danger card reads as a safe job. This says what is not known and what not to
+ * do until somebody says; it never fills the gap (REQ-H-08).
+ */
+function NothingApproved({ engineer }: { engineer: string | null }) {
+  return (
+    <section className="tk-card tk-danger" aria-labelledby="dan-h">
+      <SignalWord danger />
+      <h2 id="dan-h">
+        <Th>ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</Th>
+      </h2>
+      <p>
+        <Th>{`อย่าเปิดตู้หรือเข้าเซลล์ จนกว่า${engineer ? `วิศวกร (${engineer})` : "วิศวกร"}หรือหัวหน้ากะจะบอกจุดล็อก`}</Th>
+      </p>
     </section>
   );
 }
@@ -418,7 +431,7 @@ function ReadingBox({ reading, forecast }: { reading: Reading; forecast: string 
           <div key={row.label}>
             <dt>{row.label}</dt>
             <dd>
-              <b>{typeof row.value === "number" ? figure(row.value) : row.value}</b> {row.unit}
+              <b>{typeof row.value === "number" ? figure(Math.abs(row.value) >= 1000 ? Math.round(row.value) : row.value) : row.value}</b> {row.unit}
             </dd>
           </div>
         ))}
@@ -481,7 +494,8 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
                   <History size={24} aria-hidden />
                   <span className="t">
                     <span className="w">{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</span>
-                    <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}${past.note ? " · มีบันทึก" : ""}`}</small>
+                    <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}`}</small>
+                    {past.note && <small className="tk-note">{past.note}</small>}
                   </span>
                   <ChevronRight size={24} aria-hidden />
                 </summary>
@@ -576,27 +590,28 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
             <div className="v3-stepcard-h">
               <span className="v3-stepcard-n">{n}</span>
               <span className="v3-stepcard-t">
-                {signal && <span className={`sig ${signal.tone}`}>{signal.word}</span>}
+                {signal && (
+                  <span className="tk-doing">
+                    <span className={`sig ${signal.tone}`}>{signal.word}</span>
+                    {[...(kind === "isolation" ? ["M021"] : []), ...hazards].map((code) => (
+                      <Sign key={code} code={code} />
+                    ))}
+                  </span>
+                )}
                 <Th>{step.text_th ?? step.text}</Th>
               </span>
               <a className="v3-stepcard-p" href={`/work/${encodeURIComponent(job.ref)}/manual?doc=${encodeURIComponent(step.source_doc)}&page=${step.page}&step=${n}`}>
                 {`หน้า ${step.page}`}
               </a>
             </div>
-            <div className="v3-stepcard-s">
-              {state === "done" ? (
-                // A bookmark, not a record that the step was done: the locks and
-                // checks are confirmed on the step itself (lib/energy.ts).
-                <span className="muted">ผ่านมาแล้ว</span>
-              ) : state === "current" && started ? (
+            {state === "current" && started && (
+              <div className="v3-stepcard-s">
                 <Link className="btn pri" href={`${steps}?step=${n}`}>
                   {energy ? "ทำขั้นนี้ ทีละจุด" : "ทำขั้นนี้"}
                   <ArrowRight size={20} aria-hidden />
                 </Link>
-              ) : (
-                <span className="muted">{started ? "ยังไม่ถึง" : "เริ่มงานก่อน"}</span>
-              )}
-            </div>
+              </div>
+            )}
           </li>
         );
       })}

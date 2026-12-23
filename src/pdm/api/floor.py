@@ -120,6 +120,9 @@ class Trend(BaseModel):
     eta: datetime | None = None
     eta_on_chart: datetime | None = None
     eta_confidence_minutes: int | None = None
+    # When the newest reading was taken. A point carries its bucket's start,
+    # which can be a quarter of an hour before the reading that ended it.
+    last_at: datetime | None = None
 
 
 class OrderLine(BaseModel):
@@ -355,6 +358,7 @@ def _trends(
                 comparison=rules[0].comparison,
                 threshold=rules[0].threshold,
                 points=tuple(TrendPoint(t=b.start, v=b.value) for b in buckets),
+                last_at=kept.last_at(conn, machine, metric),
                 eta=forecast.eta if forecast is not None else None,
                 eta_on_chart=_on_the_readings_clock(forecast),
                 eta_confidence_minutes=(

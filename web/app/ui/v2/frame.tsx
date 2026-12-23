@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { ChevronRight, WifiOff } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -140,6 +140,7 @@ export function Row({ icon, label, sub, href }: { icon: ReactNode; label: string
           <Th>{sub}</Th>
         </small>
       </span>
+      <ChevronRight size={24} aria-hidden />
     </Link>
   );
 }

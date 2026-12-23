@@ -242,6 +242,18 @@ class TestInvariant13MachinesAndStations:
         with pytest.raises(ConfigError, match="is used 2 times"):
             load_config(_write(tmp_path, **{"plant.yaml": plant}))
 
+    @pytest.mark.parametrize(
+        ("feeds", "why"), [("st-99", "which is not a station"), ("st-01", "feeds its own station")]
+    )
+    def test_a_line_delivers_into_a_station_of_another_line(
+        self, tmp_path: Path, feeds: str, why: str
+    ) -> None:
+        """The floor picture joins the two belts there (ADR-158); a typo would join nothing."""
+        plant = _deep(PLANT)
+        plant["lines"][0]["feeds"] = feeds
+        with pytest.raises(ConfigError, match=why):
+            load_config(_write(tmp_path, **{"plant.yaml": plant}))
+
 
 class TestThePmSchedule:
     """ADR-083: an interval is a decision with a source, so it is configuration.

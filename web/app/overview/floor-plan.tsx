@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import "@/app/ui/v3/floor.css";
 import { type Floor, type FloorLine, type MachineMark } from "@/lib/control";
 import { thaiPieces } from "@/lib/thai";
-import { PLAN, ROW, SLID, plan, twoLines, type PlacedLine, type PlacedStation, type Spot } from "@/lib/v3/plan";
+import { JOIN, PLAN, SLID, plan, twoLines, type Feed, type PlacedLine, type PlacedStation, type Spot } from "@/lib/v3/plan";
 
 /**
  * The body shop from above (ADR-158): three belts, the robots beside them, what
@@ -15,13 +15,38 @@ import { PLAN, ROW, SLID, plan, twoLines, type PlacedLine, type PlacedStation, t
  * machine works before any script runs.
  */
 export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
-  const { height, lines } = plan(floor.lines.map((line) => line.stations));
+  const { height, lines } = laidOut(floor);
   return (
     <svg className="fp" viewBox={`0 0 ${PLAN.width} ${height}`} preserveAspectRatio="xMinYMin meet" role="group" aria-label="ผังสายการผลิตมองจากด้านบน">
+      {lines.map((line, index) => line.link && <Join key={floor.lines[index]!.line_id} link={line.link} row={index} />)}
       {floor.lines.map((line, index) => (
         <Line key={line.line_id} line={line} at={lines[index]!} index={index} selected={selected} stopped={stopped} href={href} />
       ))}
     </svg>
+  );
+}
+
+/** Which row and station each line delivers into, as the plant's own file says (`feeds`). */
+function laidOut(floor: Floor) {
+  const feeds = floor.lines.map((line): Feed => {
+    if (!line.feeds) return null;
+    const row = floor.lines.findIndex((one) => one.stations.some((station) => station.station_id === line.feeds));
+    return row < 0 ? null : { row, station: floor.lines[row]!.stations.findIndex((one) => one.station_id === line.feeds) };
+  });
+  return plan(
+    floor.lines.map((line) => line.stations),
+    feeds,
+  );
+}
+
+/** The belt that carries one line's work into another, with the way it runs. */
+function Join({ link, row }: { link: NonNullable<PlacedLine["link"]>; row: number }) {
+  const { x, y, down } = link.mark;
+  return (
+    <g className="fp-join" style={{ "--i": row } as CSSProperties} aria-hidden="true">
+      <path d={link.d} strokeWidth={JOIN} />
+      <path className="fp-way" d={down ? `M${x - 3.5} ${y - 2}l3.5 4 3.5-4` : `M${x - 3.5} ${y + 2}l3.5-4 3.5 4`} />
+    </g>
   );
 }
 
@@ -30,13 +55,13 @@ export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; se
  * slides under them, so it always says which line is being looked at.
  */
 export function LineNames({ floor, stopped }: { floor: Floor; stopped: Stopped | null }) {
-  const { lines } = plan(floor.lines.map((line) => line.stations));
+  const { lines } = laidOut(floor);
   return (
     <ul className="ctl-lines" aria-hidden="true">
       {floor.lines.map((line, index) => (
         <li key={line.line_id} style={{ top: Math.round(lines[index]!.top * SLID), "--i": index } as CSSProperties}>
           {line.name ?? line.line_id}
-          {stopped && stopped.cars > 0 && line.stations.some((station) => station.machines.some((one) => one.machine_id === stopped.machine)) && <b className={stopped.state}>{`−${stopped.cars} คัน`}</b>}
+          {stopped && stopped.cars > 0 && line.stations.some((station) => station.machines.some((one) => one.machine_id === stopped.machine)) && <b className={stopped.state}>{`ถ้าหยุด −${stopped.cars} คัน`}</b>}
         </li>
       ))}
     </ul>
@@ -50,10 +75,10 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
   // The belt from the stopped station to the end of the line is what runs dry.
   const from = stopped && stopped.cars > 0 ? line.stations.findIndex((station) => station.machines.some((one) => one.machine_id === stopped.machine)) : -1;
   const dry = from >= 0 ? at.stations[from]! : null;
-  const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter);
+  const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter - 24);
   const edge = at.cy - PLAN.belt / 2;
   const near = crowded(line, at);
-  const lift = (name.length - 1) * 10 + (dry ? 12 : 0);
+  const lift = (name.length - 1) * 10 + (dry ? 22 : 0);
   return (
     <g className="fp-l" style={{ "--i": row } as CSSProperties}>
       <text className="fp-line" x={0} y={at.cy + 5 - lift}>
@@ -64,12 +89,23 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
         ))}
       </text>
       {dry && (
-        <text className={`fp-lost ${stopped!.state}`} x={0} y={at.cy + 9 - lift + (name.length - 1) * 20 + 22}>
-          {`−${stopped!.cars} คัน`}
+        <text className={`fp-lost ${stopped!.state}`} x={0} y={at.cy + 5 - lift + (name.length - 1) * 20 + 20}>
+          {/* Said as the "if" it is: a bare minus beside a line's name is read as what it is behind by. */}
+          <tspan className="fp-if">ถ้าหยุด</tspan>
+          <tspan x={0} dy={23}>{`−${stopped!.cars} คัน`}</tspan>
         </text>
       )}
       <rect className="fp-belt" x={at.x} y={edge} width={at.width} height={PLAN.belt} rx={4} />
-      {dry && <rect className={`fp-dry ${stopped!.state}`} x={dry.x + dry.width / 2} y={edge} width={at.x + at.width - dry.x - dry.width / 2} height={PLAN.belt} rx={4} />}
+      {dry && (
+        <rect
+          className={`fp-dry ${stopped!.state}`}
+          x={at.back ? at.x : dry.x + dry.width / 2}
+          y={edge}
+          width={at.back ? dry.x + dry.width / 2 - at.x : at.x + at.width - dry.x - dry.width / 2}
+          height={PLAN.belt}
+          rx={4}
+        />
+      )}
       {at.stations.map((station, index) => {
         const it = line.stations[index]!;
         const gap = station.buffer;
@@ -84,14 +120,14 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
             )}
             <rect className="fp-cell" x={station.x + 1} y={edge + 1} width={station.width - 2} height={PLAN.belt - 2} rx={3} />
             {it.bottleneck && <path className="fp-tight" d={`M${station.x + 3} ${edge + PLAN.belt + 1.5}h${station.width - 6}`} />}
-            <g transform={`translate(${station.cx} ${at.cy})`}>
+            <g transform={`translate(${station.cx} ${at.cy})${at.back ? " scale(-1 1)" : ""}`}>
               <Load carries={line.carries} part={(index + 1) / line.stations.length} />
             </g>
             {it.machines.map((machine, k) => (
-              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} paired={pair(station, k)} tight={near.has(machine.machine_id)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
+              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} paired={pair(station, k)} crowded={near.has(machine.machine_id)} pose={(index + k) % 3} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
             ))}
             {it.name && (
-              <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 17} textAnchor="middle">
+              <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.cy + under(it.machines, station, it.bottleneck)} textAnchor="middle">
                 {twoLines(signPieces(it.name), station.room).map((one, row) => (
                   <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
@@ -109,15 +145,22 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
 /** A station's sign may also break after its verb: "ติดตั้ง / หลังคา", which running text keeps whole. */
 export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (one.startsWith("ติดตั้ง") && one !== "ติดตั้ง" ? ["ติดตั้ง", one.slice(7)] : [one]));
 
+/** How far below the belt's middle a station's name is set: close under the lowest thing it stands under. */
+function under(machines: readonly MachineMark[], station: PlacedStation, bottleneck: boolean): number {
+  const below = machines.filter((_, k) => station.spots[k]!.side === "bottom");
+  if (below.some(loud)) return 87;
+  return below.length > 0 ? 64 : bottleneck ? 41 : 37;
+}
+
 /** Is there another robot on the same side of this station. */
 const pair = (station: PlacedStation, k: number) => station.spots.some((one, index) => index !== k && one.side === station.spots[k]!.side);
 
 const loud = (machine: MachineMark) => machine.state !== "normal" || machine.at_it.length > 0;
 
-/** Room a label with the whole number takes; two closer than this say the digits only. */
-const LABEL = 92;
+/** Room two labels side by side take; closer than this they lean apart. */
+const LABEL = 72;
 
-/** Which machines on this line have another label too near for the whole number. */
+/** Which machines on this line have another label close beside theirs. */
 function crowded(line: FloorLine, at: PlacedLine): Set<string> {
   const labels = line.stations.flatMap((station, s) =>
     station.machines.flatMap((machine, k) => (loud(machine) ? [{ id: machine.machine_id, spot: at.stations[s]!.spots[k]! }] : [])),
@@ -134,7 +177,7 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-function Machine({ machine, spot, lean, paired, tight, selected, href }: { machine: MachineMark; spot: Spot; lean: 1 | -1; paired: boolean; tight: boolean; selected: boolean; href: string }) {
+function Machine({ machine, spot, lean, paired, crowded, pose, selected, href }: { machine: MachineMark; spot: Spot; lean: 1 | -1; paired: boolean; crowded: boolean; pose: number; selected: boolean; href: string }) {
   const up = spot.side === "top";
   const labelled = loud(machine) || selected;
   const busy = machine.at_it.length > 0;
@@ -153,17 +196,17 @@ function Machine({ machine, spot, lean, paired, tight, selected, href }: { machi
         data-side={spot.side}
       >
         <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
-        <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} />
+        <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} pose={pose} />
         {(busy || machine.sent_to.length > 0) && <Person x={-lean * 21} y={up ? -1 : 1} waiting={!busy} />}
-        {labelled && <Label machine={machine} tight={tight} pull={tight && paired ? -lean : 0} y={up ? -23 : 23} />}
+        {labelled && <Label machine={machine} pull={crowded && paired ? -lean : 0} y={up ? -23 : 23} />}
       </a>
     </g>
   );
 }
 
-/** The state's shape and the machine's number, in one tag over the robot it names. */
-function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boolean; pull: number; y: number }) {
-  const text = tight ? machine.machine_id.replace(/^\D+/, "") : machine.machine_id;
+/** The state's shape and the number painted on the robot, in one tag over it; its whole name is in the link and the panel. */
+function Label({ machine, pull, y }: { machine: MachineMark; pull: number; y: number }) {
+  const text = machine.machine_id.replace(/^\D+/, "") || machine.machine_id;
   const icon = machine.state === "normal" ? 0 : 20;
   const width = text.length * 8.9 + icon + 10;
   // Two side by side each lean outwards, so both have their number.
@@ -186,21 +229,23 @@ function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boole
 /**
  * A robot from above, reaching over the belt: pedestal, upper arm, forearm, and
  * at the end of it a welding gun or the frame of a handling gripper. Two on one
- * side lean towards each other, as a pair working on one car does.
+ * side lean towards each other, as a pair working on one car does. The elbow
+ * stands in one of three places, because forty arms in one pose read as a stamp.
  */
-export function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling: boolean }) {
+export function Robot({ flip, lean, handling, pose = 0 }: { flip: boolean; lean: 1 | -1; handling: boolean; pose?: number }) {
+  const [ex, ey] = ([[9, 10.5], [11, 8], [6, 12.5]] as const)[pose % 3]!;
   return (
     <g className="fp-robot" transform={`scale(${lean} ${flip ? -1 : 1})`} aria-hidden="true">
       <path className="fp-tool" d={handling ? "M-9 24.5h18M-8 21.5v6M8 21.5v6M0 24.5v-3" : "M0 22.5v5.5"} />
       {!handling && <circle className="fp-tip" cy={28} r={2} />}
-      <path className="fp-out" d="M9 10.5L0 22.5" strokeWidth={6.5} />
-      <path className="fp-in" d="M9 10.5L0 22.5" strokeWidth={4} />
+      <path className="fp-out" d={`M${ex} ${ey}L0 22.5`} strokeWidth={6.5} />
+      <path className="fp-in" d={`M${ex} ${ey}L0 22.5`} strokeWidth={4} />
       <rect className="fp-plate" x={-10} y={-10} width={20} height={20} rx={4.5} />
       <circle className="fp-turret" r={6.8} />
-      <path className="fp-out" d="M0 0L9 10.5" strokeWidth={9.5} />
-      <path className="fp-in" d="M0 0L9 10.5" strokeWidth={7} />
+      <path className="fp-out" d={`M0 0L${ex} ${ey}`} strokeWidth={9.5} />
+      <path className="fp-in" d={`M0 0L${ex} ${ey}`} strokeWidth={7} />
       <circle className="fp-pin" r={1.7} />
-      <circle className="fp-pin" cx={9} cy={10.5} r={1.7} />
+      <circle className="fp-pin" cx={ex} cy={ey} r={1.7} />
     </g>
   );
 }

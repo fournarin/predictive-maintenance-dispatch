@@ -35,6 +35,7 @@ const PAIRS: [string, string, number][] = [
   ["--ink-4", "--bg-surface", 4.5],
   ["--ink-4", "--bg-page", 4.5],
   ["--on-primary", "--primary", 7],
+  ["--on-busy", "--busy", 7],
   ["--bg-surface", "--ink", 7],
   ["--ink", "--primary-tint", 7],
   ...["--danger", "--warn", "--ok", "--pm", "--sim"].map((ink): [string, string, number] => [ink, `${ink}-tint`, 7]),

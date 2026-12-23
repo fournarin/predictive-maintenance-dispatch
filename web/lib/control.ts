@@ -30,6 +30,8 @@ export type FloorLine = {
   name: string | null;
   takt_seconds: number;
   carries: "underbody" | "body" | "closures" | null;
+  /** The station of another line this one delivers into. */
+  feeds: string | null;
   stations: FloorStation[];
 };
 

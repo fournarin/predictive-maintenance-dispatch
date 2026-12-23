@@ -34,24 +34,28 @@ export function lay(stretches: readonly Stretch[], start: number, end: number, n
   return bars;
 }
 
-/** The part of the shift worth drawing: the hour behind now and five ahead, inside the shift, and never less than those six hours of it. */
-export function spell(start: number, end: number, now: number): { start: number; end: number } {
-  const hours = 6 * 60 * MINUTE;
-  if (end - start <= hours) return { start, end };
-  const from = Math.min(Math.max(start, now - 60 * MINUTE), end - hours);
-  return { start: from, end: from + hours };
+/**
+ * The part of the shift worth drawing: from half an hour behind now, or from
+ * where running work began, to the end of what is laid out, and never less than
+ * three hours of it, so a short job is not drawn as a long one. Inside the shift.
+ */
+export function spell(start: number, end: number, now: number, began = now, last = now): { start: number; end: number } {
+  const from = Math.max(start, Math.min(began, now - 30 * MINUTE));
+  const to = Math.min(end, Math.max(last + 15 * MINUTE, from + 180 * MINUTE));
+  return { start: Math.max(start, Math.min(from, to - 180 * MINUTE)), end: to };
 }
 
-/** Every second hour of the shift, its end left out so the last label stays inside. */
-export function ticks(start: number, end: number): number[] {
+/** Whole hours inside the part drawn, counted from the shift's start; every second one where there are many. */
+export function ticks(start: number, end: number, origin = start): number[] {
+  const step = end - start > 6 * 60 * MINUTE ? 120 * MINUTE : 60 * MINUTE;
   const out: number[] = [];
-  for (let one = start; one < end; one += 120 * MINUTE) out.push(one);
+  for (let one = origin + Math.ceil((start - origin) / step) * step; one < end; one += step) out.push(one);
   return out;
 }
 
 /** When somebody's hands are free, said as an estimate; past it, the estimate was wrong and no new one is made up. */
 export function freeAt(until: number, now: number, timezone: string): string {
-  return until <= now ? "เกินเวลาประเมิน" : `ว่างราว ${clock(until, timezone)}`;
+  return until <= now ? "เกินเวลาที่ประเมินไว้" : `ว่างราว ${clock(until, timezone)}`;
 }
 
 export function clock(ms: number, timezone: string): string {
