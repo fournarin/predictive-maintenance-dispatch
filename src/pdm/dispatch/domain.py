@@ -25,6 +25,7 @@ largest in the round; the alternative is a constant nobody can source.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime
 from enum import StrEnum
@@ -98,6 +99,11 @@ class Queued(BaseModel):
     # the queue item for the same reason `released` is: `dispatch()` may not
     # read a table. A job set aside is not ranked, gated or crewed this round.
     set_aside: str | None = None
+
+    # On a job under way: about how many minutes are left of it (`minutes_left`),
+    # or None when nothing on the record says. Handed in like the two above,
+    # because the step a job has reached is in a table.
+    remaining_minutes: int | None = None
 
     @property
     def person_minutes(self) -> int:
@@ -517,6 +523,27 @@ def capacity_left(
             if assignee.user in left:
                 left[assignee.user] -= item.order.estimated_minutes
     return left
+
+
+def minutes_left(order: WorkOrder, *, now: datetime, step: int | None) -> int | None:
+    """About how much of a job under way is left, or None when nothing says (ADR-159).
+
+    Inside its estimate, what remains of the estimate. Past it, the estimate was
+    wrong and the clock knows nothing more; the step the technician has reached
+    does: on step two of ten, nine of the ten are still to do, and they are
+    priced at their share of the estimate. No steps, or none reached, is None:
+    the caller has to treat the end as unknown rather than as now.
+    """
+    ran = sum(
+        ((one.ended_at or now) - one.started_at).total_seconds() for one in order.work_segments
+    )
+    left = order.estimated_minutes - ran / 60
+    if left > 0:
+        return math.ceil(left)
+    steps = len(order.playbook_snapshot)
+    if step is None or steps == 0:
+        return None
+    return math.ceil(order.estimated_minutes * (steps - min(max(step, 1), steps) + 1) / steps)
 
 
 def _no_capacity_cause(shift_id: ShiftId | None, assignments: Sequence[tuple[UserId, int]]) -> str:

@@ -514,7 +514,7 @@ export function CloseForm({
         </label>
 
         <div className="submit">
-          <button type="submit" className={`btn ${missing.length === 0 ? "pri" : ""}`} disabled={state === "sending"}>
+          <button type="submit" className={`btn ${missing.length === 0 ? "pri" : "off"}`} disabled={state === "sending"}>
             ตรวจสรุปก่อนปิดงาน
             <ArrowRight size={24} aria-hidden />
           </button>

@@ -18,7 +18,7 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-type Hands = { free: boolean; until: number; on: string | null; there: boolean; late: { step: number; steps: number } | null };
+type Hands = { free: boolean; until: number; on: string | null; there: boolean; late: { step: number | null; steps: number } | null };
 
 /** Is this person free on the shift's own clock, and if not, until about when. */
 function hands(person: PersonOnShift | undefined, now: number): Hands {
@@ -33,7 +33,7 @@ function whereabouts(one: Hands, now: number, timezone: string): string {
 }
 
 /** When the hands are free; for a job past its estimate, how far it has got instead. */
-const free = (one: Hands, now: number, timezone: string) => (one.until <= now && one.late ? `เกินเวลา ขั้น ${one.late.step} จาก ${one.late.steps}` : freeAt(one.until, now, timezone));
+const free = (one: Hands, now: number, timezone: string) => (one.until <= now && one.late?.step ? `เกินเวลา ขั้น ${one.late.step} จาก ${one.late.steps}` : freeAt(one.until, now, timezone));
 
 /** The machine picked on the floor, and the one question it asks, if it asks one. */
 export function Ask({
@@ -137,7 +137,8 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
             <p className="label">
               ผลิตไม่ได้ ถ้าเครื่องหยุดจนซ่อมเสร็จ
               <br />
-              {job && `${whole(minutesText(job.estimated_minutes))}${job.estimate_is_fallback ? " ประเมินคร่าว ๆ" : ""}`}
+              {job && <span className="ctl-whole">{minutesText(job.estimated_minutes)}</span>}
+              {job?.estimate_is_fallback && <span className="ctl-whole"> ประเมินคร่าว ๆ</span>}
               {station.bottleneck && station.buffer_units === 0 && <span className="ctl-whole">{`${job ? " · " : ""}คอขวด`}</span>}
             </p>
           </div>
@@ -187,12 +188,14 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
                 <b>{names || "ยังไม่มีชื่อ"}</b>
                 <span className="label">{busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · ")}</span>
               </span>
-              {/* The round only offers people who hold the skill. With none on the job, whose trade it is stands beside the name. */}
-              <span className="label">{job?.required_skill_name ?? `${one.assignees.length === 1 ? trades(one.assignees[0]!) : ""} (งานนี้ยังไม่ระบุทักษะ)`.trim()}</span>
+              {/* The round only offers people who hold the skill. With none on the job, the person's own trades stand here. */}
+              <span className="label">{job?.required_skill_name ?? one.assignees.map(trades).filter(Boolean).join(" และ ")}</span>
             </p>
           </div>
-          {bare && <Bare />}
-          <form method="post" action="/overview/confirm">
+          {bare ? <Bare skill={job?.required_skill !== null} /> : job && !job.required_skill && <Caution first="งานนี้ยังไม่ระบุทักษะที่ต้องใช้" then="ดูก่อนว่าตรงสายช่างคนนี้" />}
+          {/* The key makes a new button of every question: it takes no press for its first moment, so a
+              double press on one job does not send the next. */}
+          <form key={one.ref} method="post" action="/overview/confirm">
             <input type="hidden" name="ref" value={one.ref} />
             <input type="hidden" name="back" value="/overview" />
             {/* Who and where, on the button itself: the last thing read before the press. */}
@@ -235,19 +238,20 @@ const soonest = (job: Ticket) => (job.eta ? Date.parse(job.eta) - (job.eta_confi
 const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.finding_kind === "predicted" && (soonest(job) ?? 0) > Date.parse(ends);
 
 /** Read before the press, and still there after it: nobody has said how to make this machine safe. */
-function Bare() {
+function Bare({ skill }: { skill: boolean }) {
+  return <Caution first={skill ? "ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ" : "ยังไม่ระบุทักษะ ขั้นตอน และจุดล็อก"} then="ไปรอหน้าเครื่องได้ ห้ามเข้าเซลล์ก่อนได้จุดล็อก" />;
+}
+
+function Caution({ first, then }: { first: string; then: string }) {
   return (
     <p className="ctl-bare">
       <OctagonAlert size={20} aria-hidden="true" />
       <span>
-        <span className="ctl-whole">ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</span> <span className="ctl-whole">ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
+        <span className="ctl-whole">{first}</span> <span className="ctl-whole">{then}</span>
       </span>
     </p>
   );
 }
-
-/** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
-const whole = (text: string) => text.replaceAll(" ", "\u00a0");
 
 /** Undo a send while nobody has started it: the same question comes back (ADR-160). */
 export function TakeBack({ ref_ }: { ref_: string }) {
@@ -299,7 +303,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
               .join(" · ")}
           </span>
           {/* Past the estimate: how far it is over says less than how far it has got, which is right under this. */}
-          {until !== null && until <= now && <b className="ctl-over">{`เกินที่ประเมินไว้ ${minutesText(job.estimated_minutes)} ยังบอกเวลาเสร็จไม่ได้`}</b>}
+          {until !== null && until <= now && <b className="ctl-over">{`เกินเวลาประเมินมา ${minutesText(Math.max(1, Math.floor((now - until) / 60_000)))} ยังบอกเวลาเสร็จไม่ได้`}</b>}
         </p>
         {step && (
           <div>
@@ -324,7 +328,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
         <b>{job.status === "assigned" ? `ส่งให้ ${machine.sent_to.join(" และ ")} แล้ว` : "ยังไม่ได้ส่งให้ใคร"}</b>
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
-      {job.steps.length === 0 && <Bare />}
+      {job.steps.length === 0 && <Bare skill={job.required_skill !== null} />}
       {job.status === "assigned" && <TakeBack ref_={job.ref} />}
       {aside && (
         <form method="post" action="/overview/bring-back">
@@ -351,7 +355,7 @@ function howLong(job: Ticket, now: number, ends: string | null, timezone: string
     return at <= now ? "อาจถึงเกณฑ์ได้ทุกเมื่อ" : `เร็วสุดราว ${when(new Date(at).toISOString(), timezone, new Date(now))}${afterShift(job, ends) ? " หลังหมดกะ" : ""}`;
   }
   if (!job.opened_at) return null;
-  const minutes = Math.max(1, Math.round((now - Date.parse(job.opened_at)) / 60_000));
+  const minutes = Math.max(1, Math.floor((now - Date.parse(job.opened_at)) / 60_000));
   return `${job.finding_kind === "detected" ? "เตือนมา" : "แจ้งมา"} ${minutesText(minutes)}`;
 }
 

@@ -245,7 +245,12 @@ class _Job:
 
 
 def _work_in_hand(people: Sequence[Technician], queue: Sequence[Queued]) -> dict[UserId, int]:
-    """Minutes of work released to each person and not finished.
+    """Minutes until each person's hands are free of the work released to them.
+
+    A job under way counts for what is left of it and one not started for all of
+    it. Where nothing says what is left of one that has run past its estimate it
+    counts for its estimate again: somebody whose job has no known end is not
+    somebody about to be free.
 
     Narrower than what `capacity_left` subtracts, on purpose. An offer nobody has
     answered takes its minutes out of the shift (ADR-071 §3) and has started no
@@ -257,7 +262,8 @@ def _work_in_hand(people: Sequence[Technician], queue: Sequence[Queued]) -> dict
         if item.order.status in TAKEN and item.order.status is not WorkOrderStatus.PROPOSED:
             for assignee in item.order.assignees:
                 if assignee.user in busy:
-                    busy[assignee.user] += item.order.estimated_minutes
+                    left = item.remaining_minutes
+                    busy[assignee.user] += item.order.estimated_minutes if left is None else left
     return busy
 
 

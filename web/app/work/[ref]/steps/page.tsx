@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRightLeft, ArrowUp, BookOpen, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, ArrowUp, BookOpen, Check, ChevronRight, CircleAlert, GitBranch, History, FileText as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";

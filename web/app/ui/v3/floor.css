@@ -55,18 +55,17 @@
 
 /* The line past a stop: what would come off its end does not (ADR-158). */
 .fp-dry {
-  fill: var(--dry, var(--danger-mark));
-  opacity: var(--dry-a, 0.2);
+  fill: var(--dry-over);
 }
 
 .fp-dry.predicted {
-  fill: var(--warn-mark);
+  fill: var(--dry-ahead);
 }
 
 /* A report is somebody's word and no limit crossed: said in ink, never in red. */
 .fp-dry.reported,
 .fp-dry.normal {
-  fill: var(--ink-4);
+  fill: var(--dry-said);
 }
 
 .fp .fp-lost {

@@ -5,6 +5,8 @@ export type Point = { t: number; v: number | null };
 export type View = {
   from: number;
   to: number;
+  /** The end of the readings; what is right of it has not happened. */
+  now: number;
   points: Point[];
   x: (t: number) => number;
   y: (v: number) => number;
@@ -29,7 +31,8 @@ export function frame(trend: Trend, span: number, offset = 0): View {
   const give = (trend.eta_confidence_minutes ?? 0) * MIN;
   // Not past the forecast's own middle by more than its give-or-take, nor by
   // more than the past shown: a band twice as wide as the line says nothing.
-  const to = eta === null ? end : Math.min(Math.max(end, eta + give), end + span);
+  // A switch has no forecast: a little room after its last answer says where now is.
+  const to = eta === null ? end + (trend.unit === "bool" ? span * 0.11 : 0) : Math.min(Math.max(end, eta + give), end + span);
   const values = points.flatMap((one) => (one.v === null ? [] : [one.v]));
   const low = Math.min(trend.threshold, ...values);
   const high = Math.max(trend.threshold, ...values);
@@ -42,7 +45,7 @@ export function frame(trend: Trend, span: number, offset = 0): View {
     const right = Math.min(to, eta + give);
     if (right > left) band = { x: x(left), width: x(right) - x(left) };
   }
-  return { from, to, points, x, y, limit: y(trend.threshold), band, ticks: ticks(from, to, offset) };
+  return { from, to, now: end, points, x, y, limit: y(trend.threshold), band, ticks: ticks(from, to, offset) };
 }
 
 /** The line, broken where nothing was read: a gap is not a value. */
@@ -78,7 +81,7 @@ export function stretches(view: View, bad: (v: number) => boolean, since: number
   // The newest answer stands until the next reading says otherwise: one reading's width of it is drawn.
   const last = out.at(-1);
   const step = view.points.length > 1 ? view.points[1]!.t - view.points[0]!.t : 0;
-  if (last && open) last.to = Math.min(view.to, last.to + step);
+  if (last && open) last.to = Math.min(view.now, last.to + step);
   // A point carries its bucket's start; when the last change is known to the reading, it is drawn there.
   const before = out.at(-2);
   if (since !== null && last?.bad && since > last.from && since < last.to) {
@@ -99,7 +102,7 @@ export function near(points: readonly Point[], t: number): Point | null {
 
 /** Whole hours on the plant's own clock, four to seven of them, none against the edge. */
 function ticks(from: number, to: number, offset: number): number[] {
-  const step = [1, 2, 3, 4, 6, 8, 12].map((one) => one * HOUR).find((one) => (to - from) / one <= 7) ?? 24 * HOUR;
+  const step = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 12].map((one) => one * HOUR).find((one) => (to - from) / one <= 7) ?? 24 * HOUR;
   const out: number[] = [];
   const edge = (to - from) * 0.03;
   for (let t = Math.ceil((from + offset) / step) * step - offset; t <= to; t += step) if (t - from > edge && to - t > edge) out.push(t);

@@ -54,7 +54,7 @@ function Row({ person, start, end, now, timezone, href }: { person: PersonOnShif
   const sent = person.stretches.find((one) => one.state === "held");
   // The bar says which machine; this says when the hands are free, or how far the job is when nobody can say.
   const late = working && working.until <= now;
-  const says = late ? (working.late ? `เกินเวลา ขั้น ${working.late.step}/${working.late.steps}` : "เกินเวลา") : working ? freeAt(working.until, now, timezone) : sent ? "รอเริ่ม" : "ว่าง";
+  const says = late ? (working.late?.step ? `เกินเวลา ขั้น ${working.late.step}/${working.late.steps}` : "เกินเวลา") : working ? freeAt(working.until, now, timezone) : sent ? "รอเริ่ม" : "ว่าง";
   return (
     <li>
       <span className="ctl-shift-who">

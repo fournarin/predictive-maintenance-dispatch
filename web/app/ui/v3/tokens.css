@@ -47,6 +47,10 @@
   --steel-2: #bcc3c9;
   --steel-line: #8a939b;
   --belt: #e7eaec;
+  /* The belt past a stop, by what the stop would be: crossed, forecast, or somebody's word. */
+  --dry-over: #f6cfd0;
+  --dry-ahead: #f9e3c1;
+  --dry-said: #cdd3d8;
   --belt-tick: #cbd1d6;
   --car: #fbfcfc;
   /* Somebody at work, on the shift chart: ink by day, stepped back at night so the one button stays the brightest thing. */
@@ -119,9 +123,6 @@ html[data-theme="dark"] .v3 {
   --danger: #ffaaa3;
   --danger-tint: #371617;
   --danger-mark: #ff5c52;
-  /* The belt past a stop: a deeper red, because the mark's own turns brown over a dark belt. */
-  --dry: #d6232a;
-  --dry-a: 0.34;
   --warn: #ffcb7d;
   --warn-tint: #33240c;
   --warn-mark: #f5a524;
@@ -138,6 +139,9 @@ html[data-theme="dark"] .v3 {
   --steel-2: #4a5258;
   --steel-line: #6f7981;
   --belt: #262b2e;
+  --dry-over: #64282d;
+  --dry-ahead: #56411f;
+  --dry-said: #454d53;
   --belt-tick: #3d454a;
   --car: #2a3034;
   --busy: #434c53;
@@ -167,9 +171,6 @@ html[data-theme="dark"] .v3 {
     --danger: #ffaaa3;
     --danger-tint: #371617;
     --danger-mark: #ff5c52;
-  /* The belt past a stop: a deeper red, because the mark's own turns brown over a dark belt. */
-  --dry: #d6232a;
-  --dry-a: 0.34;
     --warn: #ffcb7d;
     --warn-tint: #33240c;
     --warn-mark: #f5a524;
@@ -186,6 +187,9 @@ html[data-theme="dark"] .v3 {
     --steel-2: #4a5258;
     --steel-line: #6f7981;
     --belt: #262b2e;
+  --dry-over: #64282d;
+  --dry-ahead: #56411f;
+  --dry-said: #454d53;
     --belt-tick: #3d454a;
     --car: #2a3034;
     --busy: #434c53;

@@ -111,7 +111,7 @@ export function nextLine(missing: readonly Needed[]): string {
     return `แตะยืนยันด้านบน: วัดที่ ${where.join(" / ")}`;
   }
   // The number comes first: pressing the tile without it is refused.
-  if (first.item === "locked") return "ใส่เลขกุญแจ แล้วแตะยืนยันด้านบน";
+  if (first.item === "locked") return "เช็กเลขกุญแจ แล้วแตะยืนยันด้านบน";
   if (first.item === "checked") return `แตะยืนยันด้านบน: ${SAID.checked}`;
   return `แตะยืนยันด้านบน: ${SAID[first.item] ?? first.item} ที่ ${first.point_id}`;
 }

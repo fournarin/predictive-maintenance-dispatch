@@ -46,6 +46,8 @@ export type Stretch = {
   /** How far a running one has got, and of how many steps. */
   step?: number | null;
   steps?: number;
+  /** About how many minutes of a running one are left, as the round counts them; null when nothing says. */
+  left_minutes?: number | null;
 };
 
 export type PersonOnShift = { user: string; name: string; skills: string[]; stretches: Stretch[] };

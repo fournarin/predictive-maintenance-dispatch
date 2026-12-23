@@ -247,6 +247,8 @@ class TestTheFloorOverHttp:
         assert running["ended_at"] is None
         # No steps on this job, so there is no telling how far it has got.
         assert (running["step"], running["steps"]) == (None, 0)
+        # Just begun, so what is left is the estimate, as the round counts it (ADR-159).
+        assert running["left_minutes"] == running["estimated_minutes"]
         assert _machines(client.get("/overview/floor").json())[BOTTLENECK]["at_it"] == ["Somchai"]
 
     def test_a_technician_is_not_served_it(self, client: TestClient) -> None:

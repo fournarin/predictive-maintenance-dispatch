@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowRightLeft, BookOpen, Check, ChevronRight, CircleAlert, CircleCheck, History, Info, ListOrdered, Lock, Megaphone, MessageSquare, Printer, SquareCheck } from "lucide-react";
 import Link from "next/link";
+import { sameDay, when } from "@/lib/v3/format";
 import type { ReactNode } from "react";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
@@ -13,7 +14,7 @@ import { linePlan } from "@/lib/control";
 import { startWork } from "@/app/work/actions";
 import { DisagreeForm } from "@/app/work/disagree-form";
 import { CommentForm } from "@/app/ui/comment-form";
-import { OUTCOME, UNIT, bandFor, figure, minutesText, plantDateTime, plantDay, plantTime, seenLine } from "@/lib/display";
+import { OUTCOME, UNIT, bandFor, figure, minutesText, plantDay, plantTime, seenLine } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { currentRound, myLocks, myWork, proposals, toolNames, type IsolationPoint, type Reading, type Ticket } from "@/lib/work";
@@ -101,19 +102,19 @@ export default async function WorkPage({
   const [job, ...next] = mine as [Ticket, ...Ticket[]];
   if (tab === "steps")
     return (
-      <Part title="ทุกขั้น" job={job} end={me}>
+      <Part title="ทุกขั้น" job={job}>
         <StepList job={job} at={Math.min(Math.max(job.step_reached ?? 1, 1), Math.max(job.steps.length, 1))} started={job.status === "in_progress"} />
       </Part>
     );
   if (tab === "history")
     return (
-      <Part title="เคยซ่อมอะไร" job={job} end={me}>
+      <Part title="เคยซ่อมอะไร" job={job}>
         <HistoryList job={job} timezone={round.timezone} />
       </Part>
     );
   if (tab === "talk")
     return (
-      <Part title="ข้อความในงานนี้" job={job} end={me}>
+      <Part title="ข้อความในงานนี้" job={job}>
         <Talk job={job} timezone={round.timezone} />
       </Part>
     );
@@ -126,6 +127,8 @@ export default async function WorkPage({
   const steps = `${base}/steps`;
   // The title is the backend's "MC-012 มอเตอร์สายพาน..."; the machine is the heading above it.
   const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
+  // The same trouble on this machine before says more than whatever was repaired last.
+  const again = job.history?.find((past) => job.title !== undefined && past.title === job.title);
   const points = lockPoints(job.steps);
   const kit = [...(points.length > 0 ? [`แม่กุญแจล็อก ${points.length} ตัว`] : []), ...toolNames(job)];
   const now_ = job.steps[at - 1]?.kind ?? "normal";
@@ -161,7 +164,7 @@ export default async function WorkPage({
           {/* The interval always with the time (ADR-123). */}
           {job.eta && job.eta_confidence_minutes !== null && (
             <p>
-              <Th>{`ถึงเกณฑ์ราว ${plantDateTime(job.eta, round.timezone)} น. (±${withinText(job.eta_confidence_minutes)})`}</Th>
+              <Th>{`ถึงเกณฑ์ราว${sameDay(job.eta, now, round.timezone) ? "วันนี้ " : " "}${when(job.eta, round.timezone, now)} น. (±${withinText(job.eta_confidence_minutes)})`}</Th>
             </p>
           )}
           {/* Written by the backend when the job was created, never here; the
@@ -281,7 +284,7 @@ export default async function WorkPage({
           href={total > 0 ? "/work?tab=steps" : steps}
         />
         <Row icon={<MessageSquare size={24} aria-hidden />} label="ข้อความในงานนี้" sub={(job.comments ?? []).length > 0 ? `${job.comments!.length} ข้อความ` : "ยังไม่มีใครเขียน"} href="/work?tab=talk" />
-        <Row icon={<History size={24} aria-hidden />} label="เครื่องนี้เคยซ่อมอะไร" sub={job.history?.[0] ? `ล่าสุด ${plantDay(job.history[0].closed_at, round.timezone)} ${OUTCOME[job.history[0].outcome] ?? job.history[0].outcome}` : "ยังไม่มีงานที่ปิดแล้ว"} href="/work?tab=history" />
+        <Row icon={<History size={24} aria-hidden />} label="เครื่องนี้เคยซ่อมอะไร" sub={again ? `อาการนี้เคยซ่อม ${plantDay(again.closed_at, round.timezone)} ${OUTCOME[again.outcome] ?? again.outcome}` : job.history?.[0] ? `ล่าสุด ${plantDay(job.history[0].closed_at, round.timezone)} ${OUTCOME[job.history[0].outcome] ?? job.history[0].outcome}` : "ยังไม่มีงานที่ปิดแล้ว"} href="/work?tab=history" />
         {inProgress && <Row icon={<ArrowRightLeft size={24} aria-hidden />} label="ส่งต่องาน" sub="ให้คนอื่นทำต่อ" href={`${base}/handover${total > 0 ? `?reached=${at}` : ""}`} />}
         {inProgress && <Row icon={<SquareCheck size={24} aria-hidden />} label="ปิดงาน" sub="ตอบผลและนาทีที่ต้องรอ" href={`${base}/close${total > 0 ? `?reached=${at - 1}` : ""}`} />}
         <DisagreeForm
@@ -339,7 +342,7 @@ function Dangers({ steps, points, locks, you }: { steps: Ticket["steps"]; points
   return (
     <section className="tk-card tk-danger" aria-labelledby="dan-h">
       {/* What to lock is in the band, so the shortest phone says it in the first look. */}
-      {hazards.length > 0 && <SignalWord danger={danger} says={points.length === 1 ? `ล็อก ${points[0]!.point_id} ก่อน` : points.length > 1 ? `ล็อก ${points.length} จุดก่อน` : undefined} />}
+      {hazards.length > 0 && <SignalWord danger={danger} says={points.length === 0 ? undefined : `${points.length === 1 ? `ล็อก ${points[0]!.point_id}` : `ล็อก ${points.length} จุด`} ${points.every((one) => mine(one.point_id)) ? "ไว้จนจบงาน" : "ก่อน"}`} />}
       <div className="tk-doing">
         <div className="tk-signs">
           {points.length > 0 && <Sign code="M021" />}
@@ -386,7 +389,7 @@ function NothingApproved({ engineer }: { engineer: string | null }) {
 }
 
 /** One part of the job on a page of its own, with the way back. */
-function Part({ title, job, end, children }: { title: string; job: Ticket; end: ReactNode; children: ReactNode }) {
+function Part({ title, job, children }: { title: string; job: Ticket; children: ReactNode }) {
   return (
     <PhoneFrame
       top={
@@ -400,7 +403,6 @@ function Part({ title, job, end, children }: { title: string; job: Ticket; end: 
           </div>
         </>
       }
-      end={end}
     >
       {children}
     </PhoneFrame>
@@ -484,6 +486,9 @@ function Talk({ job, timezone }: { job: Ticket; timezone: string }) {
   );
 }
 
+/** The lock line a close writes is in the first person; read by somebody else, "mine" would be the wrong lock. */
+const ofThem = (note: string) => note.replace("กุญแจของฉัน", "กุญแจของตัวเอง");
+
 /** The machine's finished jobs, newest first (PLAN M5 tab ประวัติ; ADR-139 sheets). */
 function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
   const history = job.history ?? [];
@@ -500,7 +505,7 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
                     <Th>{past.title.replace(job.machine_id, "").trim()}</Th>
                     <small>{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</small>
                     <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}`}</small>
-                    {past.note && <small className="tk-note">{past.note}</small>}
+                    {past.note && <small className="tk-note">{ofThem(past.note)}</small>}
                   </span>
                   <ChevronRight size={24} aria-hidden />
                 </summary>
@@ -538,7 +543,7 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
                   {past.note && (
                     <p style={{ marginTop: 12 }}>
                       <q>
-                        <Th>{past.note}</Th>
+                        <Th>{ofThem(past.note)}</Th>
                       </q>
                     </p>
                   )}
@@ -609,7 +614,7 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
             {state === "current" && started && (
               <div className="v3-stepcard-s">
                 <Link className="btn pri" href={`${steps}?step=${n}`}>
-                  {energy ? "ทำขั้นนี้ ทีละจุด" : "ทำขั้นนี้"}
+                  {`ทำขั้นที่ ${n}`}
                   <ArrowRight size={20} aria-hidden />
                 </Link>
               </div>
