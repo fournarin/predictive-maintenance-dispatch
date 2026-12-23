@@ -1,10 +1,6 @@
 {
- "job": "WO-000389",
- "tech": "tech-1",
- "job2": "WO-000390",
- "tech2": "tech-2",
- "crit": "WO-000395",
- "warm": "WO-000393",
- "draft": "5",
- "free": "tech-3"
+ "crit": "WO-000393",
+ "warm": "WO-000392",
+ "job": "WO-000388",
+ "aside": "WO-000390"
 }

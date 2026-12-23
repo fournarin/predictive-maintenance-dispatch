@@ -1,32 +1,14 @@
-ok d-signin 200 /sign-in  height 900
-ok d-board 200 /board  height 1825
-ok d-board-full 200 /board  height 1825
-ok d-board-warm 200 /board?ref=WO-000393  height 1825
+ok d-board 200 /board  height 1202
+ok d-board-warm 200 /board?wo=WO-000392  height 1187
+ok d-board-aside 200 /board?wo=WO-000393&do=aside  height 1401
+ok d-board-give 200 /board  height 1202
+ok d-board-put 200 /board?wo=WO-000390  height 957
+ok d-board-active 200 /board?tab=active  height 1222
+ok d-board-steps 200 /board?tab=active&wo=WO-000388&pane=playbook  height 2002
 ok d-board-crew 200 /board?view=crew  height 900
-ok d-overview 200 /overview  height 7692
-ok d-overview-full 200 /overview  height 7692
-ok d-machines 200 /machines  height 918
-ok d-machine 200 /machines/MC-207  height 1986
-ok d-machine-206 200 /machines/MC-206  height 1898
-ok d-technicians 200 /technicians  height 1046
-ok d-report 200 /report  height 2064
-ok d-review 200 /review  height 900
-ok d-review-draft 200 /review/5  height 2840
-ok d-gaps 200 /gaps  height 1161
-ok d-loops 200 /loops  height 1559
-ok d-notes 200 /notes  height 11565
-ok d-settings 200 /settings/plant OVERFLOW 198 height 7852
-ok m-signin 200 /sign-in  height 1084
-ok m-board 200 /board  height 1464
-ok m-overview 200 /overview OVERFLOW 12 height 17560
-ok m-report 200 /report  height 4815
-ok m-report-form 200 /report?machine=MC-208  height 3864
-ok m-work 200 /work OVERFLOW 43 height 2324
-ok m-work-full 200 /work OVERFLOW 43 height 2324
-ok m-steps 200 /work/WO-000389/steps  height 1604
-ok m-steps-full 200 /work/WO-000389/steps  height 1604
-ok m-work2 200 /work  height 2279
-ok m-steps2 200 /work/WO-000390/steps  height 1407
-ok m-close 200 /work/WO-000390/close?reached=1  height 1736
-ok m-handover 200 /work/WO-000390/handover?reached=1  height 1426
-ok m-work-empty 200 /work  height 844
+ok d-board-1100 200 /board  height 1290
+ok m-board 200 /board  height 1079
+ok m-board-job 200 /board?wo=WO-000393  height 1890
+ok m-board-job-full 200 /board?wo=WO-000392  height 1805
+ok m-board-crew 200 /board?view=crew  height 1321
+ok m-more 200 /board  height 1079
