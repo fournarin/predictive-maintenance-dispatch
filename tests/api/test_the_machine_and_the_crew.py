@@ -330,6 +330,11 @@ class TestTheTrend:
         assert by_metric["servo_current_a"]["eta_on_chart"] is None, (
             "a forecast that does not say which reading it was fitted on gets no band"
         )
+        # The rule it was forecast on says so too: a page that lists the open job and
+        # then "no abnormal signal" is two answers to one question.
+        (watched,) = [one for one in body["watched"] if one["metric_name"] == "servo_current_a"]
+        assert watched["live"]["kind"] == "predicted"
+        assert watched["live"]["eta"].startswith("2026-03-03T10:00")
 
     def test_the_band_is_placed_on_the_readings_clock_not_the_plants(
         self, client: TestClient, database_url: str
@@ -385,6 +390,11 @@ class TestTheTrend:
         assert body["trends"] == []
 
 
+def _open_orders(database_url: str) -> list[tuple[str, WorkOrderStatus, datetime]]:
+    with connect(database_url) as conn:
+        return [(ref, order.status, created) for ref, order, created in work.open_orders(conn)]
+
+
 class TestTheCrew:
     def test_who_is_on_shift_what_they_hold_and_whether_they_are_on_it(
         self, client: TestClient, world: dict[str, Any]
@@ -415,7 +425,13 @@ class TestTheCrew:
             (count,) = conn.execute(
                 "SELECT count(*) FROM dispatch_proposal WHERE state = 'pending'"
             ).fetchone() or (0,)
-        assert sum(pending.values()) == count
+        assert sum(pending.values()) == count and count > 0
+        # Offered is not held: nobody has said yes, so their hands are as free as before.
+        offered = {
+            ref for ref, order, _ in _open_orders(database_url) if order == WorkOrderStatus.PROPOSED
+        }
+        assert offered
+        assert not offered & {held["ref"] for one in crew for held in one["holding"]}
 
 
 class TestDeskOnly:

@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { CommentForm } from "@/app/ui/comment-form";
 import { ActivityList, Avatar, EmptyState, MachinePhoto, Pill, StatePill, type Activity } from "@/app/ui/v3/parts";
 import { ReadingsTable } from "@/app/ui/v3/readings";
-import { OUTCOME, UNIT, figure, minutesText, plantTime, seenLine } from "@/lib/display";
+import { OUTCOME, UNIT, figure, minutesText } from "@/lib/display";
+import type { TechnicianView } from "@/lib/floor";
 import { stateOf } from "@/lib/v3/board";
+import { crewState } from "@/lib/v3/crew";
 import { when } from "@/lib/v3/format";
 import { priorityPill } from "@/lib/v3/status";
 import { toolNames, type Proposal, type Ticket } from "@/lib/work";
@@ -32,6 +34,7 @@ const ORIGIN: Readonly<Record<Ticket["origin"], string>> = {
 export function Detail({
   row,
   after,
+  crew,
   showSteps,
   asking,
   href,
@@ -42,6 +45,7 @@ export function Detail({
   row: Row;
   /** The machine this person is already offered a more important job on, when they are. */
   after: string | null;
+  crew: TechnicianView[];
   showSteps: boolean;
   asking: boolean;
   href: Href;
@@ -84,7 +88,7 @@ export function Detail({
       </header>
 
       {row.proposal ? (
-        <Decision one={row.proposal} job={job} after={after} asking={asking} href={href} tz={tz} now={now} />
+        <Decision one={row.proposal} job={job} after={after} crew={crew} asking={asking} href={href} tz={tz} now={now} />
       ) : (
         <Standing row={row} note={state.note} tz={tz} now={now} />
       )}
@@ -92,7 +96,7 @@ export function Detail({
       {job ? (
         <div className="bd3-body">
           <Why job={job} priority={row.proposal?.priority_reason ?? job.priority_reason} tz={tz} now={now} />
-          <Steps job={job} open={showSteps} tz={tz} />
+          <Steps job={job} open={showSteps} tz={tz} now={now} />
           {((job.readings ?? []).length > 0 || unrecorded(job).length > 0) && (
             <section className="bd3-sec">
               <h3>ค่าที่ช่างวัดได้</h3>
@@ -126,6 +130,7 @@ function Decision({
   one,
   job,
   after,
+  crew,
   asking,
   href,
   tz,
@@ -134,6 +139,7 @@ function Decision({
   one: Proposal;
   job: Ticket | null;
   after: string | null;
+  crew: TechnicianView[];
   asking: boolean;
   href: Href;
   tz: string;
@@ -141,6 +147,17 @@ function Decision({
 }) {
   const first = one.assignee_names[0];
   const lost = cars(one);
+  // Whose hands are full right now, and whose are not: what a lead asks first when
+  // a line is losing cars. Read from the crew list, the same one every page shows.
+  const doing = crew.find((person) => person.user === one.assignees[0])?.holding.find((held) => held.working_since !== null);
+  const isFree = (user: string) => crew.some((person) => person.user === user && crewState(person) === "free");
+  const free = doing || after ? one.others.filter((person) => isFree(person.user) && !after) : [];
+  const [spare] = free;
+  const standing = doing
+    ? `กำลังทำ ${doing.machine_id} อยู่ จะไปงานนี้ได้เมื่อเสร็จ`
+    : after
+      ? `เป็นงานที่ 2 ต่อจาก ${after}`
+      : "ว่างอยู่ตอนนี้";
   return (
     <section className="bd3-ask" aria-label="การตัดสินใจ">
       <div className="bd3-ask-facts">
@@ -162,7 +179,7 @@ function Decision({
             {one.assignee_names.join(", ") || "ยังไม่มีชื่อ"}
           </p>
           <p className="label">
-            {[job && `ใช้เวลาราว ${minutesText(job.estimated_minutes)}`, after ? `เป็นงานที่ 2 ต่อจาก ${after}` : one.assigned_because].filter(Boolean).join(" · ")}
+            {[standing, job?.required_skill_name && `มีทักษะ${job.required_skill_name}`, job && `งานใช้เวลาราว ${minutesText(job.estimated_minutes)}`].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
@@ -173,6 +190,13 @@ function Decision({
             {first ? `ยืนยันให้ ${first}` : "ยืนยัน"}
           </button>
         </form>
+        {spare && (
+          <form method="post" action="/overview/confirm">
+            <input type="hidden" name="ref" value={one.ref} />
+            <input type="hidden" name="assignee" value={spare.user} />
+            <button type="submit" className="btn">{`ให้ ${spare.name} ที่ว่างอยู่`}</button>
+          </form>
+        )}
         {one.others.length > 0 && (
           <details className="bd3-menu">
             <summary className="btn">ให้คนอื่น</summary>
@@ -184,7 +208,10 @@ function Decision({
                     <form method="post" action="/overview/confirm">
                       <input type="hidden" name="ref" value={one.ref} />
                       <input type="hidden" name="assignee" value={person.user} />
-                      <button type="submit" className="btn">{`ให้ ${person.name}`}</button>
+                      <button type="submit" className="btn">
+                        {`ให้ ${person.name}`}
+                        <span className="label">{isFree(person.user) ? "ว่างอยู่" : "มีงานในมือ"}</span>
+                      </button>
                     </form>
                   </li>
                 ))}
@@ -269,7 +296,6 @@ function Standing({ row, note, tz, now }: { row: Row; note: string | null; tz: s
 function Why({ job, priority, tz, now }: { job: Ticket; priority: string | null; tz: string; now: Date }) {
   // The cost of waiting is the decision's own figure above; it is not repeated here.
   const ranks = (priority ?? "").split(" · ").filter((one) => one && !/\d+ คัน/.test(one));
-  const seen = seenLine(job, tz);
   return (
     <section className="bd3-sec" aria-labelledby="why-h">
       <h3 id="why-h">ทำไมต้องทำ</h3>
@@ -278,10 +304,12 @@ function Why({ job, priority, tz, now }: { job: Ticket; priority: string | null;
           <dt>{ORIGIN[job.origin]}</dt>
           <dd>{job.origin === "condition" ? measured(job, tz, now) : job.reason}</dd>
         </div>
-        {seen && (
+        {/* Since when, not "repeated 4 times": a door left open is read again every
+            minute, and each reading is not a new event. */}
+        {job.recurrence && job.finding_kind === "detected" && (
           <div>
-            <dt>เกิดกี่ครั้ง</dt>
-            <dd>{seen}</dd>
+            <dt>เป็นมาตั้งแต่</dt>
+            <dd>{when(job.recurrence.detected_at, tz, now)}</dd>
           </div>
         )}
         {(job.also_open ?? []).length > 0 && (
@@ -327,7 +355,7 @@ function measured(job: Ticket, tz: string, now: Date): ReactNode {
 }
 
 /** What the technician will get: how many steps, where the energy is cut, which pages, whose approval. */
-function Steps({ job, open, tz }: { job: Ticket; open: boolean; tz: string }) {
+function Steps({ job, open, tz, now }: { job: Ticket; open: boolean; tz: string; now: Date }) {
   if (job.steps.length === 0) {
     const look = job.where_to_look ?? [];
     return (
@@ -336,7 +364,7 @@ function Steps({ job, open, tz }: { job: Ticket; open: boolean; tz: string }) {
         <p className="bd3-none-yet">
           <CircleAlert size={18} aria-hidden="true" />
           <span>
-            {job.where_to_look_note ?? "ยังไม่มีขั้นตอนที่วิศวกรอนุมัติสำหรับอาการนี้ ช่างจะได้ชื่อคู่มือที่ควรเปิดดูแทน"}
+            {job.where_to_look_note ?? "ยังไม่มีขั้นตอนที่วิศวกรอนุมัติสำหรับอาการนี้ ช่างจะได้ชื่อคู่มือที่ควรเปิดดูแทน:"}
             {look.length > 0 && (
               <span className="label">{` ${look.map((one) => `${one.manual}${one.page !== null ? ` หน้า ${one.page}` : ""}`).join(" · ")}`}</span>
             )}
@@ -357,7 +385,7 @@ function Steps({ job, open, tz }: { job: Ticket; open: boolean; tz: string }) {
       </p>
       <details className="bd3-more" open={open || undefined}>
         <summary>ดูขั้นตอนทั้งหมด</summary>
-        <Playbook job={job} tz={tz} />
+        <Playbook job={job} tz={tz} now={now} />
       </details>
     </section>
   );
@@ -373,7 +401,7 @@ function Before({ job, tz, now }: { job: Ticket; tz: string; now: Date }) {
       <ul className="bd3-history">
         {history.map((past) => (
           <li key={past.ref}>
-            <span className="label mono">{when(past.closed_at, tz, now)}</span>
+            <span className="label bd3-when">{when(past.closed_at, tz, now)}</span>
             <span>
               {past.title.startsWith(`${job.machine_id} `) ? past.title.slice(job.machine_id.length + 1) : past.title}
               <span className="label">{` · ${OUTCOME[past.outcome] ?? past.outcome} · ${minutesText(past.minutes)} · ${past.by.join(", ")}`}</span>
@@ -396,7 +424,7 @@ function unrecorded(job: Ticket): number[] {
 }
 
 /** The steps the technician will get, from the snapshot, each with its page (principle 2). */
-function Playbook({ job, tz }: { job: Ticket; tz: string }) {
+function Playbook({ job, tz, now }: { job: Ticket; tz: string; now: Date }) {
   return (
     <div className="bd3-steps-body">
       {job.playbook_warning && (
@@ -409,7 +437,7 @@ function Playbook({ job, tz }: { job: Ticket; tz: string }) {
         <p className="label">
           {[
             job.approval.revision !== null ? `ฉบับที่ ${job.approval.revision}` : null,
-            `อนุมัติโดย ${job.approval.approved_by} ${plantTime(job.approval.approved_at, tz)} น.`,
+            `อนุมัติโดย ${job.approval.approved_by} ${when(job.approval.approved_at, tz, now)}`,
             job.approval.manual,
           ]
             .filter(Boolean)
@@ -497,16 +525,9 @@ function activity(row: Row): Activity[] {
   }
   if (job?.started_at) items.push({ actor: "ช่าง", text: "เริ่มงาน", at: job.started_at });
   if (job?.reading?.measured_at && job.reading.value !== null) {
-    const unit = job.reading.unit ? (UNIT[job.reading.unit] ?? job.reading.unit) : "";
-    items.push({
-      actor: "ระบบ",
-      text: (
-        <>
-          อ่านค่า <span className="mono">{job.reading.metric_name}</span> {`${figure(job.reading.value)} ${unit}`}
-        </>
-      ),
-      at: job.reading.measured_at,
-    });
+    const { metric_title, metric_name, value, unit } = job.reading;
+    const read = unit === "bool" ? "ผิดปกติ" : `${figure(value)} ${unit ? (UNIT[unit] ?? unit) : ""}`.trim();
+    items.push({ actor: "ระบบ", text: `อ่าน${metric_title ?? metric_name}ได้ ${read}`, at: job.reading.measured_at });
   }
   if (job?.recurrence && job.finding_kind !== "predicted") {
     items.push({ actor: "ระบบ", text: "ตรวจพบครั้งแรก", at: job.recurrence.detected_at });

@@ -372,7 +372,7 @@ def main() -> None:
     expect("รอคุณตัดสินใจ" in panel, "the supervisor is asked, by name, about each one")
     for ref in proposed:
         submit("/overview/confirm", [("ref", ref)])
-    expect("ไม่มีงานรอยืนยัน" in readable(get("/board")), "and the list empties as they answer")
+    expect("ไม่มีงานรอคุณตัดสินใจ" in readable(get("/board")), "and the list empties as they answer")
 
     sign_in()
 

@@ -16,8 +16,11 @@ test("the lead confirms the top job, and sets the next aside with a reason", asy
   // The first card is selected, and its one primary button confirms it.
   const confirm = page.locator(".bd3-acts form:has(button.bd3-confirm)");
   const top = await confirm.locator("input[name=ref]").inputValue();
-  await expect(page.locator(".v3-card.selected")).toContainText(top);
+  await expect(page.locator(`.bd3-card.selected[href*="${top}"]`)).toBeVisible();
   await expect(confirm.locator("button")).toContainText("ยืนยันให้");
+  // One primary button on the page, and what waiting costs beside it (ADR-157).
+  await expect(page.locator(".btn.primary")).toHaveCount(1);
+  await expect(page.locator(".bd3-ask")).toContainText(/สายเสียราว \d+ คัน|ผังสายยังบอกไม่ได้/);
   await confirm.locator("button").click();
   await page.waitForURL(/confirmed=/);
   expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${top}'`)).toBe("assigned");
@@ -26,9 +29,8 @@ test("the lead confirms the top job, and sets the next aside with a reason", asy
 
   const next = await page.locator(".bd3-acts form:has(button.bd3-confirm) input[name=ref]").inputValue();
   const reason = `e2e: รอหยุดสายตอนพักเที่ยง ${Date.now()}`;
-  // "พักไว้" is one of the four status buttons; it opens the reason form.
-  await page.getByRole("group", { name: "สถานะใบงาน" }).getByRole("link", { name: "พักไว้" }).click();
-  const aside = page.locator("form.bd3-form.aside");
+  await page.locator(".bd3-ask").getByRole("link", { name: "พักไว้ก่อน" }).click();
+  const aside = page.locator(".bd3-ask form.aside");
   await aside.locator("textarea[name=reason]").fill(reason);
   await aside.locator("button[type=submit]").click();
   await page.waitForURL(/rejected=/);
@@ -41,13 +43,36 @@ test("the lead confirms the top job, and sets the next aside with a reason", asy
   await context.close();
 });
 
-test("the technician's transitions are not the lead's to press, and say why", async ({ browser }) => {
+test("a job under way offers the lead nothing to press, and says who moves it on", async ({ browser }) => {
   const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
   await page.goto("/board?tab=active");
-  const status = page.getByRole("group", { name: "สถานะใบงาน" });
-  const done = status.getByRole("button", { name: "เสร็จ" });
-  await expect(done).toBeDisabled();
-  await expect(done).toHaveAccessibleDescription(/มือถือ/);
+  await expect(page.locator(".bd3-ask")).toContainText("ช่างปิดงานเองจากมือถือ");
+  await expect(page.locator(".bd3-ask button, .btn.primary")).toHaveCount(0);
+  await context.close();
+});
+
+test("who is free is the same on the board, the crew list and the overview", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", { width: 1440, height: 900 });
+  await page.goto("/board?view=crew");
+  const said = await page.locator("#crew-h").innerText();
+  const free = Number(/ว่าง (\d+) จาก/.exec(said)![1]);
+  await expect(page.locator(".bd3-people .v3-pill", { hasText: "ว่าง" })).toHaveCount(free);
+  await page.goto("/technicians?s=free");
+  await expect(page.locator("tbody tr")).toHaveCount(free);
+  await context.close();
+});
+
+test("on a phone the list comes first and a job is its own page", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", { width: 390, height: 844 });
+  await page.goto("/board");
+  await expect(page.locator(".v3-mnav")).toBeVisible();
+  await expect(page.locator("aside.v3-sidebar")).toBeHidden();
+  await expect(page.locator(".v3-mtop")).toContainText("ข้อมูลจำลอง");
+  await page.locator(".bd3-card").first().click();
+  const confirm = page.locator(".bd3-confirm");
+  await expect(confirm).toBeInViewport();
+  expect((await confirm.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await context.close();
 });
 
