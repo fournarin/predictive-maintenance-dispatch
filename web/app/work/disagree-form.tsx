@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquareX, Send } from "lucide-react";
+import { ChevronRight, MessageSquareX, Send } from "lucide-react";
 import { type ReactNode, useActionState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 
