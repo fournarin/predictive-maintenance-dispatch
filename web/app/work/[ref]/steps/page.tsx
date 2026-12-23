@@ -1,10 +1,10 @@
-import { ArrowDown, ArrowLeft, ArrowRightLeft, BookOpen, Lock, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, Phone, SquareCheck } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, BookOpen, Lock, Check, ChevronRight, CircleAlert, GitBranch, History, Image as Figure, Info, ListOrdered, OctagonAlert, Phone, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { NotThere, Shell } from "@/app/ui/shell";
-import { Approved, Clock, PhoneFrame, Plate, Row, Th, signalsAreSynthetic, stationNumber } from "@/app/ui/v2/frame";
+import { Approved, PhoneFrame, Row, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
 import { moveTo } from "@/app/work/actions";
 import { Measure } from "@/app/work/[ref]/steps/measure";
 import { KindHeader, NotYet, OfflineNote, Points, WaitBox, needed, neededLine, whoFor } from "@/app/work/[ref]/steps/energy";
@@ -16,7 +16,7 @@ import { pagesNamed } from "@/lib/page-references";
 import { evidence } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { conditionText, currentRound, outcomeText, lineLamps, measured, ticketAt, type Lamp, type Ticket } from "@/lib/work";
+import { conditionText, currentRound, outcomeText, measured, ticketAt, type Ticket } from "@/lib/work";
 
 /**
  * One step at a time, because the other hand is holding a tool - with every step
@@ -37,7 +37,7 @@ export default async function StepsPage({
   const { ref } = await params;
   const { step, error } = await searchParams;
 
-  const [job, round, lamps] = await Promise.all([ticketAt(decodeURIComponent(ref)), currentRound(), lineLamps()]);
+  const [job, round] = await Promise.all([ticketAt(decodeURIComponent(ref)), currentRound()]);
   if (job === null) {
     return (
       <Shell account={account} current="/work">
@@ -50,25 +50,23 @@ export default async function StepsPage({
   const manualPage = (doc: string, page: number, fromStep?: number) =>
     `/work/${encodeURIComponent(job.ref)}/manual?doc=${encodeURIComponent(doc)}&page=${page}` +
     (fromStep === undefined ? "" : `&step=${fromStep}`);
-  const number = stationNumber(job);
-  // The station stays in sight on every step: its number, its name, the machine (design system).
+  // 1-based, matching what the screen says. No step in the link: resume where
+  // the job got to (ADR-134). Anything outside the playbook is a typed URL
+  // rather than a link this app produced.
+  const at = step === undefined ? Math.min(job.step_reached ?? 1, Math.max(total, 1)) : Number(step);
+  if (total > 0 && (!Number.isInteger(at) || at < 1 || at > total)) {
+    notFound();
+  }
   const top = (
     <>
-      <Link className="back" href="/work">
+      <Link className="back" href="/work" aria-label="กลับไปหน้างาน">
         <ArrowLeft size={24} aria-hidden />
-        งาน
       </Link>
-      {number !== null && (
-        <span className="stile" role="img" aria-label={job.station ?? undefined}>
-          {number}
-        </span>
-      )}
-      <span className="anc">
-        {/* An ID is not a Thai word: it is not split to fit (the wrap rule applies to span.w only). */}
-        {job.station_name ? <Th>{job.station_name}</Th> : <span className="code">{job.machine_id}</span>}
-        <small className="w">{job.station_name ? job.machine_id : `ใบงาน ${job.ref}`}</small>
-      </span>
-      <Clock now={new Date()} timezone={round.timezone} date={false} />
+      <div className="tk-title">
+        <h1>{total === 0 ? job.machine_id : `ขั้นที่ ${at} จาก ${total}`}</h1>
+        {/* The machine stays in sight on every step: the one painted on the robot in front of you. */}
+        <small>{[total === 0 ? null : job.machine_id, job.station_name].filter(Boolean).join(" ") || job.ref}</small>
+      </div>
     </>
   );
   const history = job.history ?? [];
@@ -82,31 +80,13 @@ export default async function StepsPage({
   );
 
   if (total === 0) {
-    // The plate below names the station, so the bar keeps only the way back and the time.
-    const bare = (
-      <>
-        <Link className="back" href="/work">
-          <ArrowLeft size={24} aria-hidden />
-          งาน
-        </Link>
-        <span style={{ flex: 1 }} />
-        <Clock now={new Date()} timezone={round.timezone} date={false} />
-      </>
-    );
     return (
-      <PhoneFrame top={bare}>
-        <NoSteps job={job} manualPage={manualPage} lamps={lamps} close={close} handover={handover} timezone={round.timezone} />
+      <PhoneFrame top={top}>
+        <NoSteps job={job} manualPage={manualPage} close={close} handover={handover} timezone={round.timezone} />
       </PhoneFrame>
     );
   }
 
-  // 1-based, matching what the screen says. Anything outside the playbook is a
-  // typed URL rather than a link this app produced.
-  // No step in the link: resume where the job got to (ADR-134).
-  const at = step === undefined ? Math.min(job.step_reached ?? 1, total) : Number(step);
-  if (!Number.isInteger(at) || at < 1 || at > total) {
-    notFound();
-  }
   const current = job.steps[at - 1]!;
   const last = at === total;
 
@@ -149,6 +129,12 @@ export default async function StepsPage({
 
   return (
     <PhoneFrame top={top}>
+      <span className="rail" aria-hidden>
+        {job.steps.map((_, index) => {
+          const n = index + 1;
+          return <span key={n} className={n < at ? "is-done" : n === at ? "cur" : undefined} />;
+        })}
+      </span>
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
       {(current.kind ?? "normal") !== "normal" && <OfflineNote />}
       {error !== undefined && error !== "" && (
@@ -178,27 +164,53 @@ export default async function StepsPage({
         </div>
       )}
 
-      <div className="v-progress">
-        <span className="v-big" role="heading" aria-level={1} aria-label={`ขั้นที่ ${at} จาก ${total}`}>
-          <b aria-hidden>{at}</b>
-          <small aria-hidden>/{total}</small>
-        </span>
-        <span className="rail" aria-hidden>
-          {job.steps.map((_, index) => {
-            const n = index + 1;
-            return (
-              // A slim segment a step (Q14): where you are, without nine numbered boxes.
-              <span key={n} className={n < at ? "is-done" : n === at ? "cur" : undefined} />
-            );
-          })}
-        </span>
-      </div>
+      {/* An earlier step's locks or checks are not done. Reading ahead is allowed and useful;
+          doing it is not, and it has to be said before the instruction, not after it. */}
+      {earlier !== null && (
+        <div className="callout tk-stop v-note" role="alert">
+          <OctagonAlert size={24} aria-hidden />
+          <div>
+            <b>{`ยังทำขั้นนี้ไม่ได้ ขั้นที่ ${earlier.number} ยังยืนยันไม่ครบ`}</b>
+            <p>
+              <Th>{neededLine(earlier.missing)}</Th>
+            </p>
+          </div>
+        </div>
+      )}
 
       <section className="v-card step" aria-label={`ขั้นที่ ${at}`}>
         <KindHeader step={current} revision={job.approval?.revision ?? null} />
         <p className="th">
           <Th>{current.text_th ?? current.text}</Th>
         </p>
+      </section>
+
+      {current.when && (
+        // Why this step is done or skipped, in the manual's own words (ADR-149). Not a colour: a skipped step is not "good".
+        <div className="callout v-note" role="note" aria-label="เงื่อนไขของขั้นนี้">
+          <GitBranch size={22} aria-hidden />
+          <div>
+            <b>
+              <Th>
+                {skip
+                  ? `ข้ามขั้นนี้ได้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when === "out_of_spec" ? "in_spec" : "out_of_spec", deciding)}`
+                  : path?.applies === null
+                    ? `${conditionText(current.when, deciding)} · ขั้นที่ ${current.when.step} ยังไม่ได้บันทึกค่า จึงให้ทำไว้ก่อน`
+                    : `ต้องทำขั้นนี้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when, deciding)}`}
+              </Th>
+            </b>
+            <small>
+              {`คู่มือหน้า ${current.page}: `}
+              <span lang="en">{`“${current.when.source_text}”`}</span>
+            </small>
+          </div>
+        </div>
+      )}
+      <Measure order={job.ref} number={at} step={current} reading={reading} reachable={at <= (job.step_reached ?? 1)} timezone={round.timezone} />
+      <Points job={job} number={at} you={account.user} now={now} />
+      <WaitBox job={job} number={at} now={now} timezone={round.timezone} />
+
+      <section className="v-card tk-source" aria-label="ที่มาของขั้นนี้">
         {/* The cited page inside the job, one tap back to this step (third trial). */}
         <Link className="mref" href={manualPage(current.source_doc, current.page, at)}>
           <span className="thumb">
@@ -241,55 +253,22 @@ export default async function StepsPage({
         )}
       </section>
 
-      {/* An energy step's next action is a point below the manual's words: on a small phone it starts
-          under the fold, so a link to it waits at the bottom of the first screen and settles in place
-          above the points once they are reached (round 3 item 4). */}
-      {earlier === null && (current.isolation_points ?? []).length > 0 && missing.some((one) => one.item !== "wait_started") && (
-        <div className="jump sticky">
-          <a className="btn pri" href="#pts">
-            <ArrowDown size={24} aria-hidden />
+      {/* Held at the thumb. A point is never confirmed from here: each is pressed on its own tile, in its
+          own place, so two quick taps in gloves cannot confirm two of them (REQ-H-05). The key makes a new
+          button of every step, which takes a press only once it has settled (work.css). */}
+      <div className="done-btn tk-act" key={at}>
+        {earlier !== null ? (
+          <Link className="btn pri" href={`?step=${earlier.number}`}>
+            <ArrowLeft size={24} aria-hidden />
+            {`กลับไปทำขั้นที่ ${earlier.number}`}
+          </Link>
+        ) : missing.some((one) => one.item !== "wait_started") ? (
+          <a className="btn" href="#next-point">
+            <Lock size={24} aria-hidden />
             <span>
               <Th>{nextLine(missing)}</Th>
             </span>
           </a>
-        </div>
-      )}
-      {current.when && (
-        // Why this step is done or skipped, in the manual's own words (ADR-149). Not a colour: a skipped step is not "good".
-        <div className="callout v-note" role="note" aria-label="เงื่อนไขของขั้นนี้">
-          <GitBranch size={22} aria-hidden />
-          <div>
-            <b>
-              <Th>
-                {skip
-                  ? `ข้ามขั้นนี้ได้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when === "out_of_spec" ? "in_spec" : "out_of_spec", deciding)}`
-                  : path?.applies === null
-                    ? `${conditionText(current.when, deciding)} · ขั้นที่ ${current.when.step} ยังไม่ได้บันทึกค่า จึงให้ทำไว้ก่อน`
-                    : `ต้องทำขั้นนี้ ผลที่บันทึกในขั้นที่ ${current.when.step} ${outcomeText(current.when.when, deciding)}`}
-              </Th>
-            </b>
-            <small>
-              {`คู่มือหน้า ${current.page}: `}
-              <span lang="en">{`“${current.when.source_text}”`}</span>
-            </small>
-          </div>
-        </div>
-      )}
-      <Measure order={job.ref} number={at} step={current} reading={reading} reachable={at <= (job.step_reached ?? 1)} timezone={round.timezone} />
-      <Points job={job} number={at} you={account.user} now={now} />
-      <WaitBox job={job} number={at} now={now} timezone={round.timezone} />
-
-      <div className="done-btn">
-        {earlier !== null && missing.length === 0 ? (
-          <>
-            <div className="btn off" aria-disabled>
-              <Lock size={24} aria-hidden />
-              ทำขั้นนี้แล้ว ถัดไป
-            </div>
-            <p className="miss">
-              {`ขั้นที่ ${earlier.number} ยังยืนยันไม่ครบ · ${neededLine(earlier.missing).replace("ยังต้องยืนยัน: ", "")}`}
-            </p>
-          </>
         ) : missing.length > 0 ? (
           // Refused by the API as well; this only says so before the tap (ADR-135).
           <NotYet
@@ -414,14 +393,12 @@ export default async function StepsPage({
 function NoSteps({
   job,
   manualPage,
-  lamps,
   close,
   handover,
   timezone,
 }: {
   job: Ticket;
   manualPage: (doc: string, page: number) => string;
-  lamps: Lamp[][] | null;
   close: string;
   handover: ReactNode;
   timezone: string;
@@ -430,17 +407,16 @@ function NoSteps({
   const engineer = job.engineer ? `วิศวกร (${job.engineer})` : "วิศวกร";
   return (
     <>
-      <Plate job={job} lamps={lamps} sub={<span className="w">{job.ref}</span>} />
-      <p className="when" style={{ marginTop: 12 }}>
+      <p className="tk-what">
         <Th>{job.title ? job.title.replace(job.machine_id, "").trim() : job.reason}</Th>
       </p>
       <div className="callout is-lock v-note" role="note">
         <CircleAlert size={20} aria-hidden />
         <div>
           {/* Short enough that the actions under it start above the fold at 360x640 (set 2 review S6). */}
-          <h1 className="nop">ไม่มีขั้นตอนที่อนุมัติ</h1>
+          <h2 className="nop">ไม่มีขั้นตอนที่อนุมัติ</h2>
           <p>
-            <b>อย่าเดาขั้นตอน</b> · <Th>{`ดูคู่มือ หรือโทรถาม${engineer}`}</Th>
+            <b>อย่าเดาขั้นตอน</b> <Th>{`ดูคู่มือ หรือโทรถาม${engineer}`}</Th>
           </p>
         </div>
       </div>

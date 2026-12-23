@@ -8,6 +8,9 @@ import { SEVERITY, plantDay, plantTime } from "@/lib/display";
 import { thaiPieces } from "@/lib/thai";
 import type { Lamp, Ticket } from "@/lib/work";
 
+import { initials } from "@/lib/v3/format";
+import { ThemeButton } from "@/app/ui/v3/topbar";
+
 import { OfflineWatch } from "./offline";
 import { SheetFocus } from "./sheet-focus";
 import "./v2.css";
@@ -47,7 +50,7 @@ export function signalsAreSynthetic(): boolean {
 }
 
 /** The frame of a phone screen: the synthetic banner, a top bar, then the page. */
-export function PhoneFrame({ top, children }: { top: ReactNode; children: ReactNode }) {
+export function PhoneFrame({ top, end, children }: { top: ReactNode; end?: ReactNode; children: ReactNode }) {
   // The third-generation phone frame (ADR-147, PLAN M5): one white bar, the
   // synthetic-data tag in it rather than a strip above it, the page below.
   return (
@@ -66,6 +69,7 @@ export function PhoneFrame({ top, children }: { top: ReactNode; children: ReactN
           <WifiOff size={20} aria-hidden />
           หลุด
         </span>
+        {end}
       </header>
       <main className="wrap">{children}</main>
     </div>
@@ -86,6 +90,31 @@ export function Who({ account, title }: { account: Account; title: string }) {
         <button type="submit">ออก</button>
       </form>
     </>
+  );
+}
+
+/** Whose phone this is, the light and dark, and the way out: one round button at the end of the bar (ADR-160). */
+export function Me({ account }: { account: Account }) {
+  return (
+    <details className="v3-top-me tk-me">
+      <summary aria-label={`${account.display_name} ${ROLE_NAMES[account.role]}`}>
+        <span className="v3-avatar" aria-hidden="true">
+          {initials(account.display_name)}
+        </span>
+      </summary>
+      <div className="v3-top-panel">
+        <p>
+          <b>{account.display_name}</b>
+          <span className="muted">{ROLE_NAMES[account.role]}</span>
+        </p>
+        <ThemeButton />
+        <form action={signOut}>
+          <button type="submit" className="btn">
+            ออกจากระบบ
+          </button>
+        </form>
+      </div>
+    </details>
   );
 }
 

@@ -60,3 +60,21 @@ export async function floor(): Promise<Floor> {
   if (!response.ok) throw new Error(`GET /overview/floor answered ${response.status}`);
   return (await response.json()) as Floor;
 }
+
+/** Where every machine stands, for any role: no orders and nobody's name (`/line/plan`). */
+export type PlanLine = {
+  line_id: string;
+  name: string | null;
+  carries: FloorLine["carries"];
+  stations: { station_id: string; seq: number; name: string | null; buffer_units: number; bottleneck: boolean; machines: { machine_id: string; model: string; state: MachineState }[] }[];
+};
+
+/** Null when it cannot be read: the job page says where to go in words either way. */
+export async function linePlan(): Promise<PlanLine[] | null> {
+  try {
+    const response = await callApi("/line/plan");
+    return response.ok ? ((await response.json()) as { lines: PlanLine[] }).lines : null;
+  } catch {
+    return null;
+  }
+}
