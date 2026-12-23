@@ -27,15 +27,17 @@ from psycopg import Connection
 
 from pdm.contracts import (
     Assignee,
+    FindingKind,
     Role,
     ShiftDefinition,
     ShiftWindow,
     UserId,
+    WorkOrder,
     WorkOrderStatus,
     shift_at,
 )
 from pdm.dispatch import repo
-from pdm.dispatch.domain import Queued, Round, dispatch
+from pdm.dispatch.domain import Queued, Round, cars_or_unknown, dispatch
 from pdm.dispatch.proposals import Proposal, ProposalState
 from pdm.dispatch.solver import schedule
 from pdm.platform.clock import Clock
@@ -257,6 +259,33 @@ class DispatchRounds:
             shift_id=window.shift_id if window is not None else None,
             on_date=window.on_date if window is not None else None,
         )
+
+    def reading_order(self, conn: Connection[Any]) -> dict[str, int]:
+        """The place of every proposal waiting for an answer, first to last (ADR-159).
+
+        The score frozen on a proposal is a comparison inside the round that made
+        it (ADR-045 §1), so two proposals from two rounds cannot be ordered by
+        it, and scored again together two close ones change places as their waits
+        grow. The round's score decides which jobs are offered and to whom; what
+        is left here is the order one person reads the offers in, and that has to
+        be one they can check by eye: how serious, whether it has happened yet,
+        how many cars, how long it has waited.
+        """
+
+        def key(one: tuple[str, WorkOrder, datetime]) -> tuple[int, bool, float, datetime, str]:
+            ref, order, created_at = one
+            return (
+                -order.severity.rank,
+                order.finding_kind is FindingKind.PREDICTED,
+                -(cars_or_unknown(order, self.config) or 0.0),
+                created_at,
+                ref,
+            )
+
+        waiting = [
+            one for one in work_repo.open_orders(conn) if one[1].status is WorkOrderStatus.PROPOSED
+        ]
+        return {ref: place for place, (ref, _, _) in enumerate(sorted(waiting, key=key), start=1)}
 
 
 def planner(config: Config) -> Callable[..., Round]:

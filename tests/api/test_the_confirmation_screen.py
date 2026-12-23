@@ -176,6 +176,59 @@ class TestWhatIsWaitingToBeDecided:
         assert waiting["band"] is not None
         assert waiting["expires_at"] > waiting["proposed_at"]
 
+    def test_proposals_from_two_rounds_are_ordered_together(
+        self, client: TestClient, world: dict[str, Any], database_url: str
+    ) -> None:
+        """ADR-159. Each round's score is relative to that round (ADR-045 §1), so a
+        small job proposed alone can carry a bigger one than the bottleneck's."""
+        orders = WorkOrders(world["clock"], fallback_minutes=FALLBACK)
+        with connect(database_url) as conn:
+            small = orders.from_report(
+                conn,
+                machine_id=MachineId("MC-001"),
+                machine_model=R2000,
+                severity=Severity.LOW,
+                reported_by=UserId("sup-1"),
+                description="a rattle",
+            ).ref
+            assert DispatchRounds(world["clock"], CONFIG).run(conn).proposed == (small,)
+            conn.execute(
+                "UPDATE dispatch_proposal SET priority_score = 9 WHERE work_order_ref = %s",
+                (small,),
+            )
+            conn.commit()
+        _signed_in(client, Role.SUPERVISOR)
+
+        waiting = client.get("/dispatch/proposals").json()
+
+        assert [(one["rank"], one["ref"]) for one in waiting] == [(1, world["ref"]), (2, small)]
+        assert waiting[1]["priority_score"] == 9, "what the round decided stays on the record"
+
+    def test_of_two_equally_serious_the_one_that_costs_more_cars_is_first(
+        self, client: TestClient, world: dict[str, Any], database_url: str
+    ) -> None:
+        """An order somebody can check against the numbers beside it (ADR-159)."""
+        orders = WorkOrders(world["clock"], fallback_minutes=FALLBACK)
+        with connect(database_url) as conn:
+            for machine in ("MC-001", "MC-018"):
+                orders.from_report(
+                    conn,
+                    machine_id=MachineId(machine),
+                    machine_model=R2000,
+                    severity=Severity.HIGH,
+                    reported_by=UserId("sup-1"),
+                    description="a rattle",
+                )
+            DispatchRounds(world["clock"], CONFIG).run(conn)
+            conn.commit()
+        _signed_in(client, Role.SUPERVISOR)
+
+        waiting = client.get("/dispatch/proposals").json()
+
+        assert len(waiting) == 3
+        cars = [one["cars_lost"] or 0 for one in waiting]
+        assert cars == sorted(cars, reverse=True)
+
     def test_a_technician_may_read_it(self, client: TestClient) -> None:
         """ADR-005's reason: a technician who can see their next job is waiting
         on an approval knows something different from one whose screen is empty."""

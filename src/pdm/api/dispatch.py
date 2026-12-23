@@ -460,6 +460,11 @@ class ProposalView(BaseModel):
     assignee_names: tuple[str, ...] = ()
     priority_score: float
     priority_reason: str
+    # Which to answer first, 1 first: the most serious, then what has
+    # happened before what is forecast, then the cars lost (ADR-159).
+    # `priority_score` is from the round that proposed it, and two rounds'
+    # scores are not comparable (ADR-045 §1).
+    rank: int
     band: str | None = None
     load_ratio: float | None = None
     shift_id: str | None = None
@@ -886,7 +891,8 @@ def _proposed(
     proposal: Proposal,
     config: Config,
     conn: Connection[Any],
-    others: tuple[Candidate, ...] = (),
+    others: tuple[Candidate, ...],
+    rank: int,
 ) -> ProposalView:
     order = work.get(conn, proposal.work_order_ref)
     lost = cars_or_unknown(order, config) if order is not None else None
@@ -897,6 +903,7 @@ def _proposed(
         assignee_names=_names(conn, (one.user for one in proposal.assignees)),
         priority_score=proposal.priority_score,
         priority_reason=proposal.priority_reason,
+        rank=rank,
         band=proposal.band.value if proposal.band is not None else None,
         load_ratio=proposal.load_ratio,
         shift_id=str(proposal.shift_id) if proposal.shift_id is not None else None,
@@ -914,27 +921,34 @@ def proposals(
     rounds: Rounds,
     account: Annotated[Account, Depends(requires(*_MAY_READ, action="read_proposals"))],
 ) -> list[ProposalView]:
-    """What the scheduler is waiting to be told about, oldest first.
+    """What the scheduler is waiting to be told about, the most important first.
 
     Read by everybody who may be shown a ranking, for ADR-005's reason: a
     technician who can see that their next job is waiting on an approval knows
     something different from one whose screen is simply empty.
 
-    Read from the table rather than recomputed. A proposal is a decision that was
+    The order is worked out now over everything waiting (ADR-159). The proposals
+    themselves are read from the table, not recomputed: a proposal is a decision that was
     taken and written down, and the round that took it is gone (ADR-050); asking
     `decide()` again would answer a different question - what a round would do
     now, with those orders already out of the queue.
     """
     technicians = {one.user: one for one in dispatch_repo.technicians(conn)}
     rostered = rounds.rostered_now(conn)
+    places = rounds.reading_order(conn)
+    ordered = sorted(
+        dispatch_repo.pending_proposals(conn),
+        key=lambda one: (places.get(one.work_order_ref, len(places) + 1), one.work_order_ref),
+    )
     return [
         _proposed(
             one,
             config,
             conn,
             _others(one, conn, technicians=technicians, rostered=rostered),
+            rank,
         )
-        for one in dispatch_repo.pending_proposals(conn)
+        for rank, one in enumerate(ordered, start=1)
     ]
 
 
