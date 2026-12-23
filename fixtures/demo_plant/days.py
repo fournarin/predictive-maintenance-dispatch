@@ -259,7 +259,8 @@ class PlantDays:
         # minute; five minutes later the warning and its job would tell two times.
         for (_, metric), staged in STAGED.items():
             if METRICS[metric].sudden:
-                self.at(self.now - staged.minutes_ago * self.pace * MINUTE + READING, self._read)
+                came = self.now - staged.minutes_ago * self.pace * MINUTE - self.live_from
+                self.at(self.live_from + math.ceil(came / READING) * READING, self._read)
         while self._heap and self._heap[0][0] <= self.now:
             when, _, what = heapq.heappop(self._heap)
             self.clock.advance_to(when)

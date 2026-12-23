@@ -122,7 +122,9 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
   const others = one.others
     .map((person) => ({ ...person, ...find(person.user) }))
     .sort((a, b) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until);
-  const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free) : undefined;
+  // Somebody free now, or, where the one proposed is on a job with no known end, whoever's end is known.
+  const stuck = crew.some(unknown);
+  const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free || (stuck && !unknown(person))) : undefined;
   const rest = others.filter((person) => person !== spare);
   return (
     <>
@@ -206,7 +208,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
             </button>
           </form>
           <div className="ctl-else">
-            {spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ที่ว่าง`} />}
+            {spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ${spare.free ? "ที่ว่าง" : "แทน"}`} />}
             {rest.length > 0 && (
               <details className="ctl-menu">
                 <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
