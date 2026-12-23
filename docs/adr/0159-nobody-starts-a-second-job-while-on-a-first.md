@@ -1,0 +1,57 @@
+# ADR-159: Nobody starts a second job while on a first, and waiting proposals are ranked together
+
+Written on 2026-12-24. Corrects the model of ADR-054 §2 and the order the board
+shows (ADR-131, ADR-157 item 2). The gate, the score, its weights and the
+objective are unchanged. Decided on the owner's delegation (ADR-090).
+
+## Context
+
+On the demo plant (ADR-156) the round proposed a stopped bottleneck to somebody
+in the middle of another repair while a person with the same skill stood free.
+
+The solver knew about the running job in one way: `capacity_left` took its
+minutes off the person's total. The model then asked only that a new job end
+inside what was left, so a person with sixty minutes of work on them and three
+hours of shift was, to the model, somebody free now for two. Two people looked
+equally good at minute 0, and the tie went to whoever sorted first.
+
+The comparison in `docs/results/` could not have shown this. Its simulator asks
+who starts now and hands the solver only the people who are free.
+
+The board had a second fault in its order. It sorted proposals by the score
+frozen on each. Two of the five terms are normalised across one round's queue
+(ADR-045 §1), so scores from two rounds are not on one scale: a rattle proposed
+alone can carry a higher one than the bottleneck proposed ten minutes before.
+
+## Decision
+
+1. **Minute 0 is now, and a person's first free minute is after the work already
+   on them.** A new job starts no earlier than that and still ends inside their
+   shift. The horizon is the end of the shift, and the greedy plan handed to the
+   solver as its first solution is laid out from the same minute.
+2. The minutes on somebody are the full estimates of the jobs they hold, as
+   `capacity_left` already counts them. Time already spent on a running job is
+   not taken off: the record says when it started and not how much remains, and
+   the gate and the plan have to subtract the same thing.
+3. **Every proposal waiting for an answer is scored together when the list is
+   read**, by the function a round uses, and carries its place as `rank`. The
+   screens sort by that. `priority_score` and its sentence stay on the record as
+   what the round decided.
+
+## Consequences
+
+- The three grids were run again: 9,000 rows, byte for byte the ones committed.
+  That is the expected answer for a simulator that never passes in a busy
+  person, and it means these figures say nothing about this change either way.
+- With nobody free, a job is still proposed to a busy person, for when they
+  finish. Their card says where they are and about when.
+- `rank` moves while proposals wait, because waiting time is one of the terms.
+  The frozen score does not.
+
+## Tests
+
+`tests/dispatch/test_the_solver.py`: a job starts at minute 60 behind a
+sixty-minute one; the free person is chosen over the busy one who sorts first;
+nothing is planned past the end of a busy person's shift.
+`tests/api/test_the_confirmation_screen.py`: two proposals from two rounds come
+back in one order, whatever score each was frozen with.
