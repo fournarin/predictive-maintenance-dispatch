@@ -99,6 +99,7 @@ export function Ask({
 
 function Decide({ one, job, machine, station, people, now, timezone, asking, here }: { one: Proposal; job: Ticket | null; machine: MachineMark; station: FloorStation; people: PersonOnShift[]; now: number; timezone: string; asking: boolean; here: (change: { aside?: boolean }) => string }) {
   const lost = cars(one);
+  const bare = job?.steps.length === 0;
   const names = one.assignee_names.join(" และ ");
   const find = (user: string) => hands(people.find((person) => person.user === user), now);
   const crew = one.assignees.map((user, index) => ({ name: one.assignee_names[index] ?? user, ...find(user) }));
@@ -121,10 +122,16 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               ที่จะเสีย ถ้าเครื่องหยุดจนซ่อมเสร็จ
               <br />
               {[job ? whole(minutesText(job.estimated_minutes)) : null, station.bottleneck && station.buffer_units === 0 ? "คอขวด ไม่มีบัฟเฟอร์" : null].filter(Boolean).join(" · ")}
+              {bare && (
+                <>
+                  <br />
+                  <span className="ctl-nosteps">{NO_STEPS}</span>
+                </>
+              )}
             </p>
           </div>
         )}
-        {job?.steps.length === 0 && <p className="ctl-nosteps">ยังไม่มีขั้นตอนซ่อมที่อนุมัติ</p>}
+        {bare && lost === null && <p className="ctl-nosteps">{NO_STEPS}</p>}
       </div>
       {asking ? (
         <form method="post" action="/overview/reject" className="ctl-aside">
@@ -197,6 +204,8 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
     </>
   );
 }
+
+const NO_STEPS = "ยังไม่มีขั้นตอนซ่อมที่อนุมัติ";
 
 /** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
 const whole = (text: string) => text.replaceAll(" ", "\u00a0");

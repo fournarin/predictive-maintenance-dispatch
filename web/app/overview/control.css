@@ -643,8 +643,7 @@
 }
 
 .v3 .ctl-nosteps {
-  margin-top: var(--s2);
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .ctl-who {
@@ -805,11 +804,11 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 var(--s3) var(--s2);
+  padding: 0 var(--s3) var(--s1);
 }
 
 .v3 .ctl-next h3 {
-  margin-top: var(--s2);
+  margin-top: var(--s1);
   padding: var(--s2) var(--s3) 0;
   border-top: 1px solid var(--line);
   font-size: var(--text-label);
@@ -827,7 +826,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 var(--s3);
   border-radius: var(--r-control);
   color: var(--ink);
@@ -857,7 +856,7 @@
   grid-template-columns: 14px minmax(0, 1fr) auto;
   gap: var(--s3);
   align-items: start;
-  padding: var(--s2) var(--s3);
+  padding: 6px var(--s3);
   border-radius: var(--r-control);
   color: var(--ink);
   line-height: 22px;

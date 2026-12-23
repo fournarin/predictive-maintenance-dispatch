@@ -64,7 +64,7 @@
   height: 56px;
 }
 
-.tk-card {
+.v3.phone .tk-card {
   margin-top: 12px;
   padding: 16px;
   border-radius: var(--r-card);
@@ -136,7 +136,7 @@
   line-height: 1.35;
 }
 
-.tk-danger {
+.v3.phone .tk-danger {
   display: grid;
   gap: 12px;
 }
