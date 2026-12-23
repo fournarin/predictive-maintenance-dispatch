@@ -1,0 +1,64 @@
+name: wip-shots
+on:
+  push:
+    branches: ["wip/shots"]
+permissions:
+  contents: write
+concurrency:
+  group: wip-shots
+  cancel-in-progress: false
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: pdm, POSTGRES_PASSWORD: ci, POSTGRES_DB: pdm}
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        ports: ["5432:5432"]
+    env:
+      DATABASE_URL: postgresql://pdm:ci@localhost:5432/pdm
+      STORAGE_DIR: /tmp/storage
+      CONFIG_DIR: fixtures/plants/demo-body-shop
+      PYTHONPATH: .
+      QDRANT_URL: http://localhost:6333
+      SIGNAL_SOURCE: synthetic
+      SIGNAL_SCENARIO: demo-plant
+      SIGNAL_SPEED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: {enable-cache: true}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json}
+      - name: install
+        run: |
+          (uv sync --frozen) &
+          (cd web && npm ci --no-audit --no-fund && npm run build) &
+          wait
+          sudo apt-get install -y -q fonts-thai-tlwg fonts-noto-core >/dev/null 2>&1 || true
+      - name: seed and start
+        run: |
+          mkdir -p $STORAGE_DIR out
+          uv run alembic upgrade head
+          uv run python scripts/seed_demo_plant.py | tee out/seed.txt
+          API_PORT=8001 nohup uv run python -m pdm.api > out/api.log 2>&1 &
+          if [ -f wip/worker ]; then nohup uv run python -m pdm.workers.runtime > out/worker.log 2>&1 & fi
+          cd web; mkdir -p .next/standalone/.next; cp -R .next/static .next/standalone/.next/; cp -R public .next/standalone/ 2>/dev/null || true
+          API_URL=http://localhost:8001 PORT=3001 HOSTNAME=127.0.0.1 nohup node .next/standalone/server.js > ../out/web.log 2>&1 &
+          for i in $(seq 90); do curl -sf localhost:8001/health >/dev/null && curl -sf localhost:3001/sign-in >/dev/null && break; sleep 1; done
+      - name: run
+        run: |
+          cd web && cp ../wip/*.mjs ../wip/*.json . 2>/dev/null || true
+          OUT=../out E2E_WEB_URL=http://localhost:3001 timeout 1200 node run.mjs 2>&1 | tee ../out/run.log
+        continue-on-error: true
+      - name: hand over
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          SHA=$(git rev-parse --short HEAD); mv out /tmp/out
+          git fetch -q origin wip/out && git checkout -q -f FETCH_HEAD || { git checkout -q --orphan fresh; git rm -rfq . ; }
+          rm -rf ./*; git clean -xfdq; cp -r /tmp/out .; echo $SHA > out/sha
+          git add -A out; git commit -qm "shots $SHA"; git push -q origin HEAD:refs/heads/wip/out
