@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { NotThere, Shell } from "@/app/ui/shell";
-import { Clock, PhoneFrame, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
+import { PhoneFrame, Th, signalsAreSynthetic } from "@/app/ui/v2/frame";
 import { pageParagraphs } from "@/lib/page-text";
 import { evidence } from "@/lib/review";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { currentRound, ticketAt } from "@/lib/work";
+import { ticketAt } from "@/lib/work";
 
 // Why there is no text, in a technician's words. The same three outcomes the
 // API distinguishes (documents.py), because each has a different next move.
@@ -40,7 +40,7 @@ export default async function ManualPage({
   const { ref } = await params;
   const { doc, page, step } = await searchParams;
 
-  const [job, round] = await Promise.all([ticketAt(decodeURIComponent(ref)), currentRound()]);
+  const job = await ticketAt(decodeURIComponent(ref));
   if (job === null) {
     return (
       <Shell account={account} current="/work">
@@ -61,12 +61,13 @@ export default async function ManualPage({
   const pdf = `/manual/${encodeURIComponent(doc)}#page=${at}`;
   const top = (
     <>
-      <Link className="back" href={back}>
+      <Link className="back" href={back} aria-label={backLabel}>
         <ArrowLeft size={24} aria-hidden />
-        {backLabel}
       </Link>
-      <span style={{ flex: 1 }} />
-      <Clock now={new Date()} timezone={round.timezone} date={false} />
+      <div className="tk-title">
+        <p>{`คู่มือหน้า ${at}`}</p>
+        <small>{[job.machine_id, step === undefined ? null : `ขั้นที่ ${step}`].filter(Boolean).join(" ")}</small>
+      </div>
     </>
   );
 

@@ -1,4 +1,4 @@
-/** The parts of a job a phone shows on their own page (ADR-160), and where a step stands. */
+/** The parts of a job a phone shows on their own page (ADR-161), and where a step stands. */
 export type JobTab = "details" | "steps" | "history" | "talk";
 
 export function readJobTab(value: string | undefined): JobTab {

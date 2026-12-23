@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { NotThere, Shell } from "@/app/ui/shell";
-import { Clock, PhoneFrame, Plate, Th } from "@/app/ui/v2/frame";
+import { PhoneFrame, Th } from "@/app/ui/v2/frame";
 import { LockBar } from "@/app/ui/v2/signs";
 import { CloseForm, type LockContext } from "@/app/work/[ref]/close/close-form";
 import { plantTime } from "@/lib/display";
@@ -69,28 +69,25 @@ export default async function ClosePage({
 
   const top = (
     <>
-      <Link className="back" href={back}>
+      <Link className="back" href={back} aria-label={backLabel}>
         <ArrowLeft size={24} aria-hidden />
-        {total > 0 ? `ขั้น ${resume}` : "งาน"}
       </Link>
-      <span className="anc">ปิดงาน</span>
-      <Clock now={new Date()} timezone={round.timezone} date={false} />
+      <div className="tk-title">
+        <h1>ปิดงาน</h1>
+        <small>{[job.machine_id, symptom].join(" ")}</small>
+      </div>
     </>
   );
 
   return (
     <PhoneFrame top={top}>
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
-      <Plate job={job} lamps={null} sub={<span className="w">{job.ref}</span>} />
-      <p className="when" style={{ marginTop: 16 }}>
-        <Th>{symptom}</Th>
-        {total > 0 && (
-          <span style={{ display: "block" }}>
-            {`ทำแล้ว ${done} จาก ${total} ขั้น`}
-            {left > 0 && <span className="muted" style={{ fontWeight: 400 }}>{` · ยังเหลืออีก ${left} ขั้น (${done + 1}${left > 1 ? `–${total}` : ""})`}</span>}
-          </span>
-        )}
-      </p>
+      {total > 0 && (
+        <p className="when">
+          {`ทำแล้ว ${done} จาก ${total} ขั้น`}
+          {left > 0 && <span className="muted" style={{ fontWeight: 400 }}>{` ยังเหลืออีก ${left} ขั้น (${done + 1}${left > 1 ? `–${total}` : ""})`}</span>}
+        </p>
+      )}
 
       {/* The path with no JavaScript comes back here with the reason in the
           URL, because a redirect cannot carry state any other way. It is the

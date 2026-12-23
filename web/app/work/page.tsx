@@ -25,7 +25,7 @@ import { priorityPill } from "@/lib/v3/status";
 /**
  * One job, not a menu - the way a ride-hailing app hands a driver one trip
  * (ADR-093). In the order somebody needs it: where to walk, what is wrong, what
- * can hurt there, what to carry, and one button (ADR-160).
+ * can hurt there, what to carry, and one button (ADR-161).
  *
  * The scheduler has already decided the order, and offering a list would let a
  * technician take the easy one first, which is what the load gate exists to

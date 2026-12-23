@@ -7,7 +7,7 @@ import { twoLines } from "@/lib/v3/plan";
 import type { Ticket } from "@/lib/work";
 
 /**
- * Where to walk (ADR-160): the machine's number as it is painted on the robot,
+ * Where to walk (ADR-161): the machine's number as it is painted on the robot,
  * the line and station in words, and the piece of the line it stands on, drawn
  * as the control room draws it. The two stations beside it are there so a
  * person coming down the aisle knows which side they are arriving from.
