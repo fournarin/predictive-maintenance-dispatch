@@ -89,9 +89,8 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
             <span className="label">{forecast ? "ที่จะเสีย ถ้าเครื่องหยุดตามที่คาด" : "ที่จะเสีย ถ้าเครื่องหยุดจนซ่อมเสร็จ"}</span>
           </p>
         )}
-        <p className="label">
-          {[job?.eta_text, station.bottleneck && station.buffer_units === 0 ? "สถานีนี้เป็นคอขวดและไม่มีรถสำรองให้สถานีถัดไป" : null].filter(Boolean).join(" · ")}
-        </p>
+        {station.bottleneck && station.buffer_units === 0 && <p className="label">สถานีนี้เป็นคอขวดและไม่มีรถสำรองให้สถานีถัดไป</p>}
+        {job?.eta_text && <p className="label">{job.eta_text}</p>}
       </div>
 
       <div className="ctl-who">
@@ -119,9 +118,9 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
       <div className="ctl-else">
         {spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ที่ว่าง`} />}
         {rest.length > 0 && (
-          <details className="bd3-menu">
+          <details className="ctl-menu">
             <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
-            <div className="bd3-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
+            <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
               {rest.map((person) => (
                 <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง" : freeAt(person.until!, now, timezone)} />
               ))}
@@ -135,7 +134,7 @@ function Decide({ one, job, station, people, now, timezone, asking, here }: { on
         )}
       </div>
       {asking && (
-        <form method="post" action="/overview/reject" className="bd3-form aside ctl-aside">
+        <form method="post" action="/overview/reject" className="ctl-aside">
           <input type="hidden" name="ref" value={one.ref} />
           <input type="hidden" name="back" value="/overview" />
           <label>
@@ -187,7 +186,7 @@ function Under({ job, machine, people, now, timezone }: { job: Ticket; machine: 
         <div className="ctl-under">
           <p>
             <b>{machine.at_it.join(", ") || on?.name}</b>
-            <span className="label">{busy.until === null ? "กำลังซ่อม" : busy.until <= now ? "กำลังซ่อม เลยเวลาที่คาดไว้แล้ว" : `กำลังซ่อม น่าจะเสร็จราว ${clock(busy.until, timezone)}`}</span>
+            <span className="label">{busy.until === null ? "กำลังซ่อม" : busy.until <= now ? "กำลังซ่อม เกินเวลาที่คาด" : `กำลังซ่อม น่าจะเสร็จราว ${clock(busy.until, timezone)}`}</span>
           </p>
           {total > 0 && (
             <div className="ctl-steps" role="img" aria-label={`ขั้น ${step} จาก ${total}`}>

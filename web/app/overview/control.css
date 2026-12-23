@@ -146,49 +146,62 @@
   fill: none;
 }
 
-.fp-arm,
-.fp-fore,
-.fp-halo {
+.fp-out {
   fill: none;
-  stroke: var(--steel-2);
+  stroke: var(--steel-line);
   stroke-linecap: round;
 }
 
-.fp-arm {
-  stroke-width: 8;
+.fp-in {
+  fill: none;
+  stroke: var(--arm);
+  stroke-linecap: round;
 }
 
-.fp-fore {
-  stroke: var(--steel);
-  stroke-width: 5;
+.fp-plate,
+.fp-turret {
+  fill: var(--plate);
+  stroke: var(--steel-line);
+  stroke-width: 1.25;
 }
 
-.fp-halo {
-  stroke: var(--bg-surface);
-  stroke-width: 7.5;
+.fp-turret {
+  fill: var(--arm);
 }
 
-.fp-halo.wide {
-  stroke-width: 10.5;
+.fp-pin {
+  fill: var(--steel-line);
 }
 
 .fp-tool {
   fill: none;
   stroke: var(--steel-line);
-  stroke-width: 2.5;
+  stroke-width: 2.25;
   stroke-linecap: round;
 }
 
-.fp-base {
-  fill: var(--steel);
+/* The machine itself carries its state, not only the tag over it. */
+.fp-m {
+  --arm: var(--steel);
+  --plate: var(--bg-surface);
 }
 
-.fp-turret {
-  fill: var(--steel-2);
+.fp-m.over_threshold {
+  --arm: var(--danger-mark);
+  --plate: var(--danger-tint);
+  --steel-line: var(--danger);
 }
 
-.fp-joint {
-  fill: var(--bg-surface);
+.fp-m.predicted {
+  --arm: var(--warn-mark);
+  --plate: var(--warn-tint);
+  --steel-line: var(--warn);
+}
+
+.fp-m.reported {
+  --arm: var(--ink-3);
+  --plate: var(--bg-selected);
+  --steel-line: var(--ink);
 }
 
 .fp-m {
@@ -200,9 +213,8 @@
   fill: transparent;
 }
 
-.fp-m:hover .fp-base,
-.fp-m:focus-visible .fp-base {
-  fill: var(--steel-line);
+.fp-m:hover .fp-plate {
+  stroke-width: 2.5;
 }
 
 .fp-badge path {
@@ -212,11 +224,11 @@
   stroke-linejoin: round;
 }
 
-.over_threshold .fp-badge path:first-child {
+.fp-badge.over_threshold path:first-child {
   fill: var(--danger-mark);
 }
 
-.predicted .fp-badge path:first-child {
+.fp-badge.predicted path:first-child {
   fill: var(--warn-mark);
 }
 
@@ -227,11 +239,11 @@
   stroke-width: 2.4;
 }
 
-.predicted .fp-badge .fp-glyph {
+.fp-badge.predicted .fp-glyph {
   stroke: #14181b;
 }
 
-.reported .fp-badge .fp-glyph {
+.fp-badge.reported .fp-glyph {
   stroke-width: 2;
 }
 
@@ -252,13 +264,28 @@
   fill: var(--bg-surface);
 }
 
+.fp-m.on .fp-badge.reported path:first-child {
+  fill: var(--bg-surface);
+}
+
+.fp-m.on .fp-badge.reported .fp-glyph {
+  stroke: var(--ink);
+}
+
+.fp-m.on .fp-badge path:first-child {
+  stroke: none;
+}
+
 .fp-m:focus-visible .fp-tag {
   stroke: var(--focus);
   stroke-width: 2;
 }
 
 .fp-person {
-  fill: var(--ink-3);
+  fill: var(--ink);
+  stroke: var(--bg-surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
 }
 
 .ctl-tip {
@@ -305,13 +332,21 @@
 
 .sig-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s1) var(--s3);
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.v3 .sig-head h2 {
+  font-size: 15px;
+  line-height: 32px;
+}
+
+.sig-head h2 a {
+  text-decoration: none;
 }
 
 .sig-now {
-  flex: 1;
   white-space: nowrap;
 }
 
@@ -434,11 +469,12 @@
 
 .sig-axis span {
   position: absolute;
+  white-space: nowrap;
   transform: translateX(-50%);
 }
 
 .ctl-shift {
-  --who: 116px;
+  --who: 148px;
   position: relative;
 }
 
@@ -461,7 +497,7 @@
   display: grid;
   grid-template-columns: var(--who) minmax(0, 1fr);
   align-items: center;
-  min-height: 42px;
+  min-height: 41px;
   border-top: 1px solid var(--line);
 }
 
@@ -485,6 +521,7 @@
   bottom: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   overflow: hidden;
   border-radius: var(--r-badge);
   background: var(--bg-selected);
@@ -495,7 +532,7 @@
 }
 
 .ctl-bar span {
-  padding: 0 6px;
+  padding: 0 2px;
 }
 
 .v3 .ctl-bar.now {
@@ -672,6 +709,45 @@
   border-color: var(--line);
   background: var(--bg-subtle);
   font-weight: 500;
+}
+
+/* Everybody else, in a list over the page rather than in the row. */
+.ctl-menu {
+  position: relative;
+}
+
+.v3 .ctl-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.ctl-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ctl-menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  width: 260px;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.v3 .ctl-menu-panel .btn {
+  justify-content: space-between;
+  border-color: transparent;
+  background: transparent;
+}
+
+.v3 .ctl-menu-panel .btn:hover {
+  background: var(--bg-selected);
 }
 
 .ctl-aside label {

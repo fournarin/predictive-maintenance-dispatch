@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type PointerEvent } from "react";
+import { useId, useState, type PointerEvent, type ReactNode } from "react";
 
 import type { Trend } from "@/lib/floor";
 import { UNIT, figure } from "@/lib/display";
@@ -19,7 +19,7 @@ const RANGES = [
  * is expected to be reached, never a single moment (ADR-020). A silent stretch
  * stays a gap.
  */
-export function Signal({ trends, first, timezone, height = 168 }: { trends: Trend[]; first: string | null; timezone: string; height?: number }) {
+export function Signal({ title, trends, first, timezone, height = 132 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; height?: number }) {
   const usable = trends;
   const [metric, setMetric] = useState(first && usable.some((one) => one.metric_name === first) ? first : usable[0]?.metric_name);
   const [hours, setHours] = useState<number>(24);
@@ -27,7 +27,13 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
   const id = useId();
   const trend = usable.find((one) => one.metric_name === metric);
   const view = trend ? frame(trend, hours * HOUR) : null;
-  if (!trend || !view) return <p className="label sig-none">เครื่องนี้ยังไม่มีค่าที่วัดเก็บไว้</p>;
+  if (!trend || !view)
+    return (
+      <>
+        <div className="sig-head">{title}</div>
+        <p className="label">เครื่องนี้ยังไม่มีค่าที่วัดเก็บไว้</p>
+      </>
+    );
 
   const yesNo = trend.unit === "bool";
   const crossed = (v: number) => (trend.comparison === "below" ? v < trend.threshold : v > trend.threshold);
@@ -44,21 +50,7 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
   return (
     <div className="sig-chart">
       <div className="sig-head">
-        <div className="sig-tabs" role="group" aria-label="ค่าที่วัด">
-          {usable.map((one) => (
-            <button type="button" key={one.metric_name} aria-pressed={one.metric_name === metric} onClick={() => setMetric(one.metric_name)}>
-              {one.metric_title ?? one.metric_name}
-            </button>
-          ))}
-        </div>
-        <p className="sig-now" aria-live="off">
-          {shown?.v != null && (
-            <>
-              <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
-              <span className="label">{` ${clock(shown.t, timezone)}`}</span>
-            </>
-          )}
-        </p>
+        {title}
         <div className="sig-tabs" role="group" aria-label="ช่วงเวลา">
           {RANGES.map((one) => (
             <button type="button" key={one.hours} aria-pressed={one.hours === hours} onClick={() => setHours(one.hours)}>
@@ -66,6 +58,23 @@ export function Signal({ trends, first, timezone, height = 168 }: { trends: Tren
             </button>
           ))}
         </div>
+      </div>
+      <div className="sig-head">
+        <div className="sig-tabs" role="group" aria-label="ค่าที่วัด">
+          {usable.map((one) => (
+            <button type="button" key={one.metric_name} aria-pressed={one.metric_name === metric} onClick={() => setMetric(one.metric_name)}>
+              {one.metric_title ?? one.metric_name}
+            </button>
+          ))}
+        </div>
+        <p className="sig-now">
+          {shown?.v != null && (
+            <>
+              <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
+              <span className="label">{` ${clock(shown.t, timezone)}`}</span>
+            </>
+          )}
+        </p>
       </div>
       <div className="sig-plot" style={{ height }} onPointerMove={move} onPointerLeave={() => setAt(null)}>
         <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-labelledby={id}>

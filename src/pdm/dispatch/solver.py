@@ -105,8 +105,14 @@ def schedule(
     if shift.jobs is None:
         return shift.ranked
 
-    built = _build(shift.jobs, available=shift.available, left=shift.left, horizon=shift.horizon)
-    _start_from(built, shift.ranked)
+    built = _build(
+        shift.jobs,
+        available=shift.available,
+        left=shift.left,
+        busy=shift.busy,
+        horizon=shift.horizon,
+    )
+    _start_from(built, shift.ranked, shift.busy)
     answer = _run(
         built,
         seconds=seconds if seconds is not None else config.policy.dispatch.solver_seconds,
@@ -141,6 +147,8 @@ class _Shift:
     admitted: list[Queued]
     available: list[Technician]
     left: dict[UserId, int]
+    # Minutes of work already on each person: nothing new starts before it (ADR-159).
+    busy: dict[UserId, int]
     ranks: dict[str, _Ranked]
     horizon: int
     jobs: list[_Job] | None
@@ -184,8 +192,12 @@ def _shift(
         (person for person in technicians if person.active and person.user in rostered),
         key=lambda person: person.user,
     )
-    left = capacity_left(available, dict(assignments), queue) if available else {}
-    horizon = max(left.values(), default=0)
+    minutes = dict(assignments)
+    left = capacity_left(available, minutes, queue) if available else {}
+    # The other half of the same subtraction: what is on somebody now.
+    busy = {user: max(0, minutes.get(user, 0) - spare) for user, spare in left.items()}
+    # To the end of the shift of whoever still has minutes to give.
+    horizon = max((busy[user] + spare for user, spare in left.items() if spare > 0), default=0)
 
     nothing = ranked.band is Band.NO_CAPACITY or not admitted or not available or horizon <= 0
     return _Shift(
@@ -193,6 +205,7 @@ def _shift(
         admitted=admitted,
         available=available,
         left=left,
+        busy=busy,
         ranks=ranks,
         horizon=horizon,
         jobs=(
@@ -303,9 +316,20 @@ class _Model:
 
 
 def _build(
-    jobs: list[_Job], *, available: Sequence[Technician], left: dict[UserId, int], horizon: int
+    jobs: list[_Job],
+    *,
+    available: Sequence[Technician],
+    left: dict[UserId, int],
+    busy: dict[UserId, int],
+    horizon: int,
 ) -> _Model:
-    """The model of ADR-054 §2, with nothing solved yet."""
+    """The model of ADR-054 §2, with nothing solved yet.
+
+    Minute 0 is now. Somebody with work on them starts nothing until it is done
+    (ADR-159): `left` alone took those minutes off the end of their shift, which
+    let the plan put a new job on a busy person at minute 0 while somebody free
+    stood by.
+    """
     model = cp_model.CpModel()
     starts: dict[str, cp_model.IntVar] = {}
     present: dict[str, cp_model.IntVar] = {}
@@ -361,7 +385,9 @@ def _build(
             # person-minute capacity the issue asks for, in its stronger form:
             # a budget alone would allow a job to be planned into time the shift
             # does not reach.
-            model.add(start + job.minutes <= left[person.user]).only_enforce_if(picked)
+            first = busy[person.user]
+            model.add(start >= first).only_enforce_if(picked)
+            model.add(start + job.minutes <= first + left[person.user]).only_enforce_if(picked)
         with_time[job.ref] = tuple(fits)
 
         # `required_technicians` people or none at all (ADR-025). Half a
@@ -423,20 +449,20 @@ def _run(
     return solver, str(solver.status_name(status))
 
 
-def _start_from(built: _Model, ranked: Round) -> None:
+def _start_from(built: _Model, ranked: Round, busy: dict[UserId, int]) -> None:
     """Hand the solver 3C's round as its first solution (ADR-110).
 
     `dispatch()` has already assigned the admitted orders to people, in rank
-    order, and never beyond anybody's minutes. Laid end to end per person that is
-    a complete schedule, so CP-SAT starts from the greedy plan and can only move
-    to a better one. Without it, the solver spent its whole budget and on long
-    queues returned plans several times worse than the one greedy had already
-    found (ADR-107).
+    order, and never beyond anybody's minutes. Laid end to end per person, after
+    the work already on them, that is a complete schedule, so CP-SAT starts from
+    the greedy plan and can only move to a better one. Without it, the solver
+    spent its whole budget and on long queues returned plans several times worse
+    than the one greedy had already found (ADR-107).
 
     An order 3C admitted and could not crew is hinted absent. A hint the model
     rejects is not an error: CP-SAT repairs or drops it and searches as before.
     """
-    cursor: dict[UserId, int] = {}
+    cursor: dict[UserId, int] = dict(busy)
     crews = {one.ref: tuple(assignee.user for assignee in one.assignees) for one in ranked.placed}
     by_ref = {job.ref: job for job in built.jobs}
     for placement in ranked.placed:
@@ -484,32 +510,6 @@ def _plan_of(
         },
         status=status,
     )
-
-
-def _solve(
-    admitted: Sequence[Queued],
-    *,
-    available: Sequence[Technician],
-    left: dict[UserId, int],
-    scores: dict[str, float],
-    config: Config,
-    seconds: float,
-) -> _Plan | None:
-    """Build the model and solve it. None means no feasible schedule was found."""
-    horizon = max(left.values(), default=0)
-    if horizon <= 0:
-        return None
-    built = _build(
-        [_job(item, scores.get(item.ref, 0.0), config) for item in admitted],
-        available=available,
-        left=left,
-        horizon=horizon,
-    )
-    answer = _run(built, seconds=seconds)
-    if answer is None:
-        return None
-    solver, status = answer
-    return _plan_of(built, solver, status, available)
 
 
 def _round_from(

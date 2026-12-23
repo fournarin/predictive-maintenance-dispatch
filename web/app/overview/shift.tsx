@@ -41,7 +41,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
 function Row({ person, start, end, now, at, timezone, href }: { person: PersonOnShift; start: number; end: number; now: number; at: (ms: number) => string; timezone: string; href: (machine: string) => string }) {
   const bars = lay(person.stretches, start, end, now);
   const working = bars.find((one) => one.state === "now");
-  const says = working ? freeAt(working.until, now, timezone) : person.stretches.some((one) => one.state === "held") ? "มีงานรอเริ่ม" : "ว่าง";
+  const says = working ? `${working.machine_id} ${freeAt(working.until, now, timezone)}` : person.stretches.some((one) => one.state === "held") ? "มีงานรอเริ่ม" : "ว่าง";
   return (
     <li>
       <span className="ctl-shift-who">
@@ -68,6 +68,6 @@ function Row({ person, start, end, now, at, timezone, href }: { person: PersonOn
 
 /** The machine's number, as much of it as the bar has room for; its label and tooltip always say it whole. */
 function short(machine: string, share: number): string {
-  if (share < 0.06) return "";
-  return share < 0.14 ? machine.replace(/^\D+/, "") : machine;
+  if (share < 0.075) return "";
+  return share < 0.15 ? machine.replace(/^\D+/, "") : machine;
 }

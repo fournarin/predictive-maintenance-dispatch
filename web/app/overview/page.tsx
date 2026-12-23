@@ -51,7 +51,7 @@ export default async function OverviewPage({
   const jobs = await mapLimit(offered, API_PARALLEL, async (one) => ({ one, job: await ticketAt(one.ref) }));
   const waiting = jobs
     .filter((row): row is Waiting => row.job !== null)
-    .sort((a, b) => b.one.priority_score - a.one.priority_score || a.one.ref.localeCompare(b.one.ref));
+    .sort((a, b) => a.one.rank - b.one.rank);
 
   const places = new Map<string, Place>(
     floor.lines.flatMap((line) => line.stations.flatMap((station) => station.machines.map((machine) => [machine.machine_id, { machine, station, line }] as const))),
@@ -110,19 +110,23 @@ export default async function OverviewPage({
           </section>
 
           <section className="ctl-card" aria-labelledby="sig-h">
-            <h2 id="sig-h">
-              {id ? (
-                <>
-                  สัญญาณของ <Link href={`/machines/${encodeURIComponent(id)}`}>{id}</Link>
-                </>
-              ) : (
-                "สัญญาณเครื่อง"
-              )}
-            </h2>
-            {detail ? (
-              <Signal key={id} trends={detail.trends ?? []} first={job?.reading?.metric_name ?? null} timezone={tz} />
+            {id && detail ? (
+              <Signal
+                key={id}
+                title={
+                  <h2 id="sig-h">
+                    สัญญาณของ <Link href={`/machines/${encodeURIComponent(id)}`}>{id}</Link>
+                  </h2>
+                }
+                trends={detail.trends ?? []}
+                first={job?.reading?.metric_name ?? null}
+                timezone={tz}
+              />
             ) : (
-              <p className="label">เลือกเครื่องบนผังเพื่อดูค่าที่วัดได้</p>
+              <>
+                <h2 id="sig-h">สัญญาณเครื่อง</h2>
+                <p className="label">เลือกเครื่องบนผังเพื่อดูค่าที่วัดได้</p>
+              </>
             )}
           </section>
 

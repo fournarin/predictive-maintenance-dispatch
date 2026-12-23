@@ -20,7 +20,9 @@ const HOUR = 60 * MIN;
 /** The last `span` of readings, and as much of the future as a forecast needs. */
 export function frame(trend: Trend, span: number): View {
   const all = trend.points.map((one) => ({ t: Date.parse(one.t), v: one.v }));
-  const end = all.at(-1)?.t ?? 0;
+  // A yes/no answer stands for one reading's width after it was given.
+  const held = trend.unit === "bool" && all.length > 1 ? all[1]!.t - all[0]!.t : 0;
+  const end = (all.at(-1)?.t ?? 0) + held;
   const from = end - span;
   const points = all.filter((one) => one.t >= from);
   const eta = trend.eta_on_chart ? Date.parse(trend.eta_on_chart) : null;

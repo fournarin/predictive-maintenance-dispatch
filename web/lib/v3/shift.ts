@@ -43,7 +43,7 @@ export function ticks(start: number, end: number): number[] {
 
 /** When somebody's hands are free, said as an estimate; past it, the estimate was wrong and no new one is made up. */
 export function freeAt(until: number, now: number, timezone: string): string {
-  return until <= now ? "เลยเวลาที่คาดไว้แล้ว" : `ว่างราว ${clock(until, timezone)}`;
+  return until <= now ? "เกินเวลาที่คาด" : `ว่างราว ${clock(until, timezone)}`;
 }
 
 export function clock(ms: number, timezone: string): string {

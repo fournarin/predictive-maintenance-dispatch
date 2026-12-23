@@ -25,6 +25,7 @@ export function FloorPlan({ floor, selected, href }: { floor: Floor; selected: s
 function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; selected: string | null; href: (machine: string) => string }) {
   const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter);
   const edge = at.cy - PLAN.belt / 2;
+  const near = crowded(line, at);
   return (
     <g>
       <text className="fp-line" x={0} y={at.cy + 5 - (name.length - 1) * 10}>
@@ -52,10 +53,10 @@ function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; s
               <Load carries={line.carries} part={(index + 1) / line.stations.length} />
             </g>
             {it.machines.map((machine, k) => (
-              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} crowded={crowded(it.machines, station, k)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
+              <Machine key={machine.machine_id} machine={machine} spot={station.spots[k]!} lean={station.spots[k]!.x > station.cx ? -1 : 1} paired={pair(station, k)} tight={near.has(machine.machine_id)} selected={machine.machine_id === selected} href={href(machine.machine_id)} />
             ))}
             {it.name && (
-              <text className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 13} textAnchor="middle">
+              <text className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.top + ROW - PLAN.name + 14} textAnchor="middle">
                 {twoLines(thaiPieces(it.name), station.room).map((one, row) => (
                   <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
                     {one}
@@ -70,12 +71,22 @@ function Line({ line, at, selected, href }: { line: FloorLine; at: PlacedLine; s
   );
 }
 
+/** Is there another robot on the same side of this station. */
+const pair = (station: PlacedStation, k: number) => station.spots.some((one, index) => index !== k && one.side === station.spots[k]!.side);
+
 const loud = (machine: MachineMark) => machine.state !== "normal" || machine.at_it.length > 0;
 
-/** Two labelled machines side by side have room for their numbers only. */
-function crowded(machines: readonly MachineMark[], station: PlacedStation, k: number): boolean {
-  const side = station.spots[k]!.side;
-  return machines.filter((one, index) => station.spots[index]!.side === side && loud(one)).length > 1;
+/** Room a label with the whole number takes; two closer than this say the digits only. */
+const LABEL = 88;
+
+/** Which machines on this line have another label too near for the whole number. */
+function crowded(line: FloorLine, at: PlacedLine): Set<string> {
+  const labels = line.stations.flatMap((station, s) =>
+    station.machines.flatMap((machine, k) => (loud(machine) ? [{ id: machine.machine_id, spot: at.stations[s]!.spots[k]! }] : [])),
+  );
+  return new Set(
+    labels.filter((one) => labels.some((two) => two.id !== one.id && two.spot.side === one.spot.side && Math.abs(two.spot.x - one.spot.x) < LABEL)).map((one) => one.id),
+  );
 }
 
 const SAYS: Readonly<Record<MachineMark["state"], string>> = {
@@ -85,63 +96,71 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-function Machine({ machine, spot, lean, crowded: tight, selected, href }: { machine: MachineMark; spot: Spot; lean: 1 | -1; crowded: boolean; selected: boolean; href: string }) {
+function Machine({ machine, spot, lean, paired, tight, selected, href }: { machine: MachineMark; spot: Spot; lean: 1 | -1; paired: boolean; tight: boolean; selected: boolean; href: string }) {
   const up = spot.side === "top";
   const labelled = loud(machine) || selected;
-  const label = tight ? machine.machine_id.replace(/^\D+/, "") : machine.machine_id;
-  const width = label.length * 8 + 12;
-  const y = up ? -23 : 23;
   const busy = machine.at_it.length > 0;
   const says = [machine.machine_id, SAYS[machine.state], machine.title, busy ? `${machine.at_it.join(", ")} กำลังซ่อม` : null].filter(Boolean).join(" · ");
   return (
     <g transform={`translate(${spot.x} ${spot.y})`}>
-    <a
-      className={`fp-m ${machine.state}${selected ? " on" : ""}`}
-      href={href}
-      aria-label={says}
-      aria-current={selected ? "true" : undefined}
-      // Forty stops on the way to the panel would be a wall: the quiet ones are
-      // reached with a pointer here and by name in the machine list.
-      tabIndex={labelled ? undefined : -1}
-      data-m={machine.machine_id}
-    >
-      <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
-      <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} bare={machine.state !== "normal"} />
-      <Badge state={machine.state} />
-      {labelled && (
-        <g transform={`translate(${busy ? 9 : 0} ${y})`}>
-          <rect className="fp-tag" x={-width / 2} y={-10} width={width} height={20} rx={6} />
-          <text className="fp-id" textAnchor="middle" y={5}>
-            {label}
-          </text>
-          {busy && <Person x={-width / 2 - 9} />}
+      <a
+        className={`fp-m ${machine.state}${selected ? " on" : ""}`}
+        href={href}
+        aria-label={says}
+        aria-current={selected ? "true" : undefined}
+        // Forty stops on the way to the panel would be a wall: the quiet ones are
+        // reached with a pointer here and by name in the machine list.
+        tabIndex={labelled ? undefined : -1}
+        data-m={machine.machine_id}
+      >
+        <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
+        <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} />
+        {busy && <Person x={-lean * 21} y={up ? -1 : 1} />}
+        {labelled && <Label machine={machine} tight={tight} pull={tight && paired ? -lean : 0} y={up ? -23 : 23} />}
+      </a>
+    </g>
+  );
+}
+
+/** The state's shape and the machine's number, in one tag over the robot it names. */
+function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boolean; pull: number; y: number }) {
+  const text = tight ? machine.machine_id.replace(/^\D+/, "") : machine.machine_id;
+  const icon = machine.state === "normal" ? 0 : 20;
+  const width = text.length * 8.2 + icon + 10;
+  // Two side by side each lean outwards, so both have their number.
+  const x = pull === 0 ? -width / 2 : pull < 0 ? 14 - width : -14;
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y})`}>
+      <rect className="fp-tag" y={-11} width={width.toFixed(1)} height={22} rx={6} />
+      {icon > 0 && (
+        <g transform="translate(14 0) scale(.68)">
+          <Badge state={machine.state} />
         </g>
       )}
-    </a>
+      <text className="fp-id" x={5 + icon} y={5}>
+        {text}
+      </text>
     </g>
   );
 }
 
 /**
- * A robot from above, reaching over the belt: base, upper arm, forearm, and at
- * the end of it a welding gun or the frame of a handling gripper. Two on one
+ * A robot from above, reaching over the belt: pedestal, upper arm, forearm, and
+ * at the end of it a welding gun or the frame of a handling gripper. Two on one
  * side lean towards each other, as a pair working on one car does.
  */
-function Robot({ flip, lean, handling, bare }: { flip: boolean; lean: 1 | -1; handling: boolean; bare: boolean }) {
+function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling: boolean }) {
   return (
     <g className="fp-robot" transform={`scale(${lean} ${flip ? -1 : 1})`} aria-hidden="true">
-      <path className="fp-tool" d={handling ? "M-9 23.5h16M-7 21v5M5 21v5M-1 23v-4" : "M-3 27.5v-4.5h6v4.5"} />
-      <path className="fp-halo" d="M8.5 9.5L0 21.5" />
-      <path className="fp-fore" d="M8.5 9.5L0 21.5" />
-      <path className="fp-halo wide" d="M0 0L8.5 9.5" />
-      <path className="fp-arm" d="M0 0L8.5 9.5" />
-      <circle className="fp-joint" cx={8.5} cy={9.5} r={2} />
-      {!bare && (
-        <>
-          <circle className="fp-base" r={10.5} />
-          <circle className="fp-turret" r={6} />
-        </>
-      )}
+      <path className="fp-tool" d={handling ? "M-9 24.5h18M-8 21.5v6M8 21.5v6M0 24.5v-3" : "M-3.5 28.5v-4.5h7v4.5"} />
+      <path className="fp-out" d="M9 10.5L0 22.5" strokeWidth={6.5} />
+      <path className="fp-in" d="M9 10.5L0 22.5" strokeWidth={4} />
+      <rect className="fp-plate" x={-10} y={-10} width={20} height={20} rx={4.5} />
+      <circle className="fp-turret" r={6.8} />
+      <path className="fp-out" d="M0 0L9 10.5" strokeWidth={9.5} />
+      <path className="fp-in" d="M0 0L9 10.5" strokeWidth={7} />
+      <circle className="fp-pin" r={1.7} />
+      <circle className="fp-pin" cx={9} cy={10.5} r={1.7} />
     </g>
   );
 }
@@ -150,21 +169,21 @@ function Robot({ flip, lean, handling, bare }: { flip: boolean; lean: 1 | -1; ha
 function Badge({ state }: { state: MachineMark["state"] }) {
   if (state === "over_threshold")
     return (
-      <g className="fp-badge">
+      <g className="fp-badge over_threshold">
         <path d="M-5.2-12.5h10.4l7.3 7.3v10.4l-7.3 7.3h-10.4l-7.3-7.3v-10.4z" />
         <path className="fp-glyph" d="M0-6.5v7M0 5.2v.6" />
       </g>
     );
   if (state === "predicted")
     return (
-      <g className="fp-badge">
-        <path d="M0-13.5L13.4 9.8H-13.4z" />
-        <path className="fp-glyph" d="M0-5v6M0 5.2v.6" />
+      <g className="fp-badge predicted">
+        <path d="M0-13L13.4 10.3H-13.4z" />
+        <path className="fp-glyph" d="M0-4.5v6M0 5.7v.6" />
       </g>
     );
   if (state === "reported")
     return (
-      <g className="fp-badge">
+      <g className="fp-badge reported">
         <path d="M-9-11h18a3 3 0 0 1 3 3V4a3 3 0 0 1-3 3H-3l-6 5.5V7a3 3 0 0 1-3-3V-8a3 3 0 0 1 3-3z" />
         <path className="fp-glyph" d="M-6-5h12M-6 0h7" />
       </g>
@@ -176,8 +195,8 @@ function Badge({ state }: { state: MachineMark["state"] }) {
 export function Person({ x = 0, y = 0 }: { x?: number; y?: number }) {
   return (
     <g className="fp-person" transform={`translate(${x} ${y})`} aria-hidden="true">
-      <circle cy={-5} r={3.8} />
-      <path d="M-6.5 7.5a6.5 6.5 0 0 1 13 0z" />
+      <circle cy={-5.5} r={4.3} />
+      <path d="M-7.5 9a7.5 7.8 0 0 1 15 0z" />
     </g>
   );
 }

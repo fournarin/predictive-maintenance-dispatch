@@ -12,7 +12,7 @@ export const PLAN = {
   station: 66,
   belt: 36,
   robot: 28,
-  tag: 20,
+  tag: 22,
   name: 36,
   gap: 2,
 } as const;
