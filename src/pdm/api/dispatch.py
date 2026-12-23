@@ -460,9 +460,10 @@ class ProposalView(BaseModel):
     assignee_names: tuple[str, ...] = ()
     priority_score: float
     priority_reason: str
-    # Which to answer first, 1 first: every waiting proposal scored together now
-    # (ADR-159). `priority_score` is from the round that proposed it, and two
-    # rounds' scores are not comparable (ADR-045 §1).
+    # Which to answer first, 1 first: the most serious, then what has
+    # happened before what is forecast, then the cars lost (ADR-159).
+    # `priority_score` is from the round that proposed it, and two rounds'
+    # scores are not comparable (ADR-045 §1).
     rank: int
     band: str | None = None
     load_ratio: float | None = None
@@ -934,10 +935,10 @@ def proposals(
     """
     technicians = {one.user: one for one in dispatch_repo.technicians(conn)}
     rostered = rounds.rostered_now(conn)
-    standing = rounds.standing(conn)
+    places = rounds.reading_order(conn)
     ordered = sorted(
         dispatch_repo.pending_proposals(conn),
-        key=lambda one: (-standing.get(one.work_order_ref, 0.0), one.work_order_ref),
+        key=lambda one: (places.get(one.work_order_ref, len(places) + 1), one.work_order_ref),
     )
     return [
         _proposed(
@@ -1116,6 +1117,29 @@ def bring_back(
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
     return ProposalAnswered(
         ref=work_order_ref, state=ProposalState.REJECTED, at=clock.now(), by=str(account.user)
+    )
+
+
+@router.post(
+    "/dispatch/sent/{work_order_ref}/take-back",
+    response_model=ProposalAnswered,
+    status_code=status.HTTP_201_CREATED,
+)
+def take_back(
+    work_order_ref: str,
+    conn: Db,
+    clock: Time,
+    confirming: Confirming,
+    account: Annotated[Account, Depends(requires(*_MAY_CONFIRM, action="take_back_send"))],
+) -> ProposalAnswered:
+    """The lead undoes a send nobody has started. The job is a question again (ADR-160)."""
+    try:
+        confirming.take_back(conn, work_order_ref)
+    except AlreadyAnswered as error:
+        raise _answer(error) from error
+    deliveries.forget(conn, WorkOrderRef(work_order_ref))
+    return ProposalAnswered(
+        ref=work_order_ref, state=ProposalState.PENDING, at=clock.now(), by=str(account.user)
     )
 
 

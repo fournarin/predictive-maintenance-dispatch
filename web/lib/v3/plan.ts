@@ -14,8 +14,11 @@ export const PLAN = {
   robot: 27,
   tag: 20,
   name: 32,
-  gap: 12,
+  gap: 9,
 } as const;
+
+/** Pixels a unit of the picture takes where a narrow screen slides it instead of shrinking it (control.css sets that width). */
+export const SLID = 988 / PLAN.width;
 
 /** How far a robot's base stands from the edge of the belt. */
 const REACH = 17;
@@ -110,7 +113,7 @@ function spots(cx: number, cy: number, count: number): Spot[] {
 
 /** A name in at most two lines of like length, broken only between Thai words; what still does not fit ends in "…". */
 export function twoLines(pieces: readonly string[], room: number): string[] {
-  const most = Math.max(6, Math.floor((room - 6) / 8)); // 8 px: a Thai base letter at the size the picture sets
+  const most = Math.max(6, Math.floor((room - 10) / 8)); // 8 px: a Thai base letter at the size the picture sets
   const whole = pieces.join("").trim();
   if (letters(whole) <= most) return [whole];
   const breaks = pieces

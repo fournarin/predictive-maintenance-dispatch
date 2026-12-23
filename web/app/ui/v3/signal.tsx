@@ -44,6 +44,10 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
   // Red says the limit was crossed; on a healthy machine it is a line to read against.
   const over = last !== null && crossed(last.v!);
 
+  // When a switch that is off its normal state now went off it.
+  const open = yesNo && over ? (stretches(view, crossed).findLast((one) => one.bad) ?? null) : null;
+  const since = open?.from ?? null;
+
   function move(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     setAt(view!.from + ((event.clientX - box.left) / box.width) * (view!.to - view!.from));
@@ -73,7 +77,7 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           {shown?.v != null && (
             <>
               <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
-              <span className="label">{` ${point ? "" : "ล่าสุด "}${clock(shown.t, timezone)}`}</span>
+              <span className="label">{` ${point ? "ตอน" : "ล่าสุด"} ${clock(shown.t, timezone)}`}</span>
             </>
           )}
         </p>
@@ -83,7 +87,13 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด${yesNo ? "" : ` เกณฑ์ ${figure(trend.threshold)} ${unit}`}`}</title>
           {view.band && <rect className="sig-band" x={view.band.x} y={0} width={view.band.width} height={100} />}
           {yesNo ? (
-            stretches(view, crossed).map((one) => <rect key={one.from} className={one.bad ? "sig-bad" : "sig-ok"} x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), one.bad ? 8 : 0)} y={one.bad ? 38 : 45} height={one.bad ? 24 : 10} />)
+            stretches(view, crossed).map((one, index) => (
+              // Two levels, as a switch has: it runs along the bottom and steps up where it opened.
+              <g key={one.from}>
+                {one.bad && <rect className="sig-bad-area" x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), 4)} y={24} height={52} />}
+                <path className={one.bad ? "sig-switch bad" : "sig-switch"} d={`M${view.x(one.from)} ${index > 0 ? (one.bad ? "76V24" : "24V76") : one.bad ? 24 : 76}H${Math.max(view.x(one.to), view.x(one.from) + 4)}`} />
+              </g>
+            ))
           ) : (
             <>
               <path className={over ? "sig-limit over" : "sig-limit"} d={`M0 ${view.limit}H1000`} />
@@ -93,10 +103,22 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           {view.band && last && <path className="sig-until" d={`M${view.x(last.t)} 0V100`} />}
           {view.band && last && <path className="sig-ahead" d={`M${view.x(last.t)} ${view.y(last.v!)}L${view.band.x + view.band.width / 2} ${view.limit}`} />}
         </svg>
+        {yesNo && (
+          <>
+            <span className="sig-level" style={{ top: "24%" }}>แจ้งเตือน</span>
+            <span className="sig-level" style={{ top: "76%" }}>ปกติ</span>
+            {since !== null && <span className="sig-since" style={{ right: `${100 - view.x(since) / 10}%` }}>{`ตั้งแต่ ${clock(since, timezone)}`}</span>}
+          </>
+        )}
         {!yesNo && <span className={`sig-limit-label${view.limit > 80 ? " up" : ""}${over ? " over" : ""}`} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
         {view.band && view.band.width > 260 && (
           <span className={view.limit < 50 ? "sig-band-label" : "sig-band-label top"} style={{ left: `${view.band.x / 10}%`, width: `${view.band.width / 10}%` }}>
             คาดว่าถึงเกณฑ์ช่วงนี้
+          </span>
+        )}
+        {view.band && last && (
+          <span className={view.limit < 50 ? "sig-nowline low" : "sig-nowline"} style={{ left: `${view.x(last.t) / 10}%` }}>
+            ตอนนี้
           </span>
         )}
         {point?.v != null && (

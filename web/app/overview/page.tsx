@@ -15,9 +15,9 @@ import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
 import { cars } from "@/app/board/parts";
-import { Ask, Queue, Unsent, type Place, type Waiting } from "./ask";
+import { Ask, Queue, TakeBack, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
-import { FloorPlan } from "./floor-plan";
+import { FloorPlan, LineNames, Person } from "./floor-plan";
 import { Shift } from "./shift";
 import "./control.css";
 
@@ -35,7 +35,7 @@ const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า",
 export default async function OverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; given?: string; to?: string; error?: string }>;
+  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; brought?: string; back?: string; given?: string; to?: string; error?: string }>;
 }) {
   const account = await requireAccount();
   if (account.role !== "supervisor" && account.role !== "engineer") {
@@ -76,6 +76,8 @@ export default async function OverviewPage({
     const why = one.machine.order_status === "queued" && one.machine.order_ref ? reasons.get(one.machine.order_ref) : undefined;
     return why ? [{ place: one, why }] : [];
   });
+  // What has crossed its limit first: put aside is not put right.
+  unsent.sort((a, b) => Number(b.place.machine.state === "over_threshold") - Number(a.place.machine.state === "over_threshold"));
 
   // An offer nobody has answered has no time yet: the most important would go
   // first. Whoever is free, or free soonest, comes first in the list of people.
@@ -94,16 +96,21 @@ export default async function OverviewPage({
   const here = asked ? open(asked.one.ref) : id ? href(id) : "/overview";
   const left = floor.shift_ends_at ? Math.max(0, Math.round((Date.parse(floor.shift_ends_at) - now) / 60_000)) : null;
   const lost = asked ? cars(asked.one) : null;
+  const stopped = asked && lost && place ? { machine: asked.job.machine_id, cars: lost, state: place.machine.state } : null;
 
   // What the last press did, by machine and by name, with the way to it.
-  const done = params.given ?? params.confirmed ?? params.rejected ?? null;
+  const done = params.given ?? params.confirmed ?? params.rejected ?? params.brought ?? params.back ?? null;
   const about = done ? await ticketAt(done) : null;
   const to = people.filter((person) => person.stretches.some((one) => one.ref === done)).map((person) => person.name);
   const said =
     done === null
       ? null
       : params.rejected
-        ? `พักงาน ${about?.machine_id ?? done} ไว้จนจบกะ เรียกกลับได้ที่หน้าใบงาน`
+        ? `พักงาน ${about?.machine_id ?? done} ไว้จนจบกะ`
+        : params.back
+          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ยังไม่ได้ส่งให้ใคร`
+        : params.brought
+          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ระบบจะเสนอช่างในรอบถัดไป`
         : `ส่งงาน ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว รอเริ่มงาน`;
 
   return (
@@ -131,10 +138,17 @@ export default async function OverviewPage({
                 <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกิน ${count(places, "predicted")}`}</li>
                 <li><span className="ctl-dot reported" aria-hidden="true" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
                 <li><span className="ctl-dot tight" aria-hidden="true" />คอขวด</li>
+                <li>
+                  <svg viewBox="-9 -11 18 21" width={14} height={16} aria-hidden="true">
+                    <Person />
+                  </svg>
+                  ช่างอยู่ที่เครื่อง
+                </li>
               </ul>
             </header>
             <FloorHover selected={id} machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>
-              <FloorPlan floor={floor} selected={id} stopped={asked && lost ? { machine: asked.job.machine_id, cars: lost, ahead: asked.job.finding_kind === "predicted" } : null} href={href} />
+              <LineNames floor={floor} stopped={stopped} />
+              <FloorPlan floor={floor} selected={id} stopped={stopped} href={href} />
             </FloorHover>
           </section>
 
@@ -181,6 +195,7 @@ export default async function OverviewPage({
               job={job}
               proposal={asked?.one ?? null}
               why={job ? (reasons.get(job.ref) ?? null) : null}
+              aside={job !== null && round.set_aside.some((one) => one.ref === job.ref)}
               people={people}
               at={floor.at}
               timezone={tz}
@@ -194,13 +209,17 @@ export default async function OverviewPage({
             </section>
           )}
           <section className="ctl-next" aria-labelledby="next-h">
-            <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
-            {waiting.length > 1 && <p className="label ctl-order">เรียงจากความรุนแรง คันที่จะเสีย และเวลาที่รอ</p>}
+            <header>
+              <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
+              <Link className="ctl-more" href="/board">
+                ใบงานทั้งหมด
+              </Link>
+            </header>
             <Queue waiting={waiting} selected={asked?.one.ref ?? null} href={open} />
             {unsent.length > 0 && (
               <>
-                <h3>{`ยังไม่มีคนรับ ${unsent.length} งาน`}</h3>
-                <Unsent rows={unsent.slice(0, 4)} href={href} />
+                <h3>{`ยังไม่ส่งให้ใคร ${unsent.length} งาน`}</h3>
+                <Unsent rows={unsent.slice(0, 3)} href={href} />
               </>
             )}
             {round.held.length > 0 && (
@@ -223,6 +242,7 @@ export default async function OverviewPage({
               {params.error ?? said}
               {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
             </p>
+            {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
             <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
               <X size={18} aria-hidden="true" />
             </Link>

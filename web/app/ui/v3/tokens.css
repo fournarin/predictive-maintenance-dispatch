@@ -131,8 +131,8 @@ html[data-theme="dark"] .v3 {
   --steel: #3b4247;
   --steel-2: #4a5258;
   --steel-line: #6f7981;
-  --belt: #1d2123;
-  --belt-tick: #30363a;
+  --belt: #262b2e;
+  --belt-tick: #3d454a;
   --car: #2a3034;
 }
 
@@ -173,8 +173,8 @@ html[data-theme="dark"] .v3 {
     --steel: #3b4247;
     --steel-2: #4a5258;
     --steel-line: #6f7981;
-    --belt: #1d2123;
-    --belt-tick: #30363a;
+    --belt: #262b2e;
+    --belt-tick: #3d454a;
     --car: #2a3034;
   }
 }

@@ -1,7 +1,8 @@
 /* The control room (ADR-158). Tokens only; colour only on a machine's state. */
 .ctl {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 384px;
+  --side: 384px;
+  grid-template-columns: minmax(0, 1fr) var(--side);
   gap: var(--s3);
   padding: var(--s3);
   min-height: calc(100dvh - var(--top-h));
@@ -57,6 +58,11 @@
 
 .ctl-clock b {
   color: var(--ink);
+}
+
+
+.ctl-legend svg {
+  fill: var(--ink);
 }
 
 .ctl-legend {
@@ -164,8 +170,14 @@
   opacity: 0.2;
 }
 
-.fp-dry.ahead {
+.fp-dry.predicted {
   fill: var(--warn-mark);
+}
+
+/* A report is somebody's word and no limit crossed: said in ink, never in red. */
+.fp-dry.reported,
+.fp-dry.normal {
+  fill: var(--ink-4);
 }
 
 .fp .fp-lost {
@@ -174,8 +186,13 @@
   font-weight: 600;
 }
 
-.fp .fp-lost.ahead {
+.fp .fp-lost.predicted {
   fill: var(--warn);
+}
+
+.fp .fp-lost.reported,
+.fp .fp-lost.normal {
+  fill: var(--ink);
 }
 
 .fp-car path {
@@ -447,13 +464,56 @@
   touch-action: pan-y;
 }
 
-/* A yes/no signal: grey while it says what it should, red while it does not. */
-.sig-ok {
-  fill: var(--steel);
+/* A switch: two levels, grey while it says what it should, red from where it does not. */
+.sig-switch {
+  fill: none;
+  stroke: var(--ink-4);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
 }
 
-.sig-bad {
+.sig-switch.bad {
+  stroke: var(--danger-mark);
+  stroke-width: 2.5;
+}
+
+.sig-bad-area {
   fill: var(--danger-mark);
+  opacity: 0.16;
+}
+
+.sig-level,
+.sig-since,
+.sig-nowline {
+  position: absolute;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.sig-level {
+  left: 0;
+  padding-right: var(--s2);
+  background: var(--bg-surface);
+  transform: translateY(-50%);
+}
+
+.sig-since {
+  top: calc(24% - 10px);
+  margin-right: var(--s2);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.sig-nowline {
+  top: 2px;
+  margin-left: var(--s1);
+}
+
+.sig-nowline.low {
+  top: auto;
+  bottom: 2px;
 }
 
 .sig-plot svg {
@@ -614,6 +674,7 @@
   z-index: 1;
   overflow: hidden;
   container-type: inline-size;
+  min-width: 34px;
   border-radius: var(--r-badge);
   background: var(--bg-selected);
   color: var(--ink-3);
@@ -624,10 +685,34 @@
 
 .v3 .ctl-bar.done {
   z-index: 0;
+  min-width: 0;
+}
+
+/* What comes next, side by side in its order: each keeps room for its number, so none is ever an empty box. */
+.ctl-shift-next {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+}
+
+.v3 .ctl-shift-next .ctl-bar {
+  position: static;
+  flex: none;
 }
 
 .ctl-bar .full {
   display: none;
+}
+
+/* A finished stretch is where it was, whatever its width; too thin to say its number, it stays a mark. */
+@container (max-width: 25px) {
+  .ctl-bar.done .digits {
+    display: none;
+  }
 }
 
 @container (min-width: 60px) {
@@ -635,12 +720,6 @@
     display: inline;
   }
 
-  .ctl-bar .digits {
-    display: none;
-  }
-}
-
-@container (max-width: 27px) {
   .ctl-bar .digits {
     display: none;
   }
@@ -799,8 +878,9 @@
   line-height: 60px;
 }
 
-.ctl-cost .label:empty {
-  display: none;
+.ctl-nosteps {
+  margin-top: var(--s2);
+  color: var(--ink-2);
 }
 
 .ctl-who {
@@ -957,17 +1037,47 @@
   padding: var(--s3) var(--s2) var(--s2);
 }
 
+.ctl-next > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--s3) var(--s2);
+}
+
 .v3 .ctl-next h3 {
   margin-top: var(--s2);
   padding: var(--s2) var(--s3) 0;
   border-top: 1px solid var(--line);
-  color: var(--ink-3);
   font-size: var(--text-label);
   font-weight: 600;
 }
 
-.v3 .ctl-next h2 {
-  padding: 0 var(--s3) var(--s1);
+/* Open work nobody has: one line each, under its own heading. */
+.ctl-unsent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v3 .ctl-unsent a {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 36px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.v3 .ctl-unsent a:hover {
+  background: var(--bg-subtle);
+}
+
+.ctl-unsent .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ctl-queue {
@@ -1038,22 +1148,55 @@
   }
 }
 
-/* The order is the round's own score (policy.yaml weights), so it need not follow the one number shown. */
-.ctl-order {
-  padding: 0 var(--s3);
+/* The lines' names where the picture slides: they stay at its left edge. */
+.ctl-lines {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: none;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  order: -1;
+  list-style: none;
+}
+
+.ctl-lines li {
+  position: absolute;
+  left: 0;
+  padding: 0 var(--s2) 0 0;
+  background: var(--bg-surface);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.ctl-lines b {
+  margin-left: var(--s2);
+}
+
+.ctl-lines b.over_threshold {
+  color: var(--danger);
+}
+
+.ctl-lines b.predicted {
+  color: var(--warn);
 }
 
 /* What the last press did: over the page, at the corner the eye leaves by. */
 .ctl-said {
   position: fixed;
-  right: var(--s3);
+  right: calc(var(--side) + 2 * var(--s3));
   bottom: var(--s3);
   z-index: 25;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) repeat(2, auto);
   gap: var(--s3);
   align-items: center;
-  width: min(384px, calc(100vw - 2 * var(--s3)));
+  width: min(420px, calc(100vw - 2 * var(--s3)));
   padding: var(--s2) var(--s2) var(--s2) var(--s4);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-card);
@@ -1062,7 +1205,7 @@
 }
 
 .ctl-said > svg {
-  color: var(--ok-mark);
+  color: var(--ink);
 }
 
 .ctl-said.bad > svg {
@@ -1070,8 +1213,8 @@
 }
 
 .ctl-said p a {
-  display: inline-block;
-  margin-left: var(--s2);
+  display: block;
+  width: fit-content;
 }
 
 /* What the gate is holding back (ADR-011), in its own sentence. */
@@ -1101,16 +1244,35 @@
   }
 
   .ctl-next {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+
+  /* Whole rows only: one that has no room goes to a second column, which is out of sight. The board has them all. */
+  .ctl-queue {
+    display: flex;
+    flex: 0 1 auto;
+    flex-flow: column wrap;
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .ctl-queue > li {
+    flex: none;
+    width: 100%;
+  }
+
+  .ctl-unsent,
+  .ctl-next > :not(.ctl-queue) {
+    flex: none;
   }
 }
 
 /* A smaller desk: the floor is drawn smaller, so its words are set larger to stay 14 px. */
 @media (max-width: 1439px) {
   .ctl {
-    grid-template-columns: minmax(0, 1fr) 348px;
+    --side: 348px;
   }
 
   .fp text {
@@ -1121,11 +1283,20 @@
 /* A wall screen: the picture stops growing where the readings under it still fit. */
 @media (min-width: 1680px) {
   .ctl {
-    grid-template-columns: minmax(0, 1fr) 440px;
+    --side: 500px;
   }
 
   .fp {
     max-height: calc(100dvh - 396px);
+  }
+
+  /* The drawing grows; its words stay at reading size beside the panel's. */
+  .fp text {
+    font-size: 11.5px;
+  }
+
+  .fp .fp-lost {
+    font-size: 17px;
   }
 }
 
@@ -1141,21 +1312,38 @@
     grid-template-rows: auto;
   }
 
+  .ctl-said {
+    right: var(--s3);
+  }
+
+  .ctl-clock span {
+    display: none;
+  }
+}
+
+/* Narrower than the picture: it keeps its size and slides under the lines' names. */
+@media (max-width: 1019px) {
   .ctl-floor-scroll {
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
 
   .fp {
-    min-width: 988px;
+    width: 988px;
+    max-width: none;
   }
 
   .fp text {
     font-size: 14px;
   }
 
-  .ctl-clock span {
+  .fp .fp-line,
+  .fp .fp-lost {
     display: none;
+  }
+
+  .ctl-lines {
+    display: block;
   }
 }
 
@@ -1214,7 +1402,8 @@
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
-  .ctl-clock {
+  /* The device's own light and dark decides here; the clock needs the room. */
+  .v3-top > .v3-theme {
     display: none;
   }
 }

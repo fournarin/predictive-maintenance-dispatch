@@ -31,7 +31,7 @@ export function Ask({
   place,
   job,
   proposal,
-  why,
+  why, aside,
   people,
   at,
   timezone,
@@ -43,6 +43,8 @@ export function Ask({
   proposal: Proposal | null;
   /** Why nobody has been offered this job, as the round said it. */
   why: string | null;
+  /** The lead put it aside this shift, so it is theirs to bring back. */
+  aside: boolean;
   people: PersonOnShift[];
   at: string;
   timezone: string;
@@ -71,11 +73,11 @@ export function Ask({
         )}
       </p>
       {/* A forecast is said with its give-or-take wherever it is said (ADR-020). */}
-      {job?.eta_text && <p className="label ctl-eta">{job.eta_text}</p>}
+      {job?.eta_text && <p className="label ctl-eta">{job.eta_text.replace(" น.", "\u00a0น.")}</p>}
       {proposal ? (
         <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} timezone={timezone} asking={asking} here={here} />
       ) : (
-        job && <Under job={job} machine={machine} why={why} people={people} now={now} timezone={timezone} />
+        job && <Under job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
       )}
       <p className="ctl-foot">
         {job ? (
@@ -89,7 +91,7 @@ export function Ask({
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         )}
-        {proposal && !asking && <span className="label">{`ข้อเสนอนี้อยู่ถึง ${clock(Date.parse(proposal.expires_at), timezone)}`}</span>}
+        {proposal && !asking && <span className="label">{`ข้อเสนอนี้ใช้ได้ถึง ${clock(Date.parse(proposal.expires_at), timezone)}`}</span>}
       </p>
     </section>
   );
@@ -105,7 +107,6 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
   const others = one.others.map((person) => ({ ...person, ...find(person.user) })).sort((a, b) => Number(b.free) - Number(a.free) || a.until - b.until);
   const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free) : undefined;
   const rest = others.filter((person) => person !== spare);
-  const repair = job ? `ซ่อมราว ${whole(minutesText(job.estimated_minutes))}` : null;
   return (
     <>
       <div className="ctl-cost">
@@ -117,22 +118,23 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <b>{lost}</b> คัน
             </p>
             <p className="label">
-              {`ที่จะเสีย ถ้าต้องหยุดเครื่องซ่อม${job ? ` ${whole(minutesText(job.estimated_minutes))}` : ""}`}
-              {station.bottleneck && station.buffer_units === 0 && " เพราะเป็นคอขวดที่ไม่มีรถสำรอง"}
+              ที่จะเสีย ถ้าเครื่องหยุดจนซ่อมเสร็จ
+              <br />
+              {[job ? whole(minutesText(job.estimated_minutes)) : null, station.bottleneck && station.buffer_units === 0 ? "คอขวด ไม่มีบัฟเฟอร์" : null].filter(Boolean).join(" · ")}
             </p>
           </div>
         )}
-        {job?.steps.length === 0 && <p className="label">งานนี้ยังไม่มีขั้นตอนที่อนุมัติ</p>}
+        {job?.steps.length === 0 && <p className="ctl-nosteps">ยังไม่มีขั้นตอนซ่อมที่อนุมัติ</p>}
       </div>
       {asking ? (
         <form method="post" action="/overview/reject" className="ctl-aside">
           <input type="hidden" name="ref" value={one.ref} />
           <input type="hidden" name="back" value="/overview" />
           <label>
-            ทำไมยังไม่ควรทำตอนนี้
+            เหตุผลที่พักงาน
             <textarea className="input" name="reason" rows={3} required placeholder="เช่น รออะไหล่ หรือรอหยุดสายช่วงพัก" />
           </label>
-          <p className="label">ระบบจะไม่เสนองานนี้อีกในกะนี้ เรียกกลับได้ที่หน้าใบงาน</p>
+          <p className="label">ระบบจะไม่เสนองานนี้อีกในกะนี้ งานจะยังขึ้นที่หน้านี้ และเรียกกลับได้ทุกเมื่อ</p>
           <button type="submit" className="btn primary ctl-go">
             พักไว้จนจบกะ
           </button>
@@ -153,11 +155,11 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <b>{names || "ยังไม่มีชื่อ"}</b>
               <span className="label">
                 {[
+                  // The round only offers people who hold the skill; said, because it is the first thing asked about a name.
+                  job?.required_skill_name ?? null,
                   busy.length === 0
                     ? "ว่างอยู่ตอนนี้"
                     : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}อยู่ที่ ${person.on} ${freeAt(person.until, now, timezone)}`).join(" · "),
-                  repair,
-                  job?.estimate_is_fallback ? "ประเมินคร่าว\u00a0ๆ" : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -179,6 +181,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <details className="ctl-menu">
                 <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
                 <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
+                  <p className="label">{`${job?.required_skill_name ?? "ช่าง"}ในกะนี้`}</p>
                   {rest.map((person) => (
                     <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง" : `อยู่ที่ ${person.on} ${freeAt(person.until, now, timezone)}`} />
                   ))}
@@ -198,6 +201,18 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
 /** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
 const whole = (text: string) => text.replaceAll(" ", "\u00a0");
 
+/** Undo a send while nobody has started it: the same question comes back (ADR-160). */
+export function TakeBack({ ref_ }: { ref_: string }) {
+  return (
+    <form method="post" action="/overview/take-back">
+      <input type="hidden" name="ref" value={ref_} />
+      <button type="submit" className="btn">
+        เรียกงานกลับ
+      </button>
+    </form>
+  );
+}
+
 function Give({ ref_, user, label, note }: { ref_: string; user: string; label: string; note?: string }) {
   return (
     <form method="post" action="/overview/confirm">
@@ -213,7 +228,7 @@ function Give({ ref_, user, label, note }: { ref_: string; user: string; label: 
 }
 
 /** A job that asks the lead nothing now: who has it and how far, or why nobody does. */
-function Under({ job, machine, why, people, now, timezone }: { job: Ticket; machine: MachineMark; why: string | null; people: PersonOnShift[]; now: number; timezone: string }) {
+function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticket; machine: MachineMark; why: string | null; aside: boolean; people: PersonOnShift[]; now: number; timezone: string }) {
   if (job.status === "in_progress") {
     const stretch = people.flatMap((person) => person.stretches).find((one) => one.ref === job.ref && one.state === "now");
     const total = job.steps.length;
@@ -257,6 +272,16 @@ function Under({ job, machine, why, people, now, timezone }: { job: Ticket; mach
         <b>{job.status === "assigned" ? `ส่งให้ ${machine.sent_to.join(" และ ")} แล้ว` : "ยังไม่ได้ส่งให้ใคร"}</b>
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
+      {job.status === "assigned" && <TakeBack ref_={job.ref} />}
+      {aside && (
+        <form method="post" action="/overview/bring-back">
+          <input type="hidden" name="ref" value={job.ref} />
+          <input type="hidden" name="back" value="/overview" />
+          <button type="submit" className="btn ctl-go">
+            เรียกกลับมาให้ระบบเสนอช่าง
+          </button>
+        </form>
+      )}
     </div>
   );
 }
@@ -292,15 +317,13 @@ export function Queue({ waiting, selected, href }: { waiting: Waiting[]; selecte
 /** Open work nobody has been offered, with the round's reason: silence here would read as "all clear". */
 export function Unsent({ rows, href }: { rows: { place: Place; why: string }[]; href: (machine: string) => string }) {
   return (
-    <ul className="ctl-queue ctl-unsent">
+    <ul className="ctl-unsent">
       {rows.map(({ place, why }) => (
         <li key={place.machine.order_ref}>
-          <Link href={href(place.machine.machine_id)}>
+          <Link href={href(place.machine.machine_id)} title={place.machine.title ?? undefined}>
             <span className={`ctl-dot ${place.machine.state}`} aria-hidden="true" />
-            <span className="ctl-queue-t">
-              {place.machine.title ?? place.machine.machine_id}
-              <span className="label">{`${place.machine.machine_id} · ${why}`}</span>
-            </span>
+            <b>{place.machine.machine_id}</b>
+            <span className="label">{why}</span>
           </Link>
         </li>
       ))}

@@ -98,8 +98,8 @@ export function Detail({
           <Why job={job} priority={row.proposal?.priority_reason ?? job.priority_reason} tz={tz} now={now} />
           <Steps job={job} open={showSteps} tz={tz} now={now} />
           {((job.readings ?? []).length > 0 || unrecorded(job).length > 0) && (
-            <section className="bd3-sec">
-              <h3>ค่าที่ช่างวัดได้</h3>
+            <section aria-labelledby="read-h" className="bd3-sec">
+              <h3 id="read-h">ค่าที่ช่างวัดได้</h3>
               {(job.readings ?? []).length > 0 && <ReadingsTable rows={job.readings ?? []} timezone={tz} />}
               {/* A measured step with no value is said, not left out (ADR-148). */}
               {unrecorded(job).length > 0 && <p className="label">{`ยังไม่ได้บันทึกค่า: ขั้นที่ ${unrecorded(job).join(", ")}`}</p>}

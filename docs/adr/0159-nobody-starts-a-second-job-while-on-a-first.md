@@ -1,4 +1,4 @@
-# ADR-159: Nobody starts a second job while on a first, and waiting proposals are ranked together
+# ADR-159: Nobody starts a second job while on a first, and the waiting list has an order that can be checked
 
 Written on 2026-12-24. Corrects the model of ADR-054 §2 and the order the board
 shows (ADR-131, ADR-157 item 2). The gate, the score, its weights and the
@@ -36,10 +36,14 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
    one under a machine, and the bottleneck goes to the second. Time already spent on a running job is
    not taken off: the record says when it started and not how much remains, and
    the gate and the plan have to subtract the same thing.
-3. **Every proposal waiting for an answer is scored together when the list is
-   read**, by the function a round uses, and carries its place as `rank`. The
-   screens sort by that. `priority_score` and its sentence stay on the record as
-   what the round decided.
+3. **The list of proposals has an order a person can check by eye**: the most
+   serious first, what has happened before what is forecast, then the cars lost,
+   then the longest wait. It carries its place as `rank`, and the screens sort by
+   that. The score still decides which jobs are offered and to whom, and stays on
+   the record with its sentence as what the round decided. Scoring the waiting
+   ones again together was tried and dropped: two close scores change places as
+   their waits grow, so the list moved under the reader, and a 34 stood above a
+   41 for a reason no number on the screen gave.
 
 ## Consequences
 
@@ -48,8 +52,7 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
   person, and it means these figures say nothing about this change either way.
 - With nobody free, a job is still proposed to a busy person, for when they
   finish. Their card says where they are and about when.
-- `rank` moves while proposals wait, because waiting time is one of the terms.
-  The frozen score does not.
+- `rank` moves only when a proposal is answered, added or expires.
 
 ## Tests
 
@@ -57,4 +60,5 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
 sixty-minute one; the free person is chosen over the busy one who sorts first,
 also when that free person has an unanswered offer; nothing is planned past the end of a busy person's shift.
 `tests/api/test_the_confirmation_screen.py`: two proposals from two rounds come
-back in one order, whatever score each was frozen with.
+back in one order, whatever score each was frozen with, and of two equally
+serious ones the one that costs more cars is first.

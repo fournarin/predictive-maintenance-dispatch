@@ -1,6 +1,6 @@
 import { type Floor, type FloorLine, type MachineMark } from "@/lib/control";
 import { thaiPieces } from "@/lib/thai";
-import { PLAN, ROW, plan, twoLines, type PlacedLine, type PlacedStation, type Spot } from "@/lib/v3/plan";
+import { PLAN, ROW, SLID, plan, twoLines, type PlacedLine, type PlacedStation, type Spot } from "@/lib/v3/plan";
 
 /**
  * The body shop from above (ADR-158): three belts, the robots beside them, what
@@ -22,8 +22,26 @@ export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; se
   );
 }
 
+/**
+ * The lines' names over the picture, for a screen narrower than it: the picture
+ * slides under them, so it always says which line is being looked at.
+ */
+export function LineNames({ floor, stopped }: { floor: Floor; stopped: Stopped | null }) {
+  const { lines } = plan(floor.lines.map((line) => line.stations));
+  return (
+    <ul className="ctl-lines" aria-hidden="true">
+      {floor.lines.map((line, index) => (
+        <li key={line.line_id} style={{ top: Math.round(lines[index]!.top * SLID) }}>
+          {line.name ?? line.line_id}
+          {stopped && stopped.cars > 0 && line.stations.some((station) => station.machines.some((one) => one.machine_id === stopped.machine)) && <b className={stopped.state}>{`−${stopped.cars} คัน`}</b>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** What a stop at the chosen machine would do to its line: the cars that would not come off the end. */
-export type Stopped = { machine: string; cars: number; ahead: boolean };
+export type Stopped = { machine: string; cars: number; state: MachineMark["state"] };
 
 function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; at: PlacedLine; first: boolean; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
   // The belt from the stopped station to the end of the line is what runs dry.
@@ -44,12 +62,12 @@ function Line({ line, at, first, selected, stopped, href }: { line: FloorLine; a
         ))}
       </text>
       {dry && (
-        <text className={stopped!.ahead ? "fp-lost ahead" : "fp-lost"} x={0} y={at.cy + 9 - lift + (name.length - 1) * 20 + 22}>
+        <text className={`fp-lost ${stopped!.state}`} x={0} y={at.cy + 9 - lift + (name.length - 1) * 20 + 22}>
           {`−${stopped!.cars} คัน`}
         </text>
       )}
       <rect className="fp-belt" x={at.x} y={edge} width={at.width} height={PLAN.belt} rx={4} />
-      {dry && <rect className={stopped!.ahead ? "fp-dry ahead" : "fp-dry"} x={dry.x + dry.width / 2} y={edge} width={at.x + at.width - dry.x - dry.width / 2} height={PLAN.belt} rx={4} />}
+      {dry && <rect className={`fp-dry ${stopped!.state}`} x={dry.x + dry.width / 2} y={edge} width={at.x + at.width - dry.x - dry.width / 2} height={PLAN.belt} rx={4} />}
       {at.stations.map((station, index) => {
         const it = line.stations[index]!;
         const gap = station.buffer;

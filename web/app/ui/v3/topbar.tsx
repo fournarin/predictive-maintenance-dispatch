@@ -136,6 +136,7 @@ export function TopBar({
               <b>{person.name}</b>
               <span className="label">{person.role}</span>
             </p>
+            <ThemeButton />
             {signOut && (
               <form action={signOut}>
                 <button type="submit" className="btn">

@@ -105,7 +105,7 @@ lines:
           - {machine_id: MC-211, model: R-2000iC}
       - station_id: mb-05
         seq: 5
-        name: เชื่อมเสริมความแข็งแรง
+        name: เชื่อมย้ำ
         buffer_units: 12
         bottleneck_multiplier: 1.0
         machines:
@@ -157,7 +157,7 @@ lines:
           - {machine_id: MC-303, model: R-2000iC}
       - station_id: cl-03
         seq: 3
-        name: พับขอบประตู
+        name: เฮมมิ่งประตู
         buffer_units: 3
         bottleneck_multiplier: 1.5
         machines:
@@ -173,7 +173,7 @@ lines:
           - {machine_id: MC-307, model: R-2000iC}
       - station_id: cl-05
         seq: 5
-        name: พับขอบฝากระโปรง
+        name: เฮมมิ่งฝากระโปรง
         buffer_units: 6
         bottleneck_multiplier: 1.0
         machines:

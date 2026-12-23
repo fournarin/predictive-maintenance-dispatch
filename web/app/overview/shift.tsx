@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Floor, PersonOnShift } from "@/lib/control";
-import { clock, freeAt, lay, spell, ticks } from "@/lib/v3/shift";
+import { clock, freeAt, lay, spell, ticks, type Bar } from "@/lib/v3/shift";
 
 const SAYS = { done: "เสร็จแล้ว", now: "กำลังทำ", held: "ส่งแล้ว ยังไม่เริ่ม", offered: "ระบบเสนอ รอคุณยืนยัน" } as const;
 
@@ -31,7 +31,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
       </div>
       <ul>
         {floor.people.map((person) => (
-          <Row key={person.user} person={person} start={start} end={end} now={now} at={at} timezone={timezone} href={href} />
+          <Row key={person.user} person={person} start={start} end={end} now={now} timezone={timezone} href={href} />
         ))}
       </ul>
       <span className="ctl-now" style={{ "--at": (now - start) / (end - start) } as React.CSSProperties}>
@@ -41,8 +41,13 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
   );
 }
 
-function Row({ person, start, end, now, at, timezone, href }: { person: PersonOnShift; start: number; end: number; now: number; at: (ms: number) => string; timezone: string; href: (machine: string) => string }) {
+/** Not started yet: laid after what is running, in order. */
+const ahead = (bar: Bar) => bar.state === "held" || bar.state === "offered";
+
+function Row({ person, start, end, now, timezone, href }: { person: PersonOnShift; start: number; end: number; now: number; timezone: string; href: (machine: string) => string }) {
   const bars = lay(person.stretches, start, end, now);
+  const next = bars.filter(ahead);
+  const share = (ms: number) => `${((ms / (end - start)) * 100).toFixed(2)}%`;
   const working = bars.find((one) => one.state === "now");
   const sent = person.stretches.find((one) => one.state === "held");
   const says = working ? `${working.machine_id} ${freeAt(working.until, now, timezone)}` : sent ? `${sent.machine_id} รอเริ่ม` : "ว่าง";
@@ -53,21 +58,30 @@ function Row({ person, start, end, now, at, timezone, href }: { person: PersonOn
         <span className="label">{says}</span>
       </span>
       <span className="ctl-shift-row">
-        {bars.map((one) => (
-          <Link
-            key={`${one.ref}-${one.from}`}
-            className={`ctl-bar ${one.state}`}
-            href={href(one.machine_id)}
-            style={{ left: at(one.from), width: `calc(${(((one.until - one.from) / (end - start)) * 100).toFixed(2)}% - 2px)` }}
-            title={`${one.machine_id} · ${one.title}`}
-            aria-label={`${one.machine_id} ${one.title} ${SAYS[one.state]}`}
-          >
-            {/* The number as whole as the bar has room for (container query); never cut in half. */}
-            <span className="full">{one.machine_id}</span>
-            <span className="digits">{one.machine_id.replace(/^\D+/, "")}</span>
-          </Link>
-        ))}
+        {bars
+          .filter((one) => !ahead(one))
+          .map((one) => (
+            // Held to where it ends, so a short one grows back into the past and never over what is next.
+            <Job key={`${one.ref}-${one.from}`} bar={one} href={href} style={{ right: share(end - one.until), width: `calc(${share(one.until - one.from)} - 2px)` }} />
+          ))}
+        {next.length > 0 && (
+          <span className="ctl-shift-next" style={{ left: share(next[0]!.from - start) }}>
+            {next.map((one) => (
+              <Job key={one.ref} bar={one} href={href} style={{ width: `calc(${(((one.until - one.from) / (end - next[0]!.from)) * 100).toFixed(2)}% - 2px)` }} />
+            ))}
+          </span>
+        )}
       </span>
     </li>
+  );
+}
+
+function Job({ bar, href, style }: { bar: Bar; href: (machine: string) => string; style: React.CSSProperties }) {
+  return (
+    <Link className={`ctl-bar ${bar.state}`} href={href(bar.machine_id)} style={style} title={`${bar.machine_id} · ${bar.title}`} aria-label={`${bar.machine_id} ${bar.title} ${SAYS[bar.state]}`}>
+      {/* The number as whole as the bar has room for (container query); never cut in half, never empty. */}
+      <span className="full">{bar.machine_id}</span>
+      <span className="digits">{bar.machine_id.replace(/^\D+/, "")}</span>
+    </Link>
   );
 }
