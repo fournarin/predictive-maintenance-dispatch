@@ -154,7 +154,7 @@ export function Points({ job, number, you, now }: { job: Ticket; number: number;
               const blockedFor =
                 item === "released" && lock && lock.owner !== you ? `ปลดได้เฉพาะเจ้าของกุญแจ · ${lock.owner_name}` : null;
               return (
-                <div className="seqn" key={key}>
+                <div className="seqn" key={key} id={isNext ? "next-point" : undefined}>
                   <span className={`k${isDone ? " ok" : ""}`} aria-hidden>
                     {count}
                   </span>
@@ -215,7 +215,7 @@ function RestoreChecks({ job, number, next, done }: { job: Ticket; number: numbe
         const isDone = done.has(`${check.key}|checked`);
         const isNext = next !== undefined && next.point_id === check.key && next.item === "checked";
         return (
-          <div className="seqn" key={check.key}>
+          <div className="seqn" key={check.key} id={isNext ? "next-point" : undefined}>
             <span className={`k${isDone ? " ok" : ""}`} aria-hidden>
               {index + 1}
             </span>

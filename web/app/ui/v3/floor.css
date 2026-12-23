@@ -1,0 +1,237 @@
+/* The floor drawn from above (ADR-158): shared by the control room and the phone's piece of it. */
+.fp {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fp text {
+  fill: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.fp .fp-line {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp .fp-name.tight {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp-belt {
+  fill: var(--belt);
+}
+
+.fp-ticks {
+  stroke: var(--belt-tick);
+  stroke-width: 1.5;
+}
+
+.fp-cell {
+  fill: var(--bg-surface);
+  stroke: var(--belt-tick);
+}
+
+.fp-tight {
+  stroke: var(--ink-3);
+  stroke-width: 3;
+}
+
+.fp-rule {
+  stroke: var(--line);
+}
+
+/* The line past a stop: what would come off its end does not (ADR-158). */
+.fp-dry {
+  fill: var(--danger-mark);
+  opacity: 0.2;
+}
+
+.fp-dry.predicted {
+  fill: var(--warn-mark);
+}
+
+/* A report is somebody's word and no limit crossed: said in ink, never in red. */
+.fp-dry.reported,
+.fp-dry.normal {
+  fill: var(--ink-4);
+}
+
+.fp .fp-lost {
+  fill: var(--danger);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fp .fp-lost.predicted {
+  fill: var(--warn);
+}
+
+.fp .fp-lost.reported,
+.fp .fp-lost.normal {
+  fill: var(--ink);
+}
+
+.fp-car path {
+  fill: var(--car);
+  stroke: var(--steel-line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.fp-car .fp-glass {
+  fill: var(--steel);
+}
+
+.fp-car .fp-open {
+  fill: none;
+}
+
+.fp-out {
+  fill: none;
+  stroke: var(--steel-line);
+  stroke-linecap: round;
+}
+
+.fp-in {
+  fill: none;
+  stroke: var(--arm);
+  stroke-linecap: round;
+}
+
+.fp-plate,
+.fp-turret {
+  fill: var(--plate);
+  stroke: var(--steel-line);
+  stroke-width: 1.25;
+}
+
+.fp-turret {
+  fill: var(--arm);
+}
+
+.fp-pin {
+  fill: var(--steel-line);
+}
+
+.fp-tool {
+  fill: none;
+  stroke: var(--steel-line);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* The machine itself carries its state, not only the tag over it. */
+.fp-m {
+  --arm: var(--steel);
+  --plate: var(--bg-surface);
+}
+
+.fp-tip {
+  fill: var(--steel-line);
+}
+
+.fp-m.over_threshold {
+  --arm: var(--danger-mark);
+  --plate: var(--danger-tint);
+  --steel-line: var(--danger);
+}
+
+.fp-m.predicted {
+  --arm: var(--warn-mark);
+  --plate: var(--warn-tint);
+  --steel-line: var(--warn);
+}
+
+.fp-m.reported {
+  --plate: var(--bg-selected);
+  --steel-line: var(--ink-3);
+}
+
+.fp-m {
+  cursor: pointer;
+  outline: none;
+}
+
+.fp-hit {
+  fill: transparent;
+}
+
+.fp-m:hover .fp-plate {
+  stroke-width: 2.5;
+}
+
+.fp-badge path {
+  fill: var(--ink);
+  stroke: var(--bg-surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.fp-badge.over_threshold path:first-child {
+  fill: var(--danger-mark);
+}
+
+.fp-badge.predicted path:first-child {
+  fill: var(--warn-mark);
+}
+
+.fp-badge .fp-glyph {
+  fill: none;
+  stroke: var(--bg-surface);
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+.fp-badge.predicted .fp-glyph {
+  stroke: #14181b;
+}
+
+.fp-badge.reported .fp-glyph {
+  stroke-width: 2;
+}
+
+.fp .fp-tag {
+  fill: transparent;
+}
+
+.fp .fp-id {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp-m.on .fp-tag {
+  fill: var(--ink);
+}
+
+.fp-m.on .fp-id {
+  fill: var(--bg-surface);
+}
+
+.fp-m.on .fp-badge.reported path:first-child {
+  fill: var(--bg-surface);
+}
+
+.fp-m.on .fp-badge.reported .fp-glyph {
+  stroke: var(--ink);
+}
+
+.fp-m.on .fp-badge path:first-child {
+  stroke: none;
+}
+
+.fp-m:focus-visible .fp-tag {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+
+.fp-person {
+  fill: var(--ink);
+  stroke: var(--bg-surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}

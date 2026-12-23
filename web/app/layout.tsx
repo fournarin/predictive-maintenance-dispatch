@@ -12,6 +12,7 @@ import "./ui/v3/tokens.css";
 import "./ui/v3/base.css";
 import "./ui/v3/components.css";
 import "./ui/v3/phone.css";
+import "./work/work.css";
 
 // Self-hosted at build time by Next, so a plant network with no internet still
 // serves it: nothing is fetched from Google when a page loads. One looped Thai

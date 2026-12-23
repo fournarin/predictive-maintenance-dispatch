@@ -94,6 +94,47 @@ class FloorLine(BaseModel):
     stations: tuple[FloorStation, ...]
 
 
+class PlanMachine(BaseModel):
+    model_config = _FROZEN
+
+    machine_id: MachineId
+    model: str
+    state: MachineState = MachineState.NORMAL
+
+
+class PlanStation(BaseModel):
+    model_config = _FROZEN
+
+    station_id: str
+    seq: int
+    name: str | None
+    buffer_units: int
+    bottleneck: bool
+    machines: tuple[PlanMachine, ...]
+
+
+class PlanLine(BaseModel):
+    model_config = _FROZEN
+
+    line_id: str
+    name: str | None
+    carries: str | None = None
+    stations: tuple[PlanStation, ...]
+
+
+class LinePlan(BaseModel):
+    """Where every machine stands and whether something is wrong with it.
+
+    What a phone needs to say "walk here", and nothing a lead's screen adds: no
+    orders, no names of people, no shift. So every role may read it, where
+    `/overview/floor` is a desk's.
+    """
+
+    model_config = _FROZEN
+
+    lines: tuple[PlanLine, ...]
+
+
 class Stretch(BaseModel):
     """One stretch of one person's shift: done, running, or offered to them."""
 
@@ -143,6 +184,49 @@ def state_of(live: list[Finding], orders: list[WorkOrder]) -> MachineState:
         return MachineState.REPORTED
     # A planned job on a healthy machine is not trouble.
     return MachineState.NORMAL
+
+
+@router.get("/line/plan", response_model=LinePlan)
+def line_plan(
+    conn: Db,
+    plant: Plant,
+    account: Annotated[Account, Depends(requires(*Role, action="read_line_plan"))],
+) -> LinePlan:
+    faults: dict[MachineId, list[Finding]] = {}
+    for finding in findings.live(conn).values():
+        faults.setdefault(finding.machine_id, []).append(finding)
+    orders: dict[MachineId, list[WorkOrder]] = {}
+    for _, order, _ in work.open_orders(conn):
+        orders.setdefault(order.machine_id, []).append(order)
+    return LinePlan(
+        lines=tuple(
+            PlanLine(
+                line_id=str(line_id),
+                name=line.name,
+                carries=line.carries,
+                stations=tuple(
+                    PlanStation(
+                        station_id=str(station.station_id),
+                        seq=station.seq,
+                        name=station.name,
+                        buffer_units=station.buffer_units,
+                        bottleneck=station.bottleneck_multiplier > 1.0,
+                        machines=tuple(
+                            PlanMachine(
+                                machine_id=one,
+                                model=str(plant.model_of(one)),
+                                state=state_of(faults.get(one, []), orders.get(one, [])),
+                            )
+                            for one in station.machine_ids
+                        ),
+                    )
+                    for station in sorted(plant.stations.values(), key=lambda s: s.seq)
+                    if station.line_id == line_id
+                ),
+            )
+            for line_id, line in plant.lines.items()
+        )
+    )
 
 
 @router.get("/overview/floor", response_model=Floor)

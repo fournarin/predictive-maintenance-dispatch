@@ -1,3 +1,4 @@
+import "@/app/ui/v3/floor.css";
 import { type Floor, type FloorLine, type MachineMark } from "@/lib/control";
 import { thaiPieces } from "@/lib/thai";
 import { PLAN, ROW, SLID, plan, twoLines, type PlacedLine, type PlacedStation, type Spot } from "@/lib/v3/plan";
@@ -183,7 +184,7 @@ function Label({ machine, tight, pull, y }: { machine: MachineMark; tight: boole
  * at the end of it a welding gun or the frame of a handling gripper. Two on one
  * side lean towards each other, as a pair working on one car does.
  */
-function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling: boolean }) {
+export function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling: boolean }) {
   return (
     <g className="fp-robot" transform={`scale(${lean} ${flip ? -1 : 1})`} aria-hidden="true">
       <path className="fp-tool" d={handling ? "M-9 24.5h18M-8 21.5v6M8 21.5v6M0 24.5v-3" : "M0 22.5v5.5"} />
@@ -201,7 +202,7 @@ function Robot({ flip, lean, handling }: { flip: boolean; lean: 1 | -1; handling
 }
 
 /** What is wrong, as a shape first and a colour second (REQ-G-04). */
-function Badge({ state }: { state: MachineMark["state"] }) {
+export function Badge({ state }: { state: MachineMark["state"] }) {
   if (state === "over_threshold")
     return (
       <g className="fp-badge over_threshold">
@@ -237,7 +238,7 @@ export function Person({ x = 0, y = 0, waiting = false }: { x?: number; y?: numb
 }
 
 /** What stands on the belt at this point of its line: the car as far as it is built. */
-function Load({ carries, part }: { carries: FloorLine["carries"]; part: number }) {
+export function Load({ carries, part }: { carries: FloorLine["carries"]; part: number }) {
   if (carries === "body") return <Body part={part} />;
   if (carries === "underbody") return <Underbody part={part} />;
   if (carries === "closures") return part <= 0.5 ? <Doors /> : part < 1 ? <Hood /> : <DoorAndHood />;
