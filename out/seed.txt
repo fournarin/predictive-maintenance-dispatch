@@ -1,0 +1,27 @@
+the demo plant, as of 2026-12-23 23:10 plant time
+  3 lines, 20 stations, 40 machines
+  12 technicians on three shifts, 4 approved procedures
+  21 days of work, the last 26 h with readings
+  work orders   395: 1 cancelled, 386 closed, 3 in_progress, 4 proposed, 1 queued
+  for review    2
+
+sign in as (all invented, for a demo only):
+  sup-1    supervisor  demo-supervisor
+  eng-1    engineer    demo-engineer
+  op-1     operator    demo-operator
+  op-2     operator    demo-operator-2
+  op-3     operator    demo-operator-3
+  tech-1   technician  demo-technician
+  tech-2   technician  demo-technician-2
+  tech-3   technician  demo-technician-3
+  tech-4   technician  demo-technician-4
+  tech-5   technician  demo-technician-5
+  tech-6   technician  demo-technician-6
+  tech-7   technician  demo-technician-7
+  tech-8   technician  demo-technician-8
+  tech-9   technician  demo-technician-9
+  tech-10  technician  demo-technician-10
+  tech-11  technician  demo-technician-11
+  tech-12  technician  demo-technician-12
+
+16 s
