@@ -48,7 +48,7 @@
 }
 
 /* The shift and its clock, in the bar: the one thing every glance checks. */
-.ctl-clock {
+.v3 .ctl-clock {
   display: flex;
   flex: none;
   gap: var(--s2);
@@ -490,7 +490,7 @@
   }
 }
 
-@container (min-width: 60px) {
+@container (min-width: 66px) {
   .ctl-bar .full {
     display: inline;
   }
@@ -1363,7 +1363,7 @@
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
-  .ctl-clock {
+  .v3 .ctl-clock {
     margin-right: var(--s3);
   }
 
