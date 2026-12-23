@@ -381,6 +381,7 @@
 
 /* The signs beside a step in the list, at the size of its signal word. */
 .v3.phone .v3-stepcard .tk-doing {
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 4px;
 }

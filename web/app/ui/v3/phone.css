@@ -444,7 +444,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .v3-stepcard-h { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; }
 .v3.phone .v3-stepcard-n { color: var(--ink-3); font-family: var(--font-code); }
 .v3.phone .v3-stepcard-t { line-height: 1.5; }
-.v3.phone .v3-stepcard-t .sig { display: block; width: fit-content; }
+.v3.phone .v3-stepcard-t .sig { display: block; width: fit-content; white-space: nowrap; }
 .v3.phone .v3-stepcard-p { display: inline-flex; align-items: center; min-height: 56px; margin-block: -14px; padding: 0 0 0 12px; color: var(--primary); font-size: var(--t2); white-space: nowrap; }
 .v3.phone .v3-stepcard-s { margin-top: 8px; padding-left: 32px; }
 .v3.phone .v3-stepcard-s .btn.pri { min-height: 56px; }

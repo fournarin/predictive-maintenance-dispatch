@@ -128,12 +128,8 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
             <p className="label">
               ผลิตไม่ได้ ถ้าเครื่องหยุดจนซ่อมเสร็จ
               <br />
-              {[
-                job ? `${whole(minutesText(job.estimated_minutes))}${job.estimate_is_fallback ? " ประเมินคร่าว ๆ" : ""}` : null,
-                station.bottleneck && station.buffer_units === 0 ? "คอขวด" : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {job && `${whole(minutesText(job.estimated_minutes))}${job.estimate_is_fallback ? " ประเมินคร่าว ๆ" : ""}`}
+              {station.bottleneck && station.buffer_units === 0 && <span className="ctl-whole">{`${job ? " · " : ""}คอขวด`}</span>}
             </p>
           </div>
         )}
@@ -144,7 +140,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
           <input type="hidden" name="back" value="/overview" />
           {/* One press for the reasons a lead gives most nights; the box is for the rest. */}
           <fieldset className="ctl-why">
-            <legend className="sr-only">เหตุผลที่ใช้บ่อย</legend>
+            <legend>ทำไมยังไม่ส่ง</legend>
             {WHY_NOT.map((one) => (
               <label key={one}>
                 <input type="radio" name="because" value={one} />
@@ -153,8 +149,8 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
             ))}
           </fieldset>
           <label>
-            ทำไมยังไม่ส่ง
-            <textarea className="input" name="reason" rows={2} placeholder="เลือกข้างบน หรือพิมพ์เอง" />
+            <span className="sr-only">เหตุผลอื่น</span>
+            <textarea className="input" name="reason" rows={2} placeholder="หรือพิมพ์เหตุผลเอง" />
           </label>
           <p className="label">
             {job?.safety_critical
@@ -194,7 +190,9 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
             // Read before the press, not after it: nobody has said how to make this machine safe.
             <p className="ctl-bare">
               <OctagonAlert size={20} aria-hidden="true" />
-              <span>ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
+              <span>
+                <span className="ctl-whole">ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</span> <span className="ctl-whole">ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
+              </span>
             </p>
           )}
           <form method="post" action="/overview/confirm">

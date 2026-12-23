@@ -122,7 +122,10 @@ export default async function OverviewPage({
       waiting={waiting.length}
       status={
         <p className="ctl-clock">
-          <b>{`${floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"} ${clock(now, tz)}`}</b>
+          <b>
+            <i>{`${floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"} `}</i>
+            {clock(now, tz)}
+          </b>
           {left !== null && <span>{`เหลือ ${Math.floor(left / 60)} ชม. ${left % 60} นาที`}</span>}
         </p>
       }
