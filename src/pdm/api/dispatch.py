@@ -385,6 +385,11 @@ class TicketView(BaseModel):
 
     # What the technician's job page shows besides the steps (ADR-134).
     station_name: str | None = None
+    # The line as the floor names it, else its id. A station number repeats on
+    # every line, so "สถานี 3" alone sends somebody to the wrong cell (ADR-157).
+    line_name: str | None = None
+    # The rule behind this job is one the plant marked as safety (rules.yaml).
+    safety_critical: bool = False
     machine_model: str | None = None
     started_at: datetime | None = None
     step_reached: int | None = None
@@ -1269,6 +1274,22 @@ def _station_name(config: Config, machine_id: MachineId) -> str | None:
         return None
 
 
+def _line_name(config: Config, machine_id: MachineId) -> str | None:
+    try:
+        line_id = config.station_of(machine_id).line_id
+    except KeyError:
+        return None
+    return config.lines[line_id].name or str(line_id)
+
+
+def _safety_critical(conn: Connection[Any], config: Config, order: WorkOrder) -> bool:
+    finding = findings.get(conn, order.finding_ref) if order.finding_ref is not None else None
+    if finding is None:
+        return False
+    rule_id = str(finding.rule_id).split("/", 1)[0]
+    return any(r.safety_critical for r in config.rules.rules if str(r.rule_id) == rule_id)
+
+
 def _machine_model(config: Config, machine_id: MachineId) -> str | None:
     try:
         return str(config.model_of(machine_id))
@@ -1444,6 +1465,8 @@ def ticket(
         ),
         recurrence=_recurrence(conn, order),
         station_name=_station_name(config, order.machine_id),
+        line_name=_line_name(config, order.machine_id),
+        safety_critical=_safety_critical(conn, config, order),
         machine_model=_machine_model(config, order.machine_id),
         started_at=min((one.started_at for one in order.work_segments), default=None),
         step_reached=work.step_reached(conn, work_order_ref),

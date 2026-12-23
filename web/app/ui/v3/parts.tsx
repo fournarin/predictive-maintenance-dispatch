@@ -338,51 +338,6 @@ export function MachinePhoto({ photo, size, alt }: { photo: Photo | null | undef
   );
 }
 
-/** A work order in a list (DESIGN-SYSTEM 5): photo, title, ref and machine, pills, due, assignee. */
-export function WorkOrderCard({
-  href,
-  selected,
-  photo,
-  title,
-  orderRef,
-  where,
-  pills,
-  due,
-  assignee,
-}: {
-  href: string;
-  selected: boolean;
-  photo?: Photo | null;
-  title: string;
-  orderRef: string;
-  where: ReactNode;
-  pills: ReactNode;
-  due?: ReactNode;
-  assignee?: string | null;
-}) {
-  return (
-    <Link href={href} className={selected ? "v3-card selected" : "v3-card"} aria-current={selected ? "true" : undefined}>
-      {photo ? <MachinePhoto photo={photo} size={48} alt="" /> : <span className="v3-card-nophoto" aria-hidden="true" />}
-      <span className="v3-card-body">
-        <span className="v3-card-title">{title}</span>
-        <span className="v3-card-where label">
-          <span className="mono">#{orderRef}</span> · {where}
-        </span>
-        <span className="v3-card-foot">
-          <span className="v3-card-pills">{pills}</span>
-          {due && <span className="v3-card-due">{due}</span>}
-        </span>
-      </span>
-      {assignee && (
-        <span className="v3-card-who" title={assignee}>
-          <Avatar name={assignee} size={28} />
-          <span className="sr-only">ผู้รับผิดชอบ {assignee}</span>
-        </span>
-      )}
-    </Link>
-  );
-}
-
 /**
  * One procedure step on a phone (DESIGN-SYSTEM 5, StepCard): number,
  * instruction, its page, and the area where it is confirmed. An isolation step

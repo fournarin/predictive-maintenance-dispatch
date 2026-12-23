@@ -401,82 +401,13 @@
   opacity: 0.18;
 }
 
-/* ── photos and work order cards ─────────────────────────────────────── */
+/* ── photos ─────────────────────────────────────── */
 .v3-photo {
   display: block;
   flex: none;
   border-radius: var(--r-control);
   object-fit: cover;
   background: var(--bg-subtle);
-}
-
-.v3 .v3-card {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  gap: var(--s3);
-  padding: var(--s3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--bg-surface);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.v3 .v3-card:hover {
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-
-.v3 .v3-card.selected {
-  border-color: var(--primary);
-  background: var(--primary-tint);
-}
-
-.v3-card-nophoto {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r-control);
-  background: var(--bg-subtle);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.v3-card-body {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.v3-card-title {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.v3-card-where {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.v3-card-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  margin-top: 2px;
-}
-
-.v3-card-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.v3-card-due {
-  color: var(--ink-3);
-  font-size: var(--text-label);
 }
 
 /* ── phone step cards ────────────────────────────────────────────────── */
@@ -941,6 +872,208 @@
   }
 }
 
+/* The rail's own navigation, icons with a name in the tooltip (ADR-157): the
+   collapsed sidebar used to hide every destination behind the search. */
+.v3-rail-nav {
+  display: grid;
+  gap: var(--s1);
+}
+
+.v3-rail-nav .v3-iconbtn {
+  position: relative;
+}
+
+.v3 .v3-rail-nav .v3-iconbtn.current {
+  background: var(--bg-selected);
+  color: var(--ink);
+}
+
+.v3-badge-n {
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.v3-rail-nav .v3-badge-n {
+  position: absolute;
+  top: 0;
+  right: -2px;
+}
+
+/* ── phone: a bar above, the destinations below, no rail beside ──────── */
+.v3-mtop,
+.v3-mnav {
+  display: none;
+}
+
+.v3-sim-tag {
+  padding: 0 8px;
+  border: 1px solid var(--sim-line);
+  border-radius: var(--r-badge);
+  background: var(--sim-tint);
+  color: var(--sim);
+  font-size: var(--text-label);
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .v3-desk {
+    display: block;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .v3-desk > .v3-sidebar {
+    display: none;
+  }
+
+  .v3-mtop {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 var(--s2) 0 var(--s3);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-surface);
+  }
+
+  .v3 .v3-mtop .v3-iconbtn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .v3-mnav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--bg-surface);
+  }
+
+  .v3 .v3-mnav > a,
+  .v3 .v3-mmore > summary {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 64px;
+    color: var(--ink-3);
+    font-size: var(--text-label);
+    line-height: 18px;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .v3-mmore > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .v3 .v3-mnav > a[aria-current="page"],
+  .v3 .v3-mmore[open] > summary {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .v3-mnav > a .v3-badge-n {
+    position: absolute;
+    top: 8px;
+    left: calc(50% + 6px);
+  }
+
+  .v3-mmore-panel {
+    position: fixed;
+    right: var(--s3);
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    display: grid;
+    gap: var(--s1);
+    width: min(280px, calc(100vw - 24px));
+    padding: var(--s3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--bg-surface);
+    box-shadow: var(--paper-shadow);
+  }
+
+  .v3 .v3-mmore-panel > a {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 48px;
+    padding: 0 var(--s2);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .v3-mmore-panel .btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .v3-mmore-panel > .label {
+    padding: var(--s2) var(--s2) 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* The first visit's one line (ADR-157). */
+.v3 .guide {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: 0;
+  padding: var(--s1) var(--s2) var(--s1) var(--s6);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+}
+
+.v3 .guide > span {
+  flex: 1;
+}
+
+.v3 .guide .guide-ok {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.v3.phone .guide {
+  margin-inline: calc(-1 * var(--s4));
+  padding-left: var(--s4);
+  font-size: var(--text-phone);
+  line-height: var(--lh-phone);
+}
+
+.v3.phone .guide .guide-ok {
+  width: 56px;
+  min-height: 56px;
+}
+
 /* ── command search ──────────────────────────────────────────────────── */
 .v3-command-backdrop {
   position: fixed;
@@ -1030,16 +1163,6 @@
   flex: 1;
   min-width: 0;
   font-size: var(--text-title);
-}
-
-.v3-phonehead .v3-sim-tag {
-  padding: 0 6px;
-  border: 1px solid var(--sim-line);
-  border-radius: var(--r-badge);
-  background: var(--sim-tint);
-  color: var(--sim);
-  font-size: var(--text-label);
-  white-space: nowrap;
 }
 
 @media (max-width: 639px) {

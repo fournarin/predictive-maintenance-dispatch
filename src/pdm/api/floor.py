@@ -241,7 +241,14 @@ def machine_detail(
                     value=_value(found.evidence),
                     eta=found.eta,
                 )
-                if (found := live.get((machine, rule.rule_id))) is not None
+                # A crossing first; failing that a forecast, which is filed under the
+                # rule's trend id. Leaving it out had this page say nothing was
+                # wrong beside the open job the forecast had raised.
+                if (
+                    found := live.get((machine, rule.rule_id))
+                    or live.get((machine, trend_rule_id(rule)))
+                )
+                is not None
                 else None
             ),
         )
@@ -424,6 +431,10 @@ def technicians(
     skill_names = {str(skill): name for skill, name in config.plant.skill_names.items()}
     held: dict[UserId, list[Holding]] = {}
     for ref, order, _created in work.open_orders(conn):
+        # A proposal names somebody and gives them nothing: until the shift lead
+        # says yes they are free (ADR-071). It is counted below, as `proposed`.
+        if order.status is WorkOrderStatus.PROPOSED:
+            continue
         for assignee in order.assignees:
             open_segment = next(
                 (

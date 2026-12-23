@@ -14,8 +14,19 @@ import { callApi } from "@/lib/api";
 import { ROLE_NAMES, type Account } from "@/lib/session";
 import { signalsAreSynthetic } from "@/lib/v3/env";
 import { SIDEBAR_COOKIE, navFor } from "@/lib/v3/nav";
+import { proposals } from "@/lib/work";
 
 import { Sidebar, type SearchEntry, type SidebarState } from "./sidebar";
+
+/** How many jobs wait for the shift lead; the badge on every page, not only the board's. */
+async function waitingNow(role: Account["role"]): Promise<number> {
+  if (role !== "supervisor") return 0;
+  try {
+    return (await proposals()).length;
+  } catch {
+    return 0;
+  }
+}
 
 type Machine = { machine_id: string; model: string; line_id: string; seq: number; station_name: string | null };
 
@@ -32,18 +43,19 @@ async function floor(): Promise<Machine[]> {
 export async function DeskShell({
   account,
   current,
-  counts,
+  waiting,
   children,
 }: {
   account: Account;
   current: string;
-  counts?: Record<string, number>;
+  /** Jobs waiting for a decision, when the page has already read them. */
+  waiting?: number;
   children: ReactNode;
 }) {
   const stored = (await cookies()).get(SIDEBAR_COOKIE)?.value;
   const initial: SidebarState = stored === "collapsed" || stored === "expanded" ? stored : "auto";
   const groups = navFor(account.role);
-  const machines = await floor();
+  const [machines, pending] = await Promise.all([floor(), waiting ?? waitingNow(account.role)]);
   const lines = new Set(machines.map((m) => m.line_id)).size;
   const stations = new Set(machines.map((m) => `${m.line_id}/${m.seq}`)).size;
   const search: SearchEntry[] = [
@@ -56,19 +68,17 @@ export async function DeskShell({
         }))
       : []),
   ];
-  const canAdd = account.role === "supervisor";
   return (
     <div className="v3 v3-desk">
       <Sidebar
         initial={initial}
         current={current}
         groups={groups}
-        counts={counts}
+        counts={{ "/board": pending }}
         plant={machines.length ? { name: `${lines} สายการผลิต · ${stations} สถานี`, detail: `${machines.length} เครื่องที่เฝ้าดู` } : null}
         person={{ name: account.display_name, role: ROLE_NAMES[account.role] }}
         synthetic={signalsAreSynthetic()}
         search={search}
-        addHref={canAdd ? "/report" : null}
         signOut={signOut}
       />
       <main className="v3-content">{children}</main>

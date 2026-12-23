@@ -380,9 +380,4 @@ html[data-offline] .v2 .offline-only, html[data-offline] .v2 .callout.offline-on
   background: var(--sunk); font-weight: 600; }
 .v2 .lamp-key.over { background: var(--amber); }
 .v2 .lamp-key.fc { background: var(--surface); box-shadow: inset 0 0 0 2px var(--amber); }
-.v2 .guide { margin-top: 12px; outline: 2px solid var(--ink); outline-offset: -2px; }
-.v2 .guide h2 { font-weight: 600; line-height: 1.35; }
-.v2 .guide ol { margin: 4px 0 0; padding-left: 24px; list-style: decimal; line-height: 1.5; }
-.v2 .guide .guide-ok { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: var(--sunk);
-  color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .v2 .v-nosteps { margin-top: 8px; font-weight: 600; line-height: 1.45; }

@@ -12,7 +12,23 @@
  * Search (⌘K / Ctrl+K) lists screens and machines the server passed in: a
  * filter over links, nothing fetched.
  */
-import { PanelLeft, Plus, Search, X } from "lucide-react";
+import {
+  BookOpenCheck,
+  Bot,
+  ClipboardList,
+  Factory,
+  FileQuestion,
+  HardHat,
+  Megaphone,
+  Menu,
+  NotebookPen,
+  PanelLeft,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -23,6 +39,23 @@ import { createPortal } from "react-dom";
 
 import { Mark } from "./mark";
 
+
+/** One mark a screen, so the narrow rail and the phone's bar can stand without words beside them. */
+const ICON: Readonly<Record<string, LucideIcon>> = {
+  "/overview": Factory,
+  "/board": ClipboardList,
+  "/machines": Bot,
+  "/technicians": HardHat,
+  "/report": Megaphone,
+  "/settings": Settings,
+  "/review": BookOpenCheck,
+  "/gaps": FileQuestion,
+  "/loops": SlidersHorizontal,
+  "/notes": NotebookPen,
+};
+
+/** Destinations on the phone's bottom bar; the rest are behind "เพิ่มเติม". */
+const ON_THE_BAR = 4;
 
 const WIDE = "(min-width: 1280px)";
 function subscribeWide(changed: () => void): () => void {
@@ -46,7 +79,6 @@ export function Sidebar({
   person,
   synthetic,
   search,
-  addHref,
   signOut,
 }: {
   initial: SidebarState;
@@ -57,7 +89,6 @@ export function Sidebar({
   person: { name: string; role: string; shift?: string | null };
   synthetic: boolean;
   search: SearchEntry[];
-  addHref?: string | null;
   signOut?: (form: FormData) => void | Promise<void>;
 }) {
   const [state, setState] = useState<SidebarState>(initial);
@@ -86,7 +117,25 @@ export function Sidebar({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const all = groups.flatMap((group) => group.items);
+  const bar = all.slice(0, ON_THE_BAR);
+  const rest = all.slice(ON_THE_BAR);
+
   return (
+    <>
+    <header className="v3-mtop">
+      <Link href="/" className="v3-side-mark" aria-label="แจ้งซ่อมล่วงหน้า หน้าแรก">
+        <Mark size={22} />
+      </Link>
+      {synthetic && (
+        <span className="v3-sim-tag" role="note">
+          ข้อมูลจำลอง
+        </span>
+      )}
+      <button type="button" className="v3-iconbtn" aria-label="ค้นหา" onClick={() => setOpen(true)}>
+        <Search size={22} aria-hidden="true" />
+      </button>
+    </header>
     <aside className="v3-sidebar" data-state={state}>
       <div className="v3-side-top">
         <Link href="/" className="v3-side-mark" aria-label="แจ้งซ่อมล่วงหน้า หน้าแรก">
@@ -108,11 +157,26 @@ export function Sidebar({
         <button type="button" className="v3-iconbtn" aria-label="ค้นหา" onClick={() => setOpen(true)}>
           <Search size={18} aria-hidden="true" />
         </button>
-        {addHref && (
-          <Link href={addHref} className="v3-iconbtn" aria-label="เพิ่มงานเอง">
-            <Plus size={18} aria-hidden="true" />
-          </Link>
-        )}
+        <nav aria-label="เมนูหลัก" className="v3-rail-nav">
+          {all.map((item) => {
+            const Icon = ICON[item.href] ?? Factory;
+            const here = isCurrent(item.href, current);
+            const count = counts[item.href] ?? 0;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={here ? "v3-iconbtn current" : "v3-iconbtn"}
+                aria-current={here ? "page" : undefined}
+                aria-label={count > 0 ? `${item.label} รอ ${count}` : item.label}
+                title={item.label}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {count > 0 && <span className="v3-badge-n mono">{count}</span>}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="v3-side-panel" id={panelId}>
@@ -137,9 +201,11 @@ export function Sidebar({
                 {group.items.map((item) => {
                   const here = isCurrent(item.href, current);
                   const count = counts[item.href];
+                  const Icon = ICON[item.href] ?? Factory;
                   return (
                     <li key={item.href}>
                       <Link href={item.href} className={here ? "v3-nav-item current" : "v3-nav-item"} aria-current={here ? "page" : undefined}>
+                        <Icon size={18} aria-hidden="true" />
                         <span>{item.label}</span>
                         {count !== undefined && count > 0 && <span className="v3-count mono">{count}</span>}
                       </Link>
@@ -186,6 +252,46 @@ export function Sidebar({
       {/* On the body, so nothing positioned in the page can paint over it. */}
       {open && createPortal(<Command entries={search} onClose={() => setOpen(false)} />, document.body)}
     </aside>
+    <nav aria-label="เมนูหลัก" className="v3-mnav">
+      {bar.map((item) => {
+        const Icon = ICON[item.href] ?? Factory;
+        const here = isCurrent(item.href, current);
+        const count = counts[item.href] ?? 0;
+        return (
+          <Link key={item.href} href={item.href} aria-current={here ? "page" : undefined}>
+            <Icon size={22} aria-hidden="true" />
+            {item.label}
+            {count > 0 && <span className="v3-badge-n mono">{count}</span>}
+          </Link>
+        );
+      })}
+      <details className="v3-mmore">
+        <summary>
+          <Menu size={22} aria-hidden="true" />
+          เพิ่มเติม
+        </summary>
+        <div className="v3-mmore-panel">
+          {rest.map((item) => {
+            const Icon = ICON[item.href] ?? Factory;
+            return (
+              <Link key={item.href} href={item.href} aria-current={isCurrent(item.href, current) ? "page" : undefined}>
+                <Icon size={20} aria-hidden="true" />
+                {item.label}
+              </Link>
+            );
+          })}
+          <p className="label">{[person.name, person.role].join(" · ")}</p>
+          {signOut && (
+            <form action={signOut}>
+              <button type="submit" className="btn">
+                ออกจากระบบ
+              </button>
+            </form>
+          )}
+        </div>
+      </details>
+    </nav>
+    </>
   );
 }
 
