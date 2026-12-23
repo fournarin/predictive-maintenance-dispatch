@@ -1120,6 +1120,29 @@ def bring_back(
     )
 
 
+@router.post(
+    "/dispatch/sent/{work_order_ref}/take-back",
+    response_model=ProposalAnswered,
+    status_code=status.HTTP_201_CREATED,
+)
+def take_back(
+    work_order_ref: str,
+    conn: Db,
+    clock: Time,
+    confirming: Confirming,
+    account: Annotated[Account, Depends(requires(*_MAY_CONFIRM, action="take_back_send"))],
+) -> ProposalAnswered:
+    """The lead undoes a send nobody has started. The job is a question again (ADR-160)."""
+    try:
+        confirming.take_back(conn, work_order_ref)
+    except AlreadyAnswered as error:
+        raise _answer(error) from error
+    deliveries.forget(conn, WorkOrderRef(work_order_ref))
+    return ProposalAnswered(
+        ref=work_order_ref, state=ProposalState.PENDING, at=clock.now(), by=str(account.user)
+    )
+
+
 def _recurrence(conn: Connection[Any], order: WorkOrder) -> Recurrence | None:
     """How often the rule behind this order has fired, or None.
 

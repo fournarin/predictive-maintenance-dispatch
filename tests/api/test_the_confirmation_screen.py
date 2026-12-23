@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -244,6 +244,74 @@ class TestWhatIsWaitingToBeDecided:
         refused = client.post(f"/dispatch/proposals/{world['ref']}/confirm")
 
         assert refused.status_code == 403
+
+
+class TestTakingASendBack:
+    """ADR-160: a wrong press is undone while nobody has started."""
+
+    def test_the_same_question_is_open_again_and_the_technician_has_nothing(
+        self, client: TestClient, world: dict[str, Any], database_url: str
+    ) -> None:
+        ref = world["ref"]
+        _signed_in(client, Role.SUPERVISOR)
+        before = client.get("/dispatch/proposals").json()[0]
+        client.post(f"/dispatch/proposals/{ref}/confirm")
+        world["clock"].advance(timedelta(minutes=1))
+
+        answered = client.post(f"/dispatch/sent/{ref}/take-back")
+
+        assert answered.status_code == 201, answered.text
+        (after,) = client.get("/dispatch/proposals").json()
+        assert after["ref"] == ref
+        assert after["assignees"] == before["assignees"]
+        assert after["proposed_at"] > before["proposed_at"], "its time to answer starts again"
+        assert client.get(f"/work-orders/{ref}").json()["status"] == "proposed"
+        assert _deliveries(database_url) == [], "and no ticket leaves for it"
+        with connect(database_url) as conn:
+            states = conn.execute(
+                "SELECT state FROM dispatch_proposal WHERE work_order_ref = %s "
+                "ORDER BY proposal_id",
+                (ref,),
+            ).fetchall()
+        assert [row[0] for row in states] == ["confirmed", "pending"], "the first answer stays"
+
+        assert client.post(f"/dispatch/proposals/{ref}/confirm").status_code == 201
+        assert len(_deliveries(database_url)) == 1, "sent again, it leaves again"
+
+    def test_a_started_job_is_not_taken_from_under_somebody(
+        self, client: TestClient, world: dict[str, Any]
+    ) -> None:
+        ref = world["ref"]
+        _signed_in(client, Role.SUPERVISOR)
+        client.post(f"/dispatch/proposals/{ref}/confirm")
+        client.delete("/sessions")
+        _signed_in(client, Role.TECHNICIAN)
+        assert client.post(f"/work-orders/{ref}/start").status_code == 200
+        client.delete("/sessions")
+        _signed_in(client, Role.SUPERVISOR)
+
+        refused = client.post(f"/dispatch/sent/{ref}/take-back")
+
+        assert refused.status_code == 409
+        assert "ช่างเริ่มงานแล้ว" in refused.json()["detail"]
+        assert client.get(f"/work-orders/{ref}").json()["status"] == "in_progress"
+
+    def test_a_job_released_without_a_question_has_none_to_go_back_to(
+        self, client: TestClient, world: dict[str, Any], database_url: str
+    ) -> None:
+        with connect(database_url) as conn:
+            conn.execute("DELETE FROM dispatch_proposal")
+            conn.execute("UPDATE work_order SET status = 'assigned'")
+            conn.commit()
+        _signed_in(client, Role.SUPERVISOR)
+
+        assert client.post(f"/dispatch/sent/{world['ref']}/take-back").status_code == 409
+        assert client.get(f"/work-orders/{world['ref']}").json()["status"] == "assigned"
+
+    def test_only_a_supervisor_may(self, client: TestClient, world: dict[str, Any]) -> None:
+        _signed_in(client, Role.TECHNICIAN)
+
+        assert client.post(f"/dispatch/sent/{world['ref']}/take-back").status_code == 403
 
 
 class TestConfirming:

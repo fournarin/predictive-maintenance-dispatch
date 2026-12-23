@@ -201,6 +201,18 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
 /** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
 const whole = (text: string) => text.replaceAll(" ", "\u00a0");
 
+/** Undo a send while nobody has started it: the same question comes back (ADR-160). */
+export function TakeBack({ ref_ }: { ref_: string }) {
+  return (
+    <form method="post" action="/overview/take-back">
+      <input type="hidden" name="ref" value={ref_} />
+      <button type="submit" className="btn">
+        เรียกงานกลับ
+      </button>
+    </form>
+  );
+}
+
 function Give({ ref_, user, label, note }: { ref_: string; user: string; label: string; note?: string }) {
   return (
     <form method="post" action="/overview/confirm">
@@ -260,6 +272,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
         <b>{job.status === "assigned" ? `ส่งให้ ${machine.sent_to.join(" และ ")} แล้ว` : "ยังไม่ได้ส่งให้ใคร"}</b>
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
+      {job.status === "assigned" && <TakeBack ref_={job.ref} />}
       {aside && (
         <form method="post" action="/overview/bring-back">
           <input type="hidden" name="ref" value={job.ref} />

@@ -428,6 +428,36 @@ class Confirmations:
         )
         return proposal
 
+    def take_back(self, conn: Connection[Any], ref: str) -> Proposal:
+        """A send is undone while nobody has started it: the same question again (ADR-160).
+
+        The answer that is taken back stays on the record as it was given. What
+        comes back is a new proposal of the same job to the same people, open
+        from now, so the lead is where they were before the press and can send it
+        to somebody else, or not at all. Who took it back is the request's line
+        in `access_log`.
+        """
+        # Read before the write: a job released with no proposal behind it
+        # (`confirmation: automatic`) has no question to go back to.
+        before = repo.last_proposal(conn, ref)
+        crew = repo.take_back(conn, ref) if before is not None else None
+        if crew is None or before is None:
+            raise AlreadyAnswered(f"{ref} เรียกกลับไม่ได้แล้ว ช่างเริ่มงานแล้วหรืองานเปลี่ยนสถานะไปก่อน")
+        again = before.model_copy(
+            update={
+                "proposed_at": self.clock.now(),
+                "assignees": crew,
+                "state": ProposalState.PENDING,
+                "decided_at": None,
+                "decided_by": None,
+                "decided_role": None,
+                "reason": None,
+                "confirmed_assignees": (),
+            }
+        )
+        repo.propose(conn, again)
+        return again
+
     def bring_back(self, conn: Connection[Any], ref: str, *, by: UserId, since: datetime) -> None:
         """The lead takes their "not now" back, and the next round ranks the order.
 

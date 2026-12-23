@@ -40,6 +40,16 @@ def queue(conn: Connection[Any], refs: Sequence[WorkOrderRef], *, at: datetime) 
         return max(cur.rowcount, 0)
 
 
+def forget(conn: Connection[Any], ref: WorkOrderRef) -> None:
+    """The ticket is not due to leave after all: the lead took the send back (ADR-160).
+
+    One already delivered is forgotten too, so that confirming the job again
+    sends it again, with whoever it goes to by then. The destination has had the
+    ref as its idempotency key since the first time (ADR-074 §3).
+    """
+    conn.execute("DELETE FROM ticket_delivery WHERE work_order_ref = %s", (str(ref),))
+
+
 def outstanding(conn: Connection[Any], *, limit: int) -> list[WorkOrderRef]:
     """The tickets that still have to go out, oldest first.
 

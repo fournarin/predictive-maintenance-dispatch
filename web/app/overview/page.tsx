@@ -15,7 +15,7 @@ import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
 import { cars } from "@/app/board/parts";
-import { Ask, Queue, Unsent, type Place, type Waiting } from "./ask";
+import { Ask, Queue, TakeBack, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
 import { FloorPlan, LineNames, Person } from "./floor-plan";
 import { Shift } from "./shift";
@@ -35,7 +35,7 @@ const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า",
 export default async function OverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; brought?: string; given?: string; to?: string; error?: string }>;
+  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; brought?: string; back?: string; given?: string; to?: string; error?: string }>;
 }) {
   const account = await requireAccount();
   if (account.role !== "supervisor" && account.role !== "engineer") {
@@ -99,7 +99,7 @@ export default async function OverviewPage({
   const stopped = asked && lost && place ? { machine: asked.job.machine_id, cars: lost, state: place.machine.state } : null;
 
   // What the last press did, by machine and by name, with the way to it.
-  const done = params.given ?? params.confirmed ?? params.rejected ?? params.brought ?? null;
+  const done = params.given ?? params.confirmed ?? params.rejected ?? params.brought ?? params.back ?? null;
   const about = done ? await ticketAt(done) : null;
   const to = people.filter((person) => person.stretches.some((one) => one.ref === done)).map((person) => person.name);
   const said =
@@ -107,6 +107,8 @@ export default async function OverviewPage({
       ? null
       : params.rejected
         ? `พักงาน ${about?.machine_id ?? done} ไว้จนจบกะ`
+        : params.back
+          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ยังไม่ได้ส่งให้ใคร`
         : params.brought
           ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว ระบบจะเสนอช่างในรอบถัดไป`
         : `ส่งงาน ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว รอเริ่มงาน`;
@@ -240,6 +242,7 @@ export default async function OverviewPage({
               {params.error ?? said}
               {!params.error && about && places.has(about.machine_id) && <Link href={href(about.machine_id)}>ดูงานนี้</Link>}
             </p>
+            {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
             <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
               <X size={18} aria-hidden="true" />
             </Link>
