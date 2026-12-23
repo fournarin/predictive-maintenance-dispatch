@@ -3,13 +3,13 @@
 import { ArrowRightLeft } from "lucide-react";
 import { useActionState } from "react";
 
-import type { LockContext } from "@/app/work/[ref]/close/close-form";
+import { NotRecorded, type LockContext } from "@/app/work/[ref]/close/close-form";
 import { handOver, type HandoverState } from "@/app/work/actions";
 
 const NOTHING_WRONG: HandoverState = { error: null };
 
 const LOCK_LABELS = {
-  released: "ปลดกุญแจของฉันแล้ว เครื่องคืนสู่การผลิต",
+  released: "ปลดกุญแจของฉันแล้ว ไม่มีกุญแจค้างที่เครื่อง",
   // Mine are off, another job's lock is still on the machine (ADR-137, N3).
   released_machine_locked: "ปลดกุญแจของฉันแล้ว · เครื่องยังล็อกโดยงานอื่น",
   still_locked: "ยังล็อกอยู่ (ระบุจุดและเหตุ)",
@@ -44,15 +44,15 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
         : locks.onMachine.length > 0
           ? `ยังมีกุญแจ ${locks.onMachine.join(", ")} ที่เครื่องนี้`
           : !locks.hadMine
-            ? "ทะเบียนไม่มีกุญแจของคุณในงานนี้"
+            ? "ระบบไม่พบกุญแจของคุณในงานนี้"
             : null,
     released_machine_locked: locks.otherJobs.length > 0 ? locks.otherJobs.join(", ") : null,
-    still_locked: locks.onJob.length > 0 ? locks.onJob.join(", ") : "ทะเบียนไม่มีกุญแจที่ยังล็อกอยู่ในงานนี้",
+    still_locked: locks.onJob.length > 0 ? locks.onJob.join(", ") : "ระบบไม่พบกุญแจที่ยังล็อกอยู่ในงานนี้",
     not_isolated:
       locks.onJob.length > 0
-        ? `ทะเบียนมีกุญแจ ${locks.onJob.join(", ")}`
+        ? `ระบบมีกุญแจ ${locks.onJob.join(", ")}`
         : locks.anybodyLocked
-          ? "ทะเบียนบันทึกว่ามีการใส่กุญแจในงานนี้"
+          ? "ระบบบันทึกว่ามีการใส่กุญแจในงานนี้"
           : null,
   };
 
@@ -91,6 +91,7 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
             </label>
           ))}
         </div>
+        <NotRecorded locks={locks} />
       </fieldset>
 
       {locks.mine.length > 0 && (

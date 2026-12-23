@@ -31,19 +31,24 @@ test("a free person's next job starts now, and nothing is drawn outside the shif
   assert.deepEqual(spans(lay([job("offered", 900)], T, END, NOW)), [[60, 480]]);
 });
 
-test("a tick every two hours", () => {
-  assert.equal(ticks(T, END).length, 4);
+const HOUR = 60 * MIN;
+
+test("a tick on the shift's own hours, every second one over a long stretch", () => {
+  assert.deepEqual(ticks(T, END), [0, 2, 4, 6].map((one) => T + one * HOUR));
+  assert.deepEqual(ticks(T + 30 * MIN, T + 210 * MIN, T), [1, 2, 3].map((one) => T + one * HOUR));
 });
 
-test("the chart shows the hour behind and five ahead, inside the shift", () => {
-  const HOUR = 60 * MIN;
-  assert.deepEqual(spell(T, END, T + 10 * MIN), { start: T, end: T + 6 * HOUR });
-  assert.deepEqual(spell(T, END, T + 90 * MIN), { start: T + 30 * MIN, end: T + 390 * MIN });
-  assert.deepEqual(spell(T, END, T + 460 * MIN), { start: T + 2 * HOUR, end: END });
-  assert.deepEqual(spell(T, T + 4 * HOUR, T), { start: T, end: T + 4 * HOUR });
+test("the chart shows what is under way to what is laid out, three hours at least, inside the shift", () => {
+  assert.deepEqual(spell(T, END, T + 10 * MIN), { start: T, end: T + 3 * HOUR });
+  assert.deepEqual(spell(T, END, T + 90 * MIN), { start: T + 60 * MIN, end: T + 240 * MIN });
+  // A job that began earlier, and one laid out late, are both in it.
+  assert.deepEqual(spell(T, END, T + 90 * MIN, T + 20 * MIN, T + 300 * MIN), { start: T + 20 * MIN, end: T + 315 * MIN });
+  // Near the shift's end it looks further back instead of past it.
+  assert.deepEqual(spell(T, END, T + 460 * MIN), { start: T + 300 * MIN, end: END });
+  assert.deepEqual(spell(T, T + 2 * HOUR, T), { start: T, end: T + 2 * HOUR });
 });
 
 test("a job past its estimate gives no new time", () => {
-  assert.equal(freeAt(NOW, NOW, "Asia/Bangkok"), "เกินเวลาประเมิน");
+  assert.equal(freeAt(NOW, NOW, "Asia/Bangkok"), "เกินเวลาที่ประเมินไว้");
   assert.match(freeAt(NOW + 5 * MIN, NOW, "Asia/Bangkok"), /^ว่างราว \d\d:\d\d$/);
 });

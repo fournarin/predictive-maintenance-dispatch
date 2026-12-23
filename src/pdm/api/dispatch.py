@@ -197,6 +197,13 @@ class Step(BaseModel):
     when: StepCondition | None = None
 
 
+def _opened_at(conn: Connection[Any], work_order_ref: str) -> datetime | None:
+    row = conn.execute(
+        "SELECT created_at FROM work_order WHERE work_order_ref = %s", (work_order_ref,)
+    ).fetchone()
+    return row[0] if row else None
+
+
 def _reached_at(conn: Connection[Any], ref: str) -> datetime | None:
     reached = work.step_reached_at(conn, ref)
     return None if reached is None else reached[1]
@@ -391,6 +398,8 @@ class TicketView(BaseModel):
     # The rule behind this job is one the plant marked as safety (rules.yaml).
     safety_critical: bool = False
     machine_model: str | None = None
+    # When the job was opened: how long somebody has known about it.
+    opened_at: datetime | None = None
     started_at: datetime | None = None
     step_reached: int | None = None
     # When the job was moved to that step: a value recorded before a loop sent
@@ -1505,6 +1514,7 @@ def ticket(
         line_name=_line_name(config, order.machine_id),
         safety_critical=_safety_critical(conn, config, order),
         machine_model=_machine_model(config, order.machine_id),
+        opened_at=_opened_at(conn, work_order_ref),
         started_at=min((one.started_at for one in order.work_segments), default=None),
         step_reached=work.step_reached(conn, work_order_ref),
         step_reached_at=_reached_at(conn, work_order_ref),

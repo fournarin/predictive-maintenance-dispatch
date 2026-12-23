@@ -207,6 +207,8 @@ export type Ticket = {
   // The rule behind the job is one the plant marked as safety.
   safety_critical?: boolean;
   machine_model?: string | null;
+  // When the job was opened; absent from an older API.
+  opened_at?: string | null;
   started_at?: string | null;
   step_reached?: number | null;
   // When the job was moved to that step (ADR-149).
@@ -411,4 +413,11 @@ export async function finishedThisShift(): Promise<Finished[]> {
 /** Each tool in the approver's Thai where there is one, else as the manual wrote it. */
 export function toolNames(job: { tools: string[]; tools_th?: string[] }): string[] {
   return job.tools.map((tool, index) => job.tools_th?.[index] || tool);
+}
+
+/** Where this person would record their lock on this job, or null when there is none to record. */
+export function lockStep(job: Ticket, user: string): { href: string; step: number } | null {
+  const step = job.steps.findIndex((one) => one.kind === "isolation") + 1;
+  const recorded = (job.confirmations ?? []).some((one) => one.item === "locked" && one.by === user);
+  return step === 0 || recorded ? null : { href: `/work/${encodeURIComponent(job.ref)}/steps?step=${step}`, step };
 }

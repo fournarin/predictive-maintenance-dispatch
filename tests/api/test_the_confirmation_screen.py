@@ -419,6 +419,30 @@ class TestTheTechniciansOwnQueue:
         assert mine["status"] == "assigned"
         assert mine["priority_reason"] != ""
 
+    def test_the_job_already_started_stays_first_when_a_more_urgent_one_arrives(
+        self, client: TestClient, world: dict[str, Any], database_url: str
+    ) -> None:
+        """Its locks may be on; the phone shows the first of these and only that (ADR-161)."""
+        _signed_in(client, Role.SUPERVISOR)
+        client.post(f"/dispatch/proposals/{world['ref']}/confirm")
+        _signed_in(client, Role.TECHNICIAN)
+        assert client.post(f"/work-orders/{world['ref']}/start").status_code == 200
+        with connect(database_url) as conn:
+            conn.execute(
+                """
+                INSERT INTO work_order
+                SELECT (jsonb_populate_record(w, jsonb_build_object(
+                    'work_order_ref', 'WO-999998', 'status', 'assigned', 'priority_score', 9e6
+                ))).* FROM work_order w WHERE work_order_ref = %s
+                """,
+                (world["ref"],),
+            )
+            conn.commit()
+
+        mine = [one["ref"] for one in client.get("/work-orders/mine").json()]
+
+        assert mine == [world["ref"], "WO-999998"]
+
     def test_somebody_with_no_work_gets_an_empty_list_rather_than_a_refusal(
         self, client: TestClient, world: dict[str, Any]
     ) -> None:

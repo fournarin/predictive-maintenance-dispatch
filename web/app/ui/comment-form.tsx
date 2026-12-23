@@ -31,7 +31,7 @@ export function CommentForm({ workOrder, back }: { workOrder: string; back: stri
       <textarea key={state.sent} id={`comment-${workOrder}`} name="text" rows={2} maxLength={1000} required />
       <button type="submit" className="btn" disabled={pending}>
         <MessageSquare size={20} aria-hidden />
-        {pending ? "กำลังส่ง" : "ส่งความเห็น"}
+        {pending ? "กำลังส่ง" : "ส่งข้อความ"}
       </button>
     </form>
   );

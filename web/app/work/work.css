@@ -209,8 +209,27 @@
   font-size: 20px;
 }
 
-.v3.phone .tk-act a.btn:not(.pri) {
-  border: 1.5px solid var(--line-strong);
+/* Not a button, because it confirms nothing: it points at the tile that does. */
+.v3.phone .tk-up {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.v3.phone .rail > span.open {
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 2px var(--danger-mark);
+}
+
+/* A phone too short for both keeps the danger in the first look and lets the drawing go. */
+@media (max-height: 700px) {
+  .v3.phone .tk-strip {
+    display: none;
+  }
 }
 
 /* A new step's button takes no press for its first moment: a double tap must not carry somebody past a step unread. */
@@ -300,7 +319,7 @@
 }
 
 .v3.phone .seqn {
-  scroll-margin: 96px;
+  scroll-margin: 96px 0 160px;
 }
 
 .tk-source {
@@ -323,4 +342,69 @@
   .v3.phone .top {
     border-inline: 1px solid var(--line);
   }
+}
+
+/* A lock that is on and not in the register: the way to record it. */
+.v3.phone .tk-unrecorded {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.v3.phone .tk-unrecorded small {
+  display: block;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.tk-on {
+  display: block;
+}
+
+.v3.phone .tk-note {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The signs beside a step in the list, at the size of its signal word. */
+.v3.phone .v3-stepcard .tk-doing {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.v3.phone .v3-stepcard .tk-doing .sig {
+  margin: 0;
+}
+
+.v3.phone .v3-stepcard .tk-doing svg {
+  width: 32px;
+  height: 28px;
+}
+
+/* A surface needs an edge only where the page behind it is nearly its own colour. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .v3.phone :is(.tk-card, .v-card, .rows, .v3-stepcards) {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+}
+
+html[data-theme="dark"] .v3.phone :is(.tk-card, .v-card, .rows, .v3-stepcards) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.v3.phone .pts.one {
+  margin-top: 12px;
 }

@@ -112,6 +112,7 @@ class Config:
                     line_id=line.line_id,
                     name=line.name,
                     carries=line.carries,
+                    feeds=line.feeds,
                     takt_seconds=line.takt_seconds,
                 )
                 for line in plant.lines
@@ -224,6 +225,14 @@ def _cross_file_problems(plant: PlantConfig, rules: RulesConfig, policy: PolicyC
     for station_id, count in station_ids.items():
         if count > 1:
             problems.append(f"station id {station_id} is used {count} times")
+
+    for line in plant.lines:
+        if line.feeds is None:
+            continue
+        if line.feeds not in station_ids:
+            problems.append(f"line {line.line_id} feeds {line.feeds}, which is not a station")
+        elif any(station.station_id == line.feeds for station in line.stations):
+            problems.append(f"line {line.line_id} feeds its own station {line.feeds}")
 
     shift_ids = Counter(shift.shift_id for shift in plant.shifts)
     for shift_id, count in shift_ids.items():

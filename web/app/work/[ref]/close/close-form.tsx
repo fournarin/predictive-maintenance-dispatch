@@ -65,11 +65,32 @@ export type LockContext = {
   otherJobs: string[];
   // Whether you put a lock on during this job, so "my locks are off" means something.
   hadMine: boolean;
+  // The step that records a lock, while this job has one and none of yours is recorded on it.
+  recordAt: { href: string; step: number } | null;
   // Whether anybody locked anything on this job ("not isolated" is then not true).
   anybodyLocked: boolean;
   // The restore step not yet done, as "ขั้น 6 “...”", when your lock is still on.
   restoreLeft: string | null;
 };
+
+/**
+ * A lock that is on the breaker and not in the register - the network was down,
+ * or the page was left between two taps - leaves only an untrue answer to choose
+ * (ADR-161). The way out is to record it, which is one step away.
+ */
+export function NotRecorded({ locks }: { locks: LockContext }) {
+  if (locks.recordAt === null) return null;
+  return (
+    <Link className="tk-unrecorded" href={locks.recordAt.href}>
+      <Lock size={24} aria-hidden />
+      <span>
+        มีกุญแจของฉันคล้องอยู่จริง แต่ยังไม่ได้บันทึก
+        <small>{`ไปบันทึกที่ขั้นที่ ${locks.recordAt.step} ก่อน`}</small>
+      </span>
+      <ArrowRight size={24} aria-hidden />
+    </Link>
+  );
+}
 
 const LOCK_LABELS = {
   released: "ปลดกุญแจของฉันแล้ว เครื่องคืนสู่การผลิต",
@@ -310,15 +331,15 @@ export function CloseForm({
         : locks.onMachine.length > 0
           ? `ยังมีกุญแจ ${locks.onMachine.join(", ")} ที่เครื่องนี้`
           : !locks.hadMine
-            ? "ทะเบียนไม่มีกุญแจของคุณในงานนี้"
+            ? "ระบบไม่พบกุญแจของคุณในงานนี้"
             : null,
     released_machine_locked: locks.otherJobs.length > 0 ? locks.otherJobs.join(", ") : null,
-    still_locked: locks.onJob.length === 0 ? "ทะเบียนไม่มีกุญแจที่ยังล็อกอยู่ในงานนี้" : null,
+    still_locked: locks.onJob.length === 0 ? "ระบบไม่พบกุญแจที่ยังล็อกอยู่ในงานนี้" : null,
     not_isolated:
       locks.onJob.length > 0
-        ? `ทะเบียนมีกุญแจ ${locks.onJob.join(", ")}`
+        ? `ระบบมีกุญแจ ${locks.onJob.join(", ")}`
         : locks.anybodyLocked
-          ? "ทะเบียนบันทึกว่ามีการใส่กุญแจในงานนี้"
+          ? "ระบบบันทึกว่ามีการใส่กุญแจในงานนี้"
           : null,
   };
   const missing = [!answers.outcome && "ผลการซ่อม", answers.lock === null && "สถานะกุญแจ"].filter(Boolean);
@@ -369,6 +390,7 @@ export function CloseForm({
         </label>
       ))}
     </div>
+    <NotRecorded locks={locks} />
     {locks.onJob.length > 0 && (
       <div className="sub-q">
         <p className="where">
@@ -390,7 +412,7 @@ export function CloseForm({
   const waitQuestion = (
   <fieldset className="q">
     <legend className="qh">
-      <span className="n">{lockFirst ? 3 : 2}</span>รอไปกี่นาที<span className="tag">ค่าเริ่มต้น 0</span>
+      <span className="n">{lockFirst ? 3 : 2}</span>รอไปกี่นาที
     </legend>
     {/* Not the job's duration - that is the sum of the segments (ADR-025).
         This is the part of the elapsed time that was not repair, and it is

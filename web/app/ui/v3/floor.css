@@ -26,6 +26,18 @@
   fill: var(--belt);
 }
 
+.fp-join path {
+  fill: none;
+  stroke: var(--belt);
+  stroke-linejoin: round;
+}
+
+.fp-join .fp-way {
+  stroke: var(--steel-line);
+  stroke-linecap: round;
+  stroke-width: 1.75;
+}
+
 .fp-ticks {
   stroke: var(--belt-tick);
   stroke-width: 1.5;
@@ -61,6 +73,11 @@
   fill: var(--danger);
   font-size: 20px;
   font-weight: 600;
+}
+
+.fp .fp-if {
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .fp .fp-lost.predicted {
@@ -230,4 +247,10 @@
   stroke: var(--bg-surface);
   stroke-width: 1.5;
   paint-order: stroke;
+}
+
+/* Sent, and not there yet: an outline of somebody. */
+.fp-person.waiting {
+  fill: var(--bg-surface);
+  stroke: var(--ink-3);
 }

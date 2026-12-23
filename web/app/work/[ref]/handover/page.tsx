@@ -9,7 +9,7 @@ import type { LockContext } from "@/app/work/[ref]/close/close-form";
 import { plantTime } from "@/lib/display";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { currentRound, ticketAt } from "@/lib/work";
+import { currentRound, lockStep, ticketAt } from "@/lib/work";
 
 /** Putting the job down for the next person: how far it got, and what is still locked (ADR-025, ADR-135). */
 export default async function HandoverPage({
@@ -44,6 +44,7 @@ export default async function HandoverPage({
     onMachine: (job.locks ?? []).map(said),
     otherJobs: (job.locks ?? []).filter((one) => one.work_order_ref !== job.ref).map((one) => `${one.owner_name} ที่ ${one.point_id} (${one.work_order_ref})`),
     hadMine: (job.confirmations ?? []).some((one) => one.item === "locked" && one.by === account.user),
+    recordAt: lockStep(job, account.user),
     anybodyLocked: (job.confirmations ?? []).some((one) => one.item === "locked"),
     restoreLeft: null,
   };

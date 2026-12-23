@@ -91,6 +91,8 @@ class FloorLine(BaseModel):
     name: str | None
     takt_seconds: float
     carries: str | None = None
+    # The station of another line this one delivers into, if the plant says so.
+    feeds: str | None = None
     stations: tuple[FloorStation, ...]
 
 
@@ -301,6 +303,7 @@ def floor(
             name=line.name,
             takt_seconds=line.takt_seconds,
             carries=line.carries,
+            feeds=line.feeds,
             stations=tuple(
                 FloorStation(
                     station_id=str(station.station_id),

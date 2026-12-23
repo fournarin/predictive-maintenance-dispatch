@@ -3,7 +3,7 @@
 import { useId, useState, type PointerEvent, type ReactNode } from "react";
 
 import type { Trend } from "@/lib/floor";
-import { UNIT, figure } from "@/lib/display";
+import { UNIT, figure, minutesText } from "@/lib/display";
 import { clock } from "@/lib/v3/shift";
 import { frame, near, path, stretches } from "@/lib/v3/signal";
 
@@ -19,13 +19,15 @@ const RANGES = [
  * is expected to be reached, never a single moment (ADR-020). A silent stretch
  * stays a gap.
  */
-export function Signal({ title, trends, first, timezone, height = 124 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; height?: number }) {
+export function Signal({ title, trends, first, timezone, now, height = 124 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; now?: string; height?: number }) {
   const usable = trends;
   const [metric, setMetric] = useState(first && usable.some((one) => one.metric_name === first) ? first : usable[0]?.metric_name);
-  const [hours, setHours] = useState<number>(24);
+  const [chosen, setHours] = useState<number | null>(null);
   const [at, setAt] = useState<number | null>(null);
   const id = useId();
   const trend = usable.find((one) => one.metric_name === metric);
+  // A switch is read from when it changed, a level from where it is heading.
+  const hours = chosen ?? (trend?.unit === "bool" ? 6 : 24);
   const view = trend ? frame(trend, hours * HOUR) : null;
   if (!trend || !view)
     return (
@@ -47,6 +49,7 @@ export function Signal({ title, trends, first, timezone, height = 124 }: { title
   // When a switch that is off its normal state now went off it.
   const open = yesNo && over ? (stretches(view, crossed).findLast((one) => one.bad) ?? null) : null;
   const since = open?.from ?? null;
+  const age = now && trend.last_at ? Math.round((Date.parse(now) - Date.parse(trend.last_at)) / 60_000) : null;
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -76,8 +79,13 @@ export function Signal({ title, trends, first, timezone, height = 124 }: { title
         <p className="sig-now">
           {shown?.v != null && (
             <>
-              <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}
-              <span className="label">{` ${point ? "ตอน" : "ล่าสุด"} ${clock(shown.t, timezone)}`}</span>
+              {(!yesNo || point) && (
+                <>
+                  <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}{" "}
+                </>
+              )}
+              {/* How old the last reading is, not only its time: a decision rests on it. Months behind is a replayed feed, and gets its clock. */}
+              <span className="label">{point ? `ตอน ${clock(shown.t, timezone)}` : age !== null && age >= 0 && age < 24 * 60 ? age < 1 ? "อ่านค่าเมื่อครู่" : `อ่านค่าเมื่อ ${minutesText(age)}ก่อน` : `ล่าสุด ${clock(shown.t, timezone)}`}</span>
             </>
           )}
         </p>
@@ -87,12 +95,9 @@ export function Signal({ title, trends, first, timezone, height = 124 }: { title
           <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด${yesNo ? "" : ` เกณฑ์ ${figure(trend.threshold)} ${unit}`}`}</title>
           {view.band && <rect className="sig-band" x={view.band.x} y={0} width={view.band.width} height={100} />}
           {yesNo ? (
-            stretches(view, crossed).map((one, index) => (
-              // Two levels, as a switch has: it runs along the bottom and steps up where it opened.
-              <g key={one.from}>
-                {one.bad && <rect className="sig-bad-area" x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), 4)} y={24} height={52} />}
-                <path className={one.bad ? "sig-switch bad" : "sig-switch"} d={`M${view.x(one.from)} ${index > 0 ? (one.bad ? "76V24" : "24V76") : one.bad ? 24 : 76}H${Math.max(view.x(one.to), view.x(one.from) + 4)}`} />
-              </g>
+            // A switch has two states and no height: one bar, coloured from the moment it left its normal one.
+            stretches(view, crossed).map((one) => (
+              <rect key={one.from} className={one.bad ? "sig-switch bad" : "sig-switch"} x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), 6)} y={42} height={30} />
             ))
           ) : (
             <>
@@ -105,9 +110,8 @@ export function Signal({ title, trends, first, timezone, height = 124 }: { title
         </svg>
         {yesNo && (
           <>
-            <span className="sig-level" style={{ top: "24%" }}>แจ้งเตือน</span>
-            <span className="sig-level" style={{ top: "76%" }}>ปกติ</span>
-            {since !== null && <span className="sig-since" style={{ right: `${100 - view.x(since) / 10}%` }}>{`ตั้งแต่ ${clock(since, timezone)}`}</span>}
+            {(since === null || view.x(since) > 250) && <span className="sig-level">ปกติ</span>}
+            {since !== null && <span className="sig-since">{`แจ้งเตือนตั้งแต่ ${clock(since, timezone)}`}</span>}
           </>
         )}
         {!yesNo && <span className={`sig-limit-label${view.limit > 80 ? " up" : ""}${over ? " over" : ""}`} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}

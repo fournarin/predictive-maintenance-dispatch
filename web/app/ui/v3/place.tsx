@@ -32,7 +32,7 @@ const signLines = (name: string, room: number) => twoLines(signPieces(name), roo
 const WIDTH = 280;
 const MID = WIDTH / 2;
 /** Centre to centre. Not to the buffer's scale: this answers "which robot", not "how far". */
-const STEP = 112;
+const STEP = 100;
 const BELT = 34;
 
 function Strip({ line, machine }: { line: PlanLine; machine: string }) {
@@ -45,7 +45,7 @@ function Strip({ line, machine }: { line: PlanLine; machine: string }) {
   const over = mine.findIndex((one) => one.machine_id === machine) < Math.ceil(mine.length / 2);
   const CY = (over ? 18 : 1) + 27 + BELT / 2;
   const names = CY + (over ? 61 : 78);
-  const signs = near.map((index) => (line.stations[index]!.name ? signLines(line.stations[index]!.name!, 88) : []));
+  const signs = near.map((index) => (line.stations[index]!.name ? signLines(line.stations[index]!.name!, 82) : []));
   const height = names + (Math.max(1, ...signs.map((one) => one.length)) - 1) * 18 + 6;
   return (
     <svg className="fp tk-strip" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={`ตำแหน่งในสาย: สถานีที่ ${here + 1} จาก ${line.stations.length}`}>
@@ -79,9 +79,9 @@ function Strip({ line, machine }: { line: PlanLine; machine: string }) {
                 </g>
               );
             })}
-            <text className={own ? "fp-name tight" : "fp-name"} y={names} textAnchor={own ? "middle" : index < here ? "start" : "end"}>
+            <text className={own ? "fp-name tight" : "fp-name"} y={names} textAnchor="middle">
               {signs[n]!.map((one, row) => (
-                <tspan key={one} x={own ? cx : index < here ? 0 : WIDTH} dy={row === 0 ? 0 : 18}>
+                <tspan key={one} x={cx} dy={row === 0 ? 0 : 18}>
                   {one}
                 </tspan>
               ))}
