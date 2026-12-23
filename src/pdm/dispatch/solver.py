@@ -54,6 +54,7 @@ from pdm.dispatch.domain import (
     Withheld,
     _Ranked,  # the ranking's row type, shared by the explainer
     capacity_left,
+    cars_or_unknown,
     dispatch,
     downtime_or_unknown,
     put_down_by,
@@ -221,6 +222,8 @@ class _Job:
     crew: int
     required_skill: SkillId | None
     rate: float
+    # The same minute in cars, without the station's weight: what an answer quotes.
+    cars: float
     score: float
     # Who put this job down after a handover; the solver does not hand it back
     # to them (ADR-126), as greedy does not.
@@ -229,6 +232,7 @@ class _Job:
 
 def _job(item: Queued, score: float, config: Config) -> _Job:
     cost = downtime_or_unknown(item.order, config)
+    lost = cars_or_unknown(item.order, config)
     minutes = item.order.estimated_minutes
     # An order whose machine the layout cannot price (ADR-048) gets a rate of
     # zero, which makes the solver indifferent about when it runs rather than
@@ -236,21 +240,23 @@ def _job(item: Queued, score: float, config: Config) -> _Job:
     # machine costs nothing", and that is why the 3C score breaks the tie below
     # instead of the objective deciding by omission.
     rate = 0.0 if cost is None or minutes <= 0 else cost / minutes
+    cars = 0.0 if lost is None or minutes <= 0 else lost / minutes
     # A scheduled job's machine runs while it waits: delaying it loses nothing,
     # whatever doing it costs (ADR-127). Its place comes from the score alone.
     if item.order.origin is WorkOrderOrigin.SCHEDULED:
-        rate = 0.0
+        rate = cars = 0.0
     # A predicted job's machine is still running too: the stop is forecast, not
     # happening, so waiting loses nothing yet. How near the forecast is reaches
     # the objective through the score's ETA term (ADR-131).
     if item.order.finding_kind is FindingKind.PREDICTED:
-        rate = 0.0
+        rate = cars = 0.0
     return _Job(
         ref=item.ref,
         minutes=minutes,
         crew=item.order.required_technicians,
         required_skill=item.order.required_skill,
         rate=rate,
+        cars=cars,
         score=score,
         excluded=put_down_by(item.order),
     )

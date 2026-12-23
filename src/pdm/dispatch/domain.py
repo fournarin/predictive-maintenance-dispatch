@@ -162,6 +162,10 @@ class RawFacts(BaseModel):
     model_config = _FROZEN
 
     downtime_units: float = 0.0
+    # The same stop counted in cars and nothing else: what a sentence may say.
+    # `downtime_units` carries the bottleneck multiplier, which is how much more a
+    # minute there matters and not more cars (ADR-157 item 11).
+    cars_lost: float = 0.0
     waited_minutes: float = 0.0
 
 
@@ -299,8 +303,29 @@ def _band(ratio: float | None, config: Config) -> Band:
     return Band.NORMAL
 
 
+def cars_lost(order: WorkOrder, station: Station, line: Line) -> float:
+    """Cars the line does not build if this machine is down for the length of the repair.
+
+    Minutes past what the buffer covers, at the line's rate. A count, so it can be
+    checked against the takt: a ninety-minute stop on a one-minute line is at most
+    ninety cars, wherever on the line it happens.
+    """
+    unbuffered = max(0.0, order.estimated_minutes - station.buffer_minutes(line))
+    return unbuffered * 60.0 / line.takt_seconds
+
+
+def cars_or_unknown(order: WorkOrder, config: Config) -> float | None:
+    """`cars_lost`, or None where the layout cannot place the machine (ADR-048)."""
+    try:
+        return cars_lost(
+            order, config.station_of(order.machine_id), config.line_of(order.machine_id)
+        )
+    except KeyError:
+        return None
+
+
 def downtime_units(order: WorkOrder, station: Station, line: Line) -> float:
-    """Production lost if this machine stays down for the length of the repair.
+    """What a stop costs the ranking: the cars it loses, weighted by the station.
 
     ADR-021, and the term that makes this a scheduler for a vehicle assembly line
     rather than for a generic factory: stations are in series, so one machine
@@ -309,9 +334,7 @@ def downtime_units(order: WorkOrder, station: Station, line: Line) -> float:
     nothing. Weighted equally, the system orders work in a way a technician can
     see is wrong immediately.
     """
-    unbuffered = max(0.0, order.estimated_minutes - station.buffer_minutes(line))
-    units_per_minute = 60.0 / line.takt_seconds
-    return unbuffered * units_per_minute * station.bottleneck_multiplier
+    return cars_lost(order, station, line) * station.bottleneck_multiplier
 
 
 def downtime_or_unknown(order: WorkOrder, config: Config) -> float | None:
@@ -374,7 +397,7 @@ def _reason(
     order: WorkOrder,
     config: Config,
     *,
-    downtime: float,
+    cars: float,
     waited: float,
     now: datetime,
 ) -> str:
@@ -407,7 +430,7 @@ def _reason(
             # Zero for scheduled work, whose waiting stops nothing (ADR-127),
             # and for predicted work, whose stop has not happened (ADR-131).
             weights.downtime * terms.downtime,
-            f"ถ้างานนี้รอ สายการผลิตจะเสียราว {downtime:,.0f} คัน",
+            f"ถ้างานนี้รอ สายการผลิตจะเสียราว {cars:,.0f} คัน",
         ),
         (
             weights.skill_match * terms.skill_match,
@@ -431,17 +454,17 @@ def _reason(
     # no threshold here can move a score, an ordering or an assignment.
     strongest = [text for value, text in sorted(contributions, key=lambda c: -c[0]) if value > 0.05]
     sentence = " · ".join(strongest[:3]) if strongest else "งานนี้ไม่เร่งด่วน ได้คิวเพราะกะนี้ยังมีกำลังคนเหลือ"
-    if order.origin is WorkOrderOrigin.SCHEDULED and downtime > 0:
+    if order.origin is WorkOrderOrigin.SCHEDULED and cars > 0:
         # Not a reason for the rank - it did not move it (ADR-127) - but what
         # doing the job costs the line is what a shift lead weighs before
         # releasing it, so it is stated as a fact (ADR-104).
-        sentence += f" · งานนี้ต้องหยุดเครื่อง ถ้าทำระหว่างเดินสาย การผลิตจะหายราว {downtime:,.0f} คัน"
-    if order.finding_kind is FindingKind.PREDICTED and downtime > 0:
+        sentence += f" · งานนี้ต้องหยุดเครื่อง ถ้าทำระหว่างเดินสาย การผลิตจะหายราว {cars:,.0f} คัน"
+    if order.finding_kind is FindingKind.PREDICTED and cars > 0:
         # Not a reason for the rank either - the machine is still running, so
         # the term is zero (ADR-131) - but the stop the forecast expects is
         # what makes the job worth doing, so it is stated as a fact, in the
         # words ADR-128 gave it.
-        sentence += f" · ถ้าเครื่องหยุดตามที่พยากรณ์ สายการผลิตจะเสียราว {downtime:,.0f} คัน"
+        sentence += f" · ถ้าเครื่องหยุดตามที่พยากรณ์ สายการผลิตจะเสียราว {cars:,.0f} คัน"
     if terms.downtime_is_unknown:
         # ADR-005 wants the caveat where the job is, not in a log. A technician
         # reading this knows the ranking did not count the line stopping,
@@ -720,7 +743,11 @@ def _rank(
                 item,
                 score,
                 terms,
-                RawFacts(downtime_units=raw_downtime[index], waited_minutes=raw_waiting[index]),
+                RawFacts(
+                    downtime_units=raw_downtime[index],
+                    cars_lost=cars_or_unknown(item.order, config) or 0.0,
+                    waited_minutes=raw_waiting[index],
+                ),
             )
         )
 
@@ -930,7 +957,7 @@ def _assign(
                     terms,
                     order,
                     config,
-                    downtime=facts.downtime_units,
+                    cars=facts.cars_lost,
                     waited=facts.waited_minutes,
                     now=now,
                 ),

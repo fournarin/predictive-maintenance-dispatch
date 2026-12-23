@@ -335,7 +335,7 @@ class Explainer:
 
 
 def _production_cost(jobs: Sequence[_Job], starts: Mapping[str, int | None], horizon: int) -> float:
-    """Production lost to delay under one schedule, in units.
+    """Cars lost to delay under one schedule, unweighted (ADR-157 item 11).
 
     A job with no start in this schedule is not being done this shift, and is
     counted at the end of the horizon - the same convention the objective uses,
@@ -344,7 +344,7 @@ def _production_cost(jobs: Sequence[_Job], starts: Mapping[str, int | None], hor
     total = 0.0
     for job in jobs:
         start = starts.get(job.ref)
-        total += job.rate * (horizon if start is None else start)
+        total += job.cars * (horizon if start is None else start)
     return total
 
 

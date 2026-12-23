@@ -10,7 +10,7 @@ export function what(job: Ticket): string {
   return title.startsWith(`${job.machine_id} `) ? title.slice(job.machine_id.length + 1) : title;
 }
 
-/** Cars lost if it waits, as the round counted them (ADR-021, ADR-141); null where the layout cannot say. */
+/** Cars the line does not build if the machine stops for this repair (ADR-021, ADR-157); null where the layout cannot say. */
 export function cars(one: Proposal): number | null {
-  return one.downtime_units === null || one.downtime_units === undefined ? null : Math.round(one.downtime_units);
+  return one.cars_lost === null || one.cars_lost === undefined ? null : Math.round(one.cars_lost);
 }

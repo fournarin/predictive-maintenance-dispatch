@@ -162,7 +162,7 @@ function Decision({
     <section className="bd3-ask" aria-label="การตัดสินใจ">
       <div className="bd3-ask-facts">
         <div>
-          <p className="label">{job?.finding_kind === "predicted" ? "ถ้าเครื่องหยุดตามที่คาด" : "ถ้ารอ"}</p>
+          <p className="label">ถ้าต้องหยุดเครื่องซ่อม</p>
           {lost === null ? (
             <p className="bd3-ask-v none">ผังสายยังบอกไม่ได้</p>
           ) : (

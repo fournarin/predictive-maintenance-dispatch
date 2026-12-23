@@ -44,6 +44,14 @@ had raised, because it looked for the rule's id and not for its trend's.
 9. **The first-visit guide is one line** a person can dismiss. As a numbered card it
    took a third of a phone's screen and pushed the first job off it.
 10. **One name a screen**, the sidebar's: "ใบงาน", "ภาพรวม", "ตรวจขั้นตอน".
+11. **A number said in cars is a count of cars.** The screens and the sentences
+    quoted ADR-021's cost, which multiplies the cars by the station's bottleneck
+    weight: a ninety-minute repair on a one-minute line read as 270 cars. The
+    count is now the minutes past the buffer at the line's rate (`cars_lost`), said
+    as what happens if the machine has to stop for the repair, because nothing
+    here records whether it has stopped. The weighted cost still ranks, unchanged.
+12. **A forecast is named as one**, "แนวโน้ม" before the symptom. The title said a
+    motor was over its limit while its reading beside it was twenty degrees under.
 
 ## Consequences
 
@@ -52,8 +60,10 @@ had raised, because it looked for the rule's id and not for its trend's.
 - A lead cannot open the playbook as a separate tab; `?pane=playbook` still opens
   the job with its steps shown.
 - The dispatcher still proposes the most important job to somebody mid-job when its
-  plan says so. The screen now says it plainly and offers the free person; changing
-  the plan is a change to a measured policy (ADR-128) and is not made here.
+  plan says so. The screen now says it plainly and offers the free person; why the
+  plan says so is ADR-159's subject.
+- The figures in `docs/results/` are in ADR-021's weighted units, not cars, and
+  say so.
 
 ## Rejected
 

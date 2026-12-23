@@ -59,7 +59,7 @@ from pdm.contracts import (
     WorkOrderStatus,
     WorkOutcome,
 )
-from pdm.dispatch import Band, downtime_or_unknown
+from pdm.dispatch import Band, cars_or_unknown
 from pdm.dispatch import repo as dispatch_repo
 from pdm.dispatch.agreement import AgreementReport, agreement
 from pdm.dispatch.overrides import Override, OverrideKind
@@ -471,10 +471,10 @@ class ProposalView(BaseModel):
     # active, rostered now, holding the skill the job asks for, and not already
     # the proposed primary. Empty when nobody else could.
     others: tuple[Candidate, ...] = ()
-    # What the line loses if this waits, in cars, by the same arithmetic the
-    # score used (ADR-021); None where the layout cannot place the machine. The
-    # board's one number per row (ADR-141).
-    downtime_units: float | None = None
+    # The cars the line does not build if this machine is stopped for the repair
+    # (ADR-021, without the station's weight: ADR-157 item 11); None where the
+    # layout cannot place the machine. The board's one number per row (ADR-141).
+    cars_lost: float | None = None
     # Why the proposed person, in one line: the skill, the time, what they hold
     # now. Facts the round checked, not a ranking of people (ADR-141).
     assigned_because: str | None = None
@@ -889,7 +889,7 @@ def _proposed(
     others: tuple[Candidate, ...] = (),
 ) -> ProposalView:
     order = work.get(conn, proposal.work_order_ref)
-    lost = downtime_or_unknown(order, config) if order is not None else None
+    lost = cars_or_unknown(order, config) if order is not None else None
     return ProposalView(
         ref=proposal.work_order_ref,
         proposed_at=proposal.proposed_at,
@@ -902,7 +902,7 @@ def _proposed(
         shift_id=str(proposal.shift_id) if proposal.shift_id is not None else None,
         expires_at=_expires_at(proposal, config),
         others=others,
-        downtime_units=round(lost, 1) if lost is not None else None,
+        cars_lost=round(lost, 1) if lost is not None else None,
         assigned_because=_assigned_because(proposal, config, conn),
     )
 

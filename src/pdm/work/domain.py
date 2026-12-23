@@ -371,7 +371,10 @@ def title(order: WorkOrder, symptom: str | None, wording: Wording = _PLAIN) -> s
     about it yet.
     """
     if symptom is not None:
-        return f"{order.machine_id} {wording.symptom(symptom)}"
+        # A forecast has not happened: "ร้อนเกินกำหนด" over a motor at 63 of 85
+        # degrees sent the reader looking for a fault that was not there yet.
+        ahead = "แนวโน้ม" if order.finding_kind is FindingKind.PREDICTED else ""
+        return f"{order.machine_id} {ahead}{wording.symptom(symptom)}"
     if order.origin is WorkOrderOrigin.MANUAL:
         return f"{order.machine_id} แจ้งว่า “{reported_words(order)}”"
     return f"{order.machine_id} {order.reason}"

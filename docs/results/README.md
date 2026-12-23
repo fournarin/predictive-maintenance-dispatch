@@ -54,6 +54,11 @@ four-hour window followed by a deliberately harsh one. Twenty seeds behind every
 number, six buffer settings, five arrival rates and an oracle - 3,000 runs per
 roster size, under a minute.
 
+**The unit.** "Units lost" is ADR-021's cost: production lost past the buffer,
+multiplied by the station's bottleneck weight (3 at one station of this line, 1 at
+the others). It compares policies on one scale. It is not a count of cars, and
+reads higher than one.
+
 ## What this is not
 
 **No plant data has been seen.** Not one reading, not one failure record. Every
