@@ -323,16 +323,20 @@ export function Queue({ waiting, selected, href }: { waiting: Waiting[]; selecte
   );
 }
 
-/** Open work nobody has been offered, with the round's reason: silence here would read as "all clear". */
+/**
+ * Open work nobody has been offered, with the round's reason: silence here would
+ * read as "all clear". Several stand side by side by number, so they do not push
+ * the questions off the card; the panel of each says its reason in full.
+ */
 export function Unsent({ rows, href }: { rows: { place: Place; why: string }[]; href: (machine: string) => string }) {
   return (
-    <ul className="ctl-unsent">
+    <ul className={rows.length > 1 ? "ctl-unsent many" : "ctl-unsent"}>
       {rows.map(({ place, why }) => (
         <li key={place.machine.order_ref}>
-          <Link href={href(place.machine.machine_id)} title={place.machine.title ?? undefined}>
-            <span className={`ctl-dot ${place.machine.state}`} aria-hidden="true" />
+          <Link href={href(place.machine.machine_id)} title={why}>
+            {place.machine.state !== "normal" && <span className={`ctl-dot ${place.machine.state}`} aria-hidden="true" />}
             <b>{place.machine.machine_id}</b>
-            <span className="label">{why}</span>
+            <span className={rows.length > 1 ? "sr-only" : "label"}>{why}</span>
           </Link>
         </li>
       ))}

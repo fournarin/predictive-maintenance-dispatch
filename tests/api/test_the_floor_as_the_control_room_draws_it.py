@@ -250,3 +250,21 @@ class TestTheFloorOverHttp:
     def test_a_technician_is_not_served_it(self, client: TestClient) -> None:
         _sign_in(client, str(TECH))
         assert client.get("/overview/floor").status_code == 403
+
+    def test_a_technician_is_served_the_plan_and_nothing_about_people(
+        self, client: TestClient
+    ) -> None:
+        """The phone draws where the machine stands (ADR-161): places and states only."""
+        _sign_in(client, str(TECH))
+        answered = client.get("/line/plan")
+
+        assert answered.status_code == 200, answered.text
+        machines = _machines(answered.json())
+        assert len(machines) == sum(len(one.machine_ids) for one in CONFIG.stations.values())
+        assert machines[BOTTLENECK]["state"] == "over_threshold"
+        assert set(machines[BOTTLENECK]) == {"machine_id", "model", "state"}
+        for private in ("Somchai", "WO-", "grinding"):
+            assert private not in answered.text
+
+    def test_the_plan_asks_for_a_session(self, client: TestClient) -> None:
+        assert client.get("/line/plan").status_code == 401

@@ -233,7 +233,7 @@ export default async function OverviewPage({
             {unsent.length > 0 && (
               <>
                 <h3>{`ยังไม่ส่งให้ใคร ${unsent.length} งาน`}</h3>
-                <Unsent rows={unsent.slice(0, 3)} href={href} />
+                <Unsent rows={unsent} href={href} />
               </>
             )}
             {round.held.length > 0 && (

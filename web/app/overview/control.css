@@ -837,6 +837,11 @@
   background: var(--bg-subtle);
 }
 
+.ctl-unsent.many {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .ctl-unsent .label {
   overflow: hidden;
   text-overflow: ellipsis;
