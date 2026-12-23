@@ -56,6 +56,9 @@ export type PlacedLine = {
 /** Where a line delivers: the row and the station there, or null. */
 export type Feed = { row: number; station: number } | null;
 
+/** Under the last line: its names' second line, which between two lines falls in the gap. */
+const LAST = 7;
+
 export const ROW = PLAN.tag * 2 + PLAN.robot * 2 + PLAN.belt + PLAN.name;
 
 /** A station is as wide as its robots need: two a side in the usual width, more in a wider one. */
@@ -125,7 +128,7 @@ export function plan(lines: readonly (readonly PlanStation[])[], feeds: readonly
     const into = placed[feed.row]!.stations[feed.station]!;
     into.room = Math.min(into.room, 2 * (into.cx - line.link.mark.x - JOIN / 2));
   });
-  return { height: lines.length * ROW + Math.max(0, lines.length - 1) * PLAN.gap, lines: placed };
+  return { height: lines.length * ROW + Math.max(0, lines.length - 1) * PLAN.gap + LAST, lines: placed };
 }
 
 /** The belt between two lines, or null where it could not be drawn without crossing a station. */

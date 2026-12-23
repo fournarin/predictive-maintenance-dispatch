@@ -149,7 +149,7 @@ export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (o
 /** How far below the belt's middle a line's names are set: one height for all of them, under the lowest thing on the line. */
 function under(line: FloorLine, at: PlacedLine): number {
   const below = line.stations.flatMap((station, s) => station.machines.filter((_, k) => at.stations[s]!.spots[k]!.side === "bottom"));
-  return below.some(loud) ? 87 : below.length > 0 ? 64 : 41;
+  return below.some(loud) ? 82 : below.length > 0 ? 64 : 41;
 }
 
 /** Is there another robot on the same side of this station. */
