@@ -35,7 +35,7 @@ from pdm.contracts import (
     shift_at,
 )
 from pdm.dispatch import repo
-from pdm.dispatch.domain import Queued, Round, dispatch
+from pdm.dispatch.domain import Queued, Round, dispatch, ranking
 from pdm.dispatch.proposals import Proposal, ProposalState
 from pdm.dispatch.solver import schedule
 from pdm.platform.clock import Clock
@@ -257,6 +257,38 @@ class DispatchRounds:
             shift_id=window.shift_id if window is not None else None,
             on_date=window.on_date if window is not None else None,
         )
+
+    def standing(self, conn: Connection[Any]) -> dict[str, float]:
+        """The score of every proposal waiting for an answer, scored together now (ADR-159).
+
+        The score frozen on a proposal is a comparison inside the round that made
+        it (ADR-045 §1), so two proposals from two rounds cannot be ordered by
+        it. The shift lead has them all on one screen, which is one comparison;
+        this is that comparison, by the same function a round uses. The frozen
+        score and its sentence stay on the record as what the round decided.
+        """
+        window = self.window()
+        roster = (
+            repo.roster(conn, shift_id=window.shift_id, on_date=window.on_date)
+            if window is not None
+            else []
+        )
+        ranks = ranking(
+            [
+                Queued(
+                    ref=ref,
+                    order=order.model_copy(update={"status": WorkOrderStatus.QUEUED}),
+                    created_at=created_at,
+                )
+                for ref, order, created_at in work_repo.open_orders(conn)
+                if order.status is WorkOrderStatus.PROPOSED
+            ],
+            technicians=repo.technicians(conn),
+            assignments=[(one.technician, one.available_minutes) for one in roster],
+            config=self.config,
+            now=self.clock.now(),
+        )
+        return {ref: score for ref, (_, score, _, _) in ranks.items()}
 
 
 def planner(config: Config) -> Callable[..., Round]:

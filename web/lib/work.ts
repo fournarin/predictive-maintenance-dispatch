@@ -341,6 +341,8 @@ export type Proposal = {
   proposed_at: string;
   assignees: string[];
   assignee_names: string[];
+  // Which to answer first, 1 first: all of them scored together now (ADR-159).
+  rank: number;
   priority_score: number;
   priority_reason: string;
   band: string | null;
