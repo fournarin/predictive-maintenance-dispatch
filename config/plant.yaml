@@ -16,6 +16,8 @@ timezone: Asia/Bangkok
 
 lines:
   - line_id: line-a
+    # What the screens call the line; provisional like the rest (ADR-156).
+    name: ตัวถังหลัก
     # Seconds between units leaving the line. 60s is a placeholder standing for
     # "one vehicle a minute"; it converts downtime into lost units for the w2
     # term and has no source until the plant provides one.

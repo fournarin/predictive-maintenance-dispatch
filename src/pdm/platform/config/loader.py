@@ -108,7 +108,9 @@ class Config:
         # writable would have left the rule half enforced.
         self.lines: Mapping[LineId, Line] = MappingProxyType(
             {
-                line.line_id: Line(line_id=line.line_id, takt_seconds=line.takt_seconds)
+                line.line_id: Line(
+                    line_id=line.line_id, name=line.name, takt_seconds=line.takt_seconds
+                )
                 for line in plant.lines
             }
         )

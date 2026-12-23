@@ -54,6 +54,8 @@ class MachineOnTheFloor(BaseModel):
     model: str
     station_id: str
     line_id: str
+    # The floor's name for the line, when plant.yaml gives one (ADR-156).
+    line_name: str | None = None
     seq: int
     # The name the floor uses for the station (REQ-P-03), when plant.yaml gives one.
     station_name: str | None = None
@@ -79,13 +81,15 @@ def machines(
     Line order rather than alphabetical, because that is the order somebody walks
     past them, and a list in that order is one they can check themselves against.
     """
+    # A line's place in plant.yaml, which is the order bodies pass through.
+    order = {str(line_id): place for place, line_id in enumerate(plant.lines)}
     return sorted(
         (
             on_the_floor(plant, machine_id)
             for station in plant.stations.values()
             for machine_id in station.machine_ids
         ),
-        key=lambda machine: (machine.line_id, machine.seq, machine.machine_id),
+        key=lambda machine: (order[machine.line_id], machine.seq, machine.machine_id),
     )
 
 
@@ -97,6 +101,7 @@ def on_the_floor(plant: Config, machine_id: MachineId) -> MachineOnTheFloor:
         model=str(plant.model_of(machine_id)),
         station_id=str(station.station_id),
         line_id=str(station.line_id),
+        line_name=plant.lines[station.line_id].name,
         seq=station.seq,
         station_name=station.name,
         photo=_photo(plant, machine_id),

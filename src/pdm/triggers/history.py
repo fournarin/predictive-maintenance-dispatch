@@ -104,6 +104,12 @@ def recent(conn: Connection[Any], *, within: timedelta) -> list[Signal]:
     ]
 
 
+def newest(conn: Connection[Any]) -> datetime | None:
+    """When the last kept reading was taken, on any series, or None if none is kept."""
+    row = conn.execute("SELECT max(measured_at) FROM signal_reading").fetchone()
+    return row[0] if row else None
+
+
 def series(
     conn: Connection[Any], machine_id: MachineId, metric_name: str, *, points: int
 ) -> tuple[Bucket, ...]:

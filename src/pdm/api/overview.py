@@ -547,6 +547,8 @@ class LineView(BaseModel):
     model_config = _FROZEN
 
     line_id: str
+    # The floor's name for the line; null where plant.yaml gives none (ADR-156).
+    name: str | None = None
     # The seconds the buffers are measured in. On the response so a screen
     # redrawing at a different scale does not have to fetch the plant.
     takt_seconds: float
@@ -755,6 +757,7 @@ def line_overview(
         lines=tuple(
             LineView(
                 line_id=str(line_id),
+                name=line.name,
                 takt_seconds=line.takt_seconds,
                 stations=tuple(
                     _titled(station, wording)
@@ -766,7 +769,8 @@ def line_overview(
                     )
                 ),
             )
-            for line_id, line in sorted(plant.lines.items())
+            # plant.yaml's own order, which is the order bodies pass through.
+            for line_id, line in plant.lines.items()
         ),
         shift=ShiftBand(
             shift_id=str(decided.shift_id) if decided.shift_id is not None else None,
