@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 
 function subscribe(changed: () => void): () => void {
@@ -9,12 +9,13 @@ function subscribe(changed: () => void): () => void {
 }
 
 /**
- * A first visit's three lines (ADR-145 item 6): what the screen is for, what
- * matters most, what to press first. Dismissed once per screen in this browser;
- * nothing is stored on the server. Drawn only after the browser has said it was
- * never dismissed, so a returning user never sees it flash.
+ * A first visit's one line: how this screen works, in the words of the person
+ * standing in front of it. It was a numbered card that took the first third of
+ * a phone and pushed the job itself off the screen (ADR-157). Dismissed once per
+ * screen in this browser; nothing is stored on the server. Drawn only after the
+ * browser has said it was never dismissed, so a returning user never sees it flash.
  */
-export function FirstVisit({ screen, title, lines }: { screen: string; title: string; lines: string[] }) {
+export function FirstVisit({ screen, children }: { screen: string; children: string }) {
   const key = `pdm.guide.${screen}`;
   const seen = useSyncExternalStore(
     subscribe,
@@ -29,33 +30,25 @@ export function FirstVisit({ screen, title, lines }: { screen: string; title: st
     () => true,
   );
   const [dismissed, setDismissed] = useState(false);
-  const shown = !seen && !dismissed;
-  if (!shown) return null;
+  if (seen || dismissed) return null;
   return (
-    <section className="callout guide" aria-label={title}>
-      <Info size={20} aria-hidden />
-      <div>
-        <h2>{title}</h2>
-        <ol>
-          {lines.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          className="guide-ok"
-          onClick={() => {
-            try {
-              window.localStorage.setItem(key, "seen");
-            } catch {
-              // a browser that refuses storage shows the guide again next time
-            }
-            setDismissed(true);
-          }}
-        >
-          เข้าใจแล้ว ไม่ต้องแสดงอีก
-        </button>
-      </div>
-    </section>
+    <p className="guide" role="note">
+      <span>{children}</span>
+      <button
+        type="button"
+        className="guide-ok"
+        aria-label="เข้าใจแล้ว ไม่ต้องแสดงอีก"
+        onClick={() => {
+          try {
+            window.localStorage.setItem(key, "seen");
+          } catch {
+            // a browser that refuses storage shows the line again next time
+          }
+          setDismissed(true);
+        }}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+    </p>
   );
 }

@@ -15,7 +15,6 @@ import {
   StatusButtons,
   StepCard,
   Tabs,
-  WorkOrderCard,
 } from "./v3/parts";
 import { Mark } from "./v3/mark";
 import { Sidebar } from "./v3/sidebar";
@@ -195,36 +194,6 @@ export default function ComponentsPage() {
             <Avatar name="Sample Person" dark />
           </div>
 
-          <h3>การ์ดใบงาน</h3>
-          <div className="ui-cards">
-            <WorkOrderCard
-              href="/ui"
-              selected
-              title="ตัวอย่างใบงานที่เลือกอยู่"
-              orderRef="WO-000000"
-              where={<span className="mono">MC-000</span>}
-              pills={
-                <>
-                  <Pill tone="neutral" dot>
-                    รอยืนยัน
-                  </Pill>
-                  <Pill tone="danger">สูง</Pill>
-                </>
-              }
-              due="ตอนนี้"
-              assignee="ตัวอย่าง ชื่อ"
-            />
-            <WorkOrderCard
-              href="/ui?card=2"
-              selected={false}
-              title="ตัวอย่างใบงานตามรอบ PM ที่ชื่อยาวมากจนต้องตัดด้วยจุดสามจุดท้ายบรรทัด"
-              orderRef="WO-000001"
-              where={<span className="mono">MC-001</span>}
-              pills={<Pill tone="pm">PM</Pill>}
-              due="พรุ่งนี้"
-            />
-          </div>
-
           <h3>ปุ่มสถานะ</h3>
           <StatusButtons
             label="สถานะตัวอย่าง"
@@ -303,7 +272,6 @@ export default function ComponentsPage() {
               person={{ name: "ตัวอย่าง ชื่อ", role: "หัวหน้ากะ" }}
               synthetic
               search={[{ label: "ใบงาน", href: "/board" }]}
-              addHref="/ui"
             />
           </div>
         </section>
