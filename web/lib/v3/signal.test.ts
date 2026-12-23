@@ -44,3 +44,15 @@ test("a yes/no signal is held until the next reading, and a gap ends it", () => 
   const got = stretches(frame(trend([1, 1, 0, null, 1]), 24 * HOUR), (v) => v < 1);
   assert.deepEqual(got.map((one) => [(one.from - T) / HOUR, (one.to - T) / HOUR, one.bad]), [[0, 2, false], [2, 3, true], [4, 4, false]]);
 });
+
+test("a change known to the reading is drawn there and not at its bucket's start", () => {
+  const got = stretches(frame({ ...trend([1, 1, 0]), unit: "bool" }, 24 * HOUR), (v) => v < 1, T + 2.4 * HOUR);
+  assert.deepEqual(got.map((one) => [(one.from - T) / HOUR, (one.to - T) / HOUR]), [[0, 2.4], [2.4, 3]]);
+});
+
+test("the hours marked are the plant's own", () => {
+  const readings = trend(Array.from({ length: 25 }, () => 60));
+  const hours = frame(readings, 24 * HOUR, 7 * HOUR).ticks.map((t) => new Date(t + 7 * HOUR).getUTCHours());
+  assert.ok(hours.includes(0), "midnight in Bangkok is one of them");
+  assert.ok(hours.every((one) => one % 4 === 0));
+});

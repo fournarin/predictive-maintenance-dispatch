@@ -113,7 +113,7 @@ export default async function OverviewPage({
           ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว`
         : params.brought
           ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว รอระบบเสนอช่าง`
-        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว`;
+        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว${about?.steps.length === 0 ? " อย่าลืมขอจุดล็อกจากวิศวกร" : ""}`;
 
   return (
     <DeskShell
@@ -152,8 +152,8 @@ export default async function OverviewPage({
             <header className="ctl-head">
               <h2 id="floor-h" className="sr-only">ผังสายการผลิต</h2>
               <ul className="ctl-legend" aria-label="ความหมายของสัญลักษณ์">
-                <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`เกินเกณฑ์ ${count(places, "over_threshold")}`}</li>
-                <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกิน ${count(places, "predicted")}`}</li>
+                <li><span className="ctl-dot over_threshold" aria-hidden="true" />{`แจ้งเตือนแล้ว ${count(places, "over_threshold")}`}</li>
+                <li><span className="ctl-dot predicted" aria-hidden="true" />{`คาดว่าจะเกินเกณฑ์ ${count(places, "predicted")}`}</li>
                 <li><span className="ctl-dot reported" aria-hidden="true" />{`มีคนแจ้ง ${count(places, "reported")}`}</li>
                 <li><span className="ctl-dot tight" aria-hidden="true" />คอขวด</li>
                 <li>
@@ -162,6 +162,15 @@ export default async function OverviewPage({
                   </svg>
                   ช่างอยู่ที่เครื่อง
                 </li>
+                {[...places.values()].some((one) => one.machine.sent_to.length > 0 && one.machine.at_it.length === 0) && (
+                  <li>
+                    <svg viewBox="-9 -11 18 21" width={14} height={16} aria-hidden="true">
+                      <Person waiting />
+                    </svg>
+                    ส่งแล้ว ยังไม่เริ่ม
+                  </li>
+                )}
+                {stopped && <li><span className={`ctl-key dry ${stopped.state}`} aria-hidden="true" />งานขาดถ้าหยุด</li>}
               </ul>
             </header>
             <FloorHover selected={id} machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>
@@ -217,6 +226,7 @@ export default async function OverviewPage({
               aside={job !== null && round.set_aside.some((one) => one.ref === job.ref)}
               people={people}
               at={floor.at}
+              ends={floor.shift_ends_at}
               timezone={tz}
               asking={params.do === "aside"}
               here={({ aside }) => `${here}${aside ? "&do=aside" : ""}`}
@@ -234,10 +244,10 @@ export default async function OverviewPage({
                 <Rest all="ใบงานทั้งหมด" />
               </Link>
             </header>
-            <Queue waiting={waiting} selected={asked?.one.ref ?? null} at={floor.at} timezone={tz} href={open} />
+            <Queue waiting={waiting} selected={asked?.one.ref ?? null} at={floor.at} ends={floor.shift_ends_at} timezone={tz} href={open} />
             {unsent.length > 0 && (
               <>
-                <h3>{`ยังไม่ได้จัดช่าง ${unsent.length} งาน`}</h3>
+                <h3>{`${unsent.every((row) => row.why.startsWith("คุณพักไว้")) ? "พักไว้" : "ยังไม่มีช่าง"} ${unsent.length} งาน`}</h3>
                 <Unsent rows={unsent} href={href} />
               </>
             )}

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, OctagonAlert } from "lucide-react";
+import { ArrowRight, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { cars, what } from "@/app/board/parts";
@@ -18,19 +18,22 @@ const SAYS: Readonly<Record<MachineMark["state"], string>> = {
   reported: "มีคนแจ้งซ่อม",
 };
 
-type Hands = { free: boolean; until: number; on: string | null; there: boolean };
+type Hands = { free: boolean; until: number; on: string | null; there: boolean; late: { step: number; steps: number } | null };
 
 /** Is this person free on the shift's own clock, and if not, until about when. */
 function hands(person: PersonOnShift | undefined, now: number): Hands {
   const busy = lay(person?.stretches ?? [], 0, Infinity, now).filter((one) => one.state === "now" || one.state === "held");
-  return { free: busy.length === 0, until: busy.at(-1)?.until ?? now, on: busy[0]?.machine_id ?? null, there: busy[0]?.state === "now" };
+  return { free: busy.length === 0, until: busy.at(-1)?.until ?? now, on: busy[0]?.machine_id ?? null, there: busy[0]?.state === "now", late: busy[0]?.late ?? null };
 }
 
 /** Where a pair of hands is. Sent is not there yet, and on a cell with its door open that difference matters. */
 function whereabouts(one: Hands, now: number, timezone: string): string {
   if (one.free) return "ว่างอยู่ตอนนี้";
-  return `${one.there ? "อยู่ที่" : "รับงาน"} ${one.on}${one.there ? "" : " ไว้แล้ว"} ${freeAt(one.until, now, timezone)}`;
+  return `${one.there ? "อยู่ที่" : "รับงาน"} ${one.on}${one.there ? "" : " ไว้แล้ว"} ${free(one, now, timezone)}`;
 }
+
+/** When the hands are free; for a job past its estimate, how far it has got instead. */
+const free = (one: Hands, now: number, timezone: string) => (one.until <= now && one.late ? `เกินเวลา ขั้น ${one.late.step} จาก ${one.late.steps}` : freeAt(one.until, now, timezone));
 
 /** The machine picked on the floor, and the one question it asks, if it asks one. */
 export function Ask({
@@ -40,6 +43,7 @@ export function Ask({
   why, aside,
   people,
   at,
+  ends,
   timezone,
   asking,
   here,
@@ -53,6 +57,8 @@ export function Ask({
   aside: boolean;
   people: PersonOnShift[];
   at: string;
+  /** When this shift ends: work due after it is the next lead's to weigh as well. */
+  ends: string | null;
   timezone: string;
   asking: boolean;
   here: (change: { aside?: boolean }) => string;
@@ -82,7 +88,7 @@ export function Ask({
       {/* A forecast is said with its give-or-take wherever it is said (ADR-020). */}
       {job?.eta_text && <p className="label ctl-eta">{job.eta_text.replace(" น.", "\u00a0น.")}</p>}
       {proposal ? (
-        <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} timezone={timezone} asking={asking} here={here} />
+        <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} ends={ends} timezone={timezone} asking={asking} here={here} />
       ) : (
         job && <Under job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
       )}
@@ -98,21 +104,24 @@ export function Ask({
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         )}
-        {proposal && !asking && <span className="label">{`จัดคิวใหม่ ${clock(Date.parse(proposal.expires_at), timezone)}`}</span>}
       </p>
     </section>
   );
 }
 
-function Decide({ one, job, machine, station, people, now, timezone, asking, here }: { one: Proposal; job: Ticket | null; machine: MachineMark; station: FloorStation; people: PersonOnShift[]; now: number; timezone: string; asking: boolean; here: (change: { aside?: boolean }) => string }) {
+function Decide({ one, job, machine, station, people, now, ends, timezone, asking, here }: { one: Proposal; job: Ticket | null; machine: MachineMark; station: FloorStation; people: PersonOnShift[]; now: number; ends: string | null; timezone: string; asking: boolean; here: (change: { aside?: boolean }) => string }) {
   const lost = cars(one);
   const bare = job?.steps.length === 0;
   const names = one.assignee_names.join(" และ ");
   const find = (user: string) => hands(people.find((person) => person.user === user), now);
   const crew = one.assignees.map((user, index) => ({ name: one.assignee_names[index] ?? user, ...find(user) }));
   const busy = crew.filter((person) => !person.free);
-  // Whoever is free first comes first: that is what this list is opened to find.
-  const others = one.others.map((person) => ({ ...person, ...find(person.user) })).sort((a, b) => Number(b.free) - Number(a.free) || a.until - b.until);
+  const trades = (user: string) => people.find((person) => person.user === user)?.skills.join(" · ") ?? "";
+  // Whoever is free first comes first: that is what this list is opened to find. Nobody knows when a late one is.
+  const unknown = (person: Hands) => !person.free && person.until <= now;
+  const others = one.others
+    .map((person) => ({ ...person, ...find(person.user) }))
+    .sort((a, b) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until);
   const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free) : undefined;
   const rest = others.filter((person) => person !== spare);
   return (
@@ -141,7 +150,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
           {/* One press for the reasons a lead gives most nights; the box is for the rest. */}
           <fieldset className="ctl-why">
             <legend>ทำไมยังไม่ส่ง</legend>
-            {WHY_NOT.map((one) => (
+            {whyNot({ bare, busy: busy.length > 0, late: job !== null && afterShift(job, ends) }).map((one) => (
               <label key={one}>
                 <input type="radio" name="because" value={one} />
                 {one}
@@ -175,34 +184,20 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
             </svg>
             <p>
               <b>{names || "ยังไม่มีชื่อ"}</b>
-              <span className="label">
-                {[
-                  // The round only offers people who hold the skill; said, because it is the first thing asked about a name.
-                  job?.required_skill_name ?? "งานนี้ยังไม่ได้ระบุทักษะ",
-                  busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · "),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+              <span className="label">{busy.length === 0 ? "ว่างอยู่ตอนนี้" : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}${whereabouts(person, now, timezone)}`).join(" · ")}</span>
+              {/* The round only offers people who hold the skill. With none on the job, whose trade it is stands beside the name. */}
+              <span className="label">{job?.required_skill_name ?? `${one.assignees.length === 1 ? trades(one.assignees[0]!) : ""} (งานนี้ยังไม่ระบุทักษะ)`.trim()}</span>
             </p>
           </div>
-          {bare && (
-            // Read before the press, not after it: nobody has said how to make this machine safe.
-            <p className="ctl-bare">
-              <OctagonAlert size={20} aria-hidden="true" />
-              <span>
-                <span className="ctl-whole">ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</span> <span className="ctl-whole">ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
-              </span>
-            </p>
-          )}
+          {bare && <Bare />}
           <form method="post" action="/overview/confirm">
             <input type="hidden" name="ref" value={one.ref} />
             <input type="hidden" name="back" value="/overview" />
             {/* Who and where, on the button itself: the last thing read before the press. */}
             <button type="submit" className="btn primary ctl-go">
-              <Check size={18} aria-hidden="true" />
               {/* Hands already on a job are not called off it: this one waits its turn behind. */}
               {!names ? `ส่งงาน ${machine.machine_id}` : busy.length > 0 ? `ให้ ${names} ทำ ${machine.machine_id} ต่อ` : `ส่ง ${names} ไป ${machine.machine_id}`}
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
           <div className="ctl-else">
@@ -213,7 +208,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
                 <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
                   <p className="label">{`${job?.required_skill_name ?? "ช่าง"}ในกะนี้`}</p>
                   {rest.map((person) => (
-                    <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง ไปได้เลย" : `ต่อจาก ${person.on} ${freeAt(person.until, now, timezone)}`} />
+                    <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง ไปได้เลย" : `ต่อจาก ${person.on} ${free(person, now, timezone)}`} trades={job?.required_skill_name ? undefined : trades(person.user)} />
                   ))}
                 </div>
               </details>
@@ -228,7 +223,26 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
   );
 }
 
-const WHY_NOT = ["รออะไหล่", "รอหยุดสายช่วงพัก", "รอช่างว่าง"];
+/** The reasons that can be true of this job, the likeliest first. */
+function whyNot({ bare, busy, late }: { bare: boolean; busy: boolean; late: boolean }): string[] {
+  return [bare && "รอวิศวกรบอกจุดล็อก", late && "ให้กะหน้าทำ", "รออะไหล่", "รอหยุดสายช่วงพัก", busy && "รอช่างว่าง"].filter((one): one is string => typeof one === "string");
+}
+
+/** The earliest a forecast could arrive: the near end of its give-or-take (ADR-020). */
+const soonest = (job: Ticket) => (job.eta ? Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000 : null);
+const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.finding_kind === "predicted" && (soonest(job) ?? 0) > Date.parse(ends);
+
+/** Read before the press, and still there after it: nobody has said how to make this machine safe. */
+function Bare() {
+  return (
+    <p className="ctl-bare">
+      <OctagonAlert size={20} aria-hidden="true" />
+      <span>
+        <span className="ctl-whole">ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</span> <span className="ctl-whole">ให้วิศวกรบอกจุดล็อกก่อนเข้าเซลล์</span>
+      </span>
+    </p>
+  );
+}
 
 /** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
 const whole = (text: string) => text.replaceAll(" ", "\u00a0");
@@ -245,15 +259,16 @@ export function TakeBack({ ref_ }: { ref_: string }) {
   );
 }
 
-function Give({ ref_, user, label, note }: { ref_: string; user: string; label: string; note?: string }) {
+function Give({ ref_, user, label, note, trades }: { ref_: string; user: string; label: string; note?: string; trades?: string }) {
   return (
     <form method="post" action="/overview/confirm">
       <input type="hidden" name="ref" value={ref_} />
       <input type="hidden" name="assignee" value={user} />
       <input type="hidden" name="back" value="/overview" />
       <button type="submit" className="btn">
-        {label}
+        <span>{label}</span>
         {note && <span className="label">{note}</span>}
+        {trades && <span className="label ctl-trades">{trades}</span>}
       </button>
     </form>
   );
@@ -275,12 +290,14 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
           <span className="label">
             {[
               stretch?.started_at ? `เริ่ม ${clock(Date.parse(stretch.started_at), timezone)}` : "กำลังซ่อม",
-              // The estimate, said as one: a job on its second step of ten will not end when it says.
-              until === null ? null : until <= now ? `เกินเวลาที่ประเมินไว้ ${minutesText(Math.max(1, Math.round((now - until) / 60_000)))}` : `ประเมินไว้ถึง ${clock(until, timezone)}`,
+              stretch?.started_at ? `ผ่านไป ${minutesText(Math.max(1, Math.round((now - Date.parse(stretch.started_at)) / 60_000)))}` : null,
+              until !== null && until > now ? `ประเมินไว้ถึง ${clock(until, timezone)}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {/* Past the estimate: how far it is over says less than how far it has got, which is right under this. */}
+          {until !== null && until <= now && <b className="ctl-over">{`เกินที่ประเมินไว้ ${minutesText(job.estimated_minutes)} ยังบอกเวลาเสร็จไม่ได้`}</b>}
         </p>
         {step && (
           <div>
@@ -305,6 +322,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
         <b>{job.status === "assigned" ? `ส่งให้ ${machine.sent_to.join(" และ ")} แล้ว` : "ยังไม่ได้ส่งให้ใคร"}</b>
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
+      {job.steps.length === 0 && <Bare />}
       {job.status === "assigned" && <TakeBack ref_={job.ref} />}
       {aside && (
         <form method="post" action="/overview/bring-back">
@@ -324,11 +342,11 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
  * a report has been known, and the earliest a forecast could arrive (the near
  * end of its give-or-take, ADR-020).
  */
-function howLong(job: Ticket, now: number, timezone: string): string | null {
+function howLong(job: Ticket, now: number, ends: string | null, timezone: string): string | null {
   if (job.finding_kind === "predicted") {
-    if (!job.eta) return null;
-    const soonest = Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000;
-    return soonest <= now ? "อาจถึงเกณฑ์ได้ทุกเมื่อ" : `เร็วสุดราว ${when(new Date(soonest).toISOString(), timezone, new Date(now))}`;
+    const at = soonest(job);
+    if (at === null) return null;
+    return at <= now ? "อาจถึงเกณฑ์ได้ทุกเมื่อ" : `เร็วสุดราว ${when(new Date(at).toISOString(), timezone, new Date(now))}${afterShift(job, ends) ? " หลังหมดกะ" : ""}`;
   }
   if (!job.opened_at) return null;
   const minutes = Math.max(1, Math.round((now - Date.parse(job.opened_at)) / 60_000));
@@ -336,7 +354,7 @@ function howLong(job: Ticket, now: number, timezone: string): string | null {
 }
 
 /** The other questions, most important first: what, where, and what each would cost. */
-export function Queue({ waiting, selected, at, timezone, href }: { waiting: Waiting[]; selected: string | null; at: string; timezone: string; href: (ref: string) => string }) {
+export function Queue({ waiting, selected, at, ends, timezone, href }: { waiting: Waiting[]; selected: string | null; at: string; ends: string | null; timezone: string; href: (ref: string) => string }) {
   return (
     <ol className="ctl-queue">
       {waiting.map(({ one, job }) => {
@@ -347,7 +365,7 @@ export function Queue({ waiting, selected, at, timezone, href }: { waiting: Wait
               <span className={`ctl-dot ${job.finding_kind === "predicted" ? "predicted" : job.finding_kind === "detected" ? "over_threshold" : "reported"}`} aria-hidden="true" />
               <span className="ctl-queue-t">
                 {what(job)}
-                <span className="label">{[job.machine_id, howLong(job, Date.parse(at), timezone) ?? job.station_name].filter(Boolean).join(" · ")}</span>
+                <span className="label">{[job.machine_id, howLong(job, Date.parse(at), ends, timezone) ?? job.station_name].filter(Boolean).join(" · ")}</span>
               </span>
               {lost !== null && (
                 <span className="ctl-queue-n">

@@ -150,6 +150,10 @@ class Stretch(BaseModel):
     ended_at: datetime | None = None
     # What the job was priced at. A running one is drawn to here as an estimate.
     estimated_minutes: int
+    # How far a running one has got, and of how many: an estimate that has run
+    # out says nothing about what is left, and the step reached does.
+    step: int | None = None
+    steps: int = 0
 
 
 class PersonOnShift(BaseModel):
@@ -341,6 +345,8 @@ def floor(
                         started_at=one.started_at,
                         ended_at=one.ended_at,
                         estimated_minutes=order.estimated_minutes,
+                        step=work.step_reached(conn, ref) if one.ended_at is None else None,
+                        steps=len(order.playbook_snapshot),
                     )
                 )
         # What is next for them: sent and not started, then offered and not answered.

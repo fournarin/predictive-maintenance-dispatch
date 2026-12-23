@@ -1,10 +1,10 @@
-import { ArrowLeft, ArrowRight, ArrowRightLeft, BookOpen, ChevronRight, CircleAlert, CircleCheck, History, Info, ListOrdered, Lock, Megaphone, MessageSquare, Printer, SquareCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowRightLeft, BookOpen, Check, ChevronRight, CircleAlert, CircleCheck, History, Info, ListOrdered, Lock, Megaphone, MessageSquare, Printer, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
 import { SheetClose } from "@/app/ui/v2/sheet-close";
-import { DANGER, HAZARD_TITLE, SignalWord } from "@/app/work/[ref]/steps/energy";
+import { DANGER, ENERGY_WORD, HAZARD_TITLE, SignalWord } from "@/app/work/[ref]/steps/energy";
 import { NotYours, Shell } from "@/app/ui/shell";
 import { Approved, Clock, Me, PhoneFrame, Row, Th } from "@/app/ui/v2/frame";
 import { LockBar, Sign } from "@/app/ui/v2/signs";
@@ -101,19 +101,19 @@ export default async function WorkPage({
   const [job, ...next] = mine as [Ticket, ...Ticket[]];
   if (tab === "steps")
     return (
-      <Part title="ทุกขั้น" end={me}>
+      <Part title="ทุกขั้น" job={job} end={me}>
         <StepList job={job} at={Math.min(Math.max(job.step_reached ?? 1, 1), Math.max(job.steps.length, 1))} started={job.status === "in_progress"} />
       </Part>
     );
   if (tab === "history")
     return (
-      <Part title="เครื่องนี้เคยซ่อมอะไร" end={me}>
+      <Part title="เคยซ่อมอะไร" job={job} end={me}>
         <HistoryList job={job} timezone={round.timezone} />
       </Part>
     );
   if (tab === "talk")
     return (
-      <Part title="ข้อความในงานนี้" end={me}>
+      <Part title="ข้อความในงานนี้" job={job} end={me}>
         <Talk job={job} timezone={round.timezone} />
       </Part>
     );
@@ -277,7 +277,7 @@ export default async function WorkPage({
         <Row
           icon={total > 0 ? <ListOrdered size={24} aria-hidden /> : <BookOpen size={24} aria-hidden />}
           label={total > 0 ? "ดูทุกขั้น" : "ดูว่าคู่มือหน้าไหน"}
-          sub={total > 0 ? `${total} ขั้น${inProgress && job.step_reached ? ` ถึงขั้น ${at} แล้ว` : ""}` : "ยังไม่มีขั้นตอนที่อนุมัติ"}
+          sub={total > 0 ? `${total} ขั้น${inProgress && job.step_reached ? ` ทำแล้ว ${at - 1} ต่อไปขั้น ${at}` : ""}` : "ยังไม่มีขั้นตอนที่อนุมัติ"}
           href={total > 0 ? "/work?tab=steps" : steps}
         />
         <Row icon={<MessageSquare size={24} aria-hidden />} label="ข้อความในงานนี้" sub={(job.comments ?? []).length > 0 ? `${job.comments!.length} ข้อความ` : "ยังไม่มีใครเขียน"} href="/work?tab=talk" />
@@ -338,7 +338,8 @@ function Dangers({ steps, points, locks, you }: { steps: Ticket["steps"]; points
   const mine = (point: string) => locks.find((lock) => lock.point_id === point && lock.owner === you);
   return (
     <section className="tk-card tk-danger" aria-labelledby="dan-h">
-      {hazards.length > 0 && <SignalWord danger={danger} />}
+      {/* What to lock is in the band, so the shortest phone says it in the first look. */}
+      {hazards.length > 0 && <SignalWord danger={danger} says={points.length === 1 ? `ล็อก ${points[0]!.point_id} ก่อน` : points.length > 1 ? `ล็อก ${points.length} จุดก่อน` : undefined} />}
       <div className="tk-doing">
         <div className="tk-signs">
           {points.length > 0 && <Sign code="M021" />}
@@ -347,7 +348,7 @@ function Dangers({ steps, points, locks, you }: { steps: Ticket["steps"]; points
           ))}
         </div>
       </div>
-      <h2 id="dan-h">{points.length > 0 ? `ล็อก ${points.length} จุดก่อนแตะเครื่อง` : "ระวังก่อนแตะเครื่อง"}</h2>
+      <h2 id="dan-h" className={hazards.length > 0 && points.length > 0 ? "sr-only" : undefined}>{points.length > 0 ? `ล็อก ${points.length} จุดก่อนแตะเครื่อง` : "ระวังก่อนแตะเครื่อง"}</h2>
       {points.length > 0 && (
         <ul>
           {points.map((point) => (
@@ -378,14 +379,14 @@ function NothingApproved({ engineer }: { engineer: string | null }) {
         <Th>ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</Th>
       </h2>
       <p>
-        <Th>{`อย่าเปิดตู้หรือเข้าเซลล์ จนกว่า${engineer ? `วิศวกร (${engineer}) ` : "วิศวกร"}หรือหัวหน้ากะจะบอกจุดล็อก`}</Th>
+        <Th>{`รับงานไปดูจากนอกรั้วได้ แต่อย่าเปิดตู้หรือเข้าเซลล์ จนกว่า${engineer ? `วิศวกร (${engineer}) ` : "วิศวกร"}หรือหัวหน้ากะจะบอกจุดล็อก`}</Th>
       </p>
     </section>
   );
 }
 
 /** One part of the job on a page of its own, with the way back. */
-function Part({ title, end, children }: { title: string; end: ReactNode; children: ReactNode }) {
+function Part({ title, job, end, children }: { title: string; job: Ticket; end: ReactNode; children: ReactNode }) {
   return (
     <PhoneFrame
       top={
@@ -393,7 +394,10 @@ function Part({ title, end, children }: { title: string; end: ReactNode; childre
           <Link className="back" href="/work" aria-label="กลับไปหน้างาน">
             <ArrowLeft size={24} aria-hidden />
           </Link>
-          <h1 className="tk-title">{title}</h1>
+          <div className="tk-title">
+            <h1>{title}</h1>
+            <small>{[job.machine_id, job.station_name].filter(Boolean).join(" ")}</small>
+          </div>
         </>
       }
       end={end}
@@ -493,7 +497,8 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
                 <summary>
                   <History size={24} aria-hidden />
                   <span className="t">
-                    <span className="w">{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</span>
+                    <Th>{past.title.replace(job.machine_id, "").trim()}</Th>
+                    <small>{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</small>
                     <small>{`${minutesText(past.minutes)}${past.by.length > 0 ? ` · ${past.by.join(", ")}` : ""}`}</small>
                     {past.note && <small className="tk-note">{past.note}</small>}
                   </span>
@@ -553,9 +558,6 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
  * job has got to, and isolation steps in red. Doing a step happens on the
  * one-step screen, which keeps the lock flow (ADR-135); a card opens it.
  */
-/** The energy steps' signal words, as the step page names them. */
-const ENERGY_WORD: Readonly<Record<string, string>> = { isolation: "ตัดพลังงาน", verify: "ตรวจพลังงานเป็นศูนย์", restore: "คืนพลังงาน" };
-
 function StepList({ job, at, started }: { job: Ticket; at: number; started: boolean }) {
   const steps = `/work/${encodeURIComponent(job.ref)}/steps`;
   if (job.steps.length === 0) {
@@ -588,16 +590,16 @@ function StepList({ job, at, started }: { job: Ticket; at: number; started: bool
         return (
           <li key={n} className={`v3-stepcard ${state}${signal?.tone === "sig-danger" ? " danger" : ""}`}>
             <div className="v3-stepcard-h">
-              <span className="v3-stepcard-n">{n}</span>
+              <span className="v3-stepcard-n">
+                {n}
+                {state === "done" && <Check size={22} strokeWidth={2.5} aria-label="ทำแล้ว" />}
+                {/* One place for the signs down the whole list, so the eye finds the dangerous steps by them. */}
+                {[...(kind === "isolation" ? ["M021"] : []), ...hazards].map((code) => (
+                  <Sign key={code} code={code} />
+                ))}
+              </span>
               <span className="v3-stepcard-t">
-                {signal && (
-                  <span className="tk-doing">
-                    <span className={`sig ${signal.tone}`}>{signal.word}</span>
-                    {[...(kind === "isolation" ? ["M021"] : []), ...hazards].map((code) => (
-                      <Sign key={code} code={code} />
-                    ))}
-                  </span>
-                )}
+                {signal && <span className={`sig ${signal.tone}`}>{signal.word}</span>}
                 <Th>{step.text_th ?? step.text}</Th>
               </span>
               <a className="v3-stepcard-p" href={`/work/${encodeURIComponent(job.ref)}/manual?doc=${encodeURIComponent(step.source_doc)}&page=${step.page}&step=${n}`}>

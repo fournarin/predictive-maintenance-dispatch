@@ -147,10 +147,12 @@ REPORTS: tuple[Report, ...] = (
     Report("ไฟเตือนที่ตู้ควบคุมกะพริบ แต่เครื่องยังเดิน", Severity.MEDIUM),
 )
 
+# Only true of a job that had steps to follow.
+WITH_STEPS = "ทำตามขั้นตอนครบ เดินทดสอบแล้วปกติ"
 # What a technician writes when closing, by outcome. Said about the job, not the system.
 NOTES: dict[WorkOutcome, tuple[str, ...]] = {
     WorkOutcome.FIXED: (
-        "ทำตามขั้นตอนครบ เดินทดสอบแล้วปกติ",
+        WITH_STEPS,
         "เปลี่ยนอะไหล่แล้ว ค่ากลับมาปกติ",
         "ตั้งใหม่แล้ว ฝากกะหน้าดูค่าอีกรอบ",
         "ทำความสะอาดแล้วหาย ฝุ่นเยอะกว่าที่คิด",
@@ -253,6 +255,11 @@ class PlantDays:
         for window in self._windows(self.started, self.now):
             self.at(window.ends_at, lambda ended=window: self._shift_ends(ended))  # type: ignore[misc]
         self.at(self.live_from, self._tick)
+        # A switch is answered at the reading that shows it, as the worker does once a
+        # minute; five minutes later the warning and its job would tell two times.
+        for (_, metric), staged in STAGED.items():
+            if METRICS[metric].sudden:
+                self.at(self.now - staged.minutes_ago * self.pace * MINUTE + READING, self._read)
         while self._heap and self._heap[0][0] <= self.now:
             when, _, what = heapq.heappop(self._heap)
             self.clock.advance_to(when)
@@ -471,13 +478,15 @@ class PlantDays:
 
     def _tick(self) -> None:
         """The live hours: read, decide, and run a round, every five minutes."""
-        tick = self.loop.tick(self.conn)
-        for ref in tick.cancelled:
-            self._drop(ref)
+        self._read()
         self._pm_scan()
         self._round()
         if self.clock.now() + TICK <= self.now:
             self.at(self.clock.now() + TICK, self._tick)
+
+    def _read(self) -> None:
+        for ref in self.loop.tick(self.conn).cancelled:
+            self._drop(ref)
 
     def _book_a_round(self) -> None:
         """Before the live hours a round runs only when something changed for it."""
@@ -664,11 +673,15 @@ class PlantDays:
             outcome=outcome,
             blocked_minutes=waited,
             blocked_reason=why,
-            technician_feedback=self.rng.choice(NOTES[outcome]) or None,
+            technician_feedback=self._note(order, outcome) or None,
             lock_state=self._lock_state(order, ref),
         )
         worker.doing = None
         self._next_job(worker)
+
+    def _note(self, order: WorkOrder, outcome: WorkOutcome) -> str:
+        said = self.rng.choice(NOTES[outcome])
+        return said if said != WITH_STEPS or order.playbook_snapshot else "แก้แล้ว เดินทดสอบแล้วปกติ"
 
     def _lock_state(self, order: WorkOrder, ref: str) -> LockState | None:
         if not order.playbook_snapshot:

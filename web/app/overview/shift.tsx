@@ -52,11 +52,13 @@ function Row({ person, start, end, now, timezone, href }: { person: PersonOnShif
   const share = (ms: number) => `${((ms / (end - start)) * 100).toFixed(2)}%`;
   const working = bars.find((one) => one.state === "now");
   const sent = person.stretches.find((one) => one.state === "held");
-  const says = working ? `${working.machine_id} ${freeAt(working.until, now, timezone)}` : sent ? `${sent.machine_id} รอเริ่ม` : "ว่าง";
+  // The bar says which machine; this says when the hands are free, or how far the job is when nobody can say.
+  const late = working && working.until <= now;
+  const says = late ? (working.late ? `เกินเวลา ขั้น ${working.late.step}/${working.late.steps}` : "เกินเวลา") : working ? freeAt(working.until, now, timezone) : sent ? "รอเริ่ม" : "ว่าง";
   return (
     <li>
       <span className="ctl-shift-who">
-        {person.name}
+        <b>{person.name}</b>
         <span className="label">{says}</span>
       </span>
       <span className="ctl-shift-row">
@@ -66,6 +68,8 @@ function Row({ person, start, end, now, timezone, href }: { person: PersonOnShif
             // Held to where it ends, so a short one grows back into the past and never over what is next.
             <Job key={`${one.ref}-${one.from}`} bar={one} href={href} style={{ right: share(end - one.until), width: `calc(${share(one.until - one.from)} - 2px)` }} />
           ))}
+        {/* Past its estimate with steps to go: how long is not known, so it is hatched and not a bar. */}
+        {working?.late && <span className="ctl-late" style={{ left: share(now - start), width: share(Math.min(working.late.more, end - now)) }} aria-hidden="true" />}
         {next.length > 0 && (
           <span className="ctl-shift-next" style={{ left: share(next[0]!.from - start) }}>
             {next.map((one) => (

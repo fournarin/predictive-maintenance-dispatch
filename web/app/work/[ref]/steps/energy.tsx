@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Timer, TriangleAlert } from "lucide-react";
+import { Check, OctagonAlert, Timer, TriangleAlert } from "lucide-react";
 
 import { Th } from "@/app/ui/v2/frame";
 import { Sign } from "@/app/ui/v2/signs";
@@ -32,6 +32,9 @@ export const HAZARD_TITLE: Readonly<Record<string, string>> = {
   W017: "ขั้นพื้นผิวร้อน",
   W012: "ขั้นอันตรายจากไฟฟ้า",
 };
+
+/** The energy steps, as every page names them. */
+export const ENERGY_WORD: Readonly<Record<string, string>> = { isolation: "ตัดพลังงาน", verify: "ตรวจพลังงานเป็นศูนย์", restore: "คืนพลังงาน" };
 
 export function KindHeader({ step }: { step: Step }) {
   const kind = step.kind ?? "normal";
@@ -71,11 +74,14 @@ export function KindHeader({ step }: { step: Step }) {
 }
 
 /** The signal word across the top of a safety card, with the alert symbol beside it. */
-export function SignalWord({ danger }: { danger: boolean }) {
+export function SignalWord({ danger, says }: { danger: boolean; says?: string }) {
   return (
     <p className={`sig tk-word ${danger ? "sig-danger" : "sig-caution"}`}>
       <TriangleAlert size={26} aria-hidden />
-      {danger ? "อันตราย" : "ข้อควรระวัง"}
+      <span>
+        {danger ? "อันตราย" : "ข้อควรระวัง"}
+        {says && <span className="w">{` ${says}`}</span>}
+      </span>
     </p>
   );
 }
@@ -263,7 +269,7 @@ function LockChooser({ job, number, point }: { job: Ticket; number: number; poin
   const used = (job.your_lock_numbers ?? []).filter((one) => !(job.locks ?? []).some((lock) => lock.lock_no === one));
   return (
     <form className="lockpick" action={confirmPoint.bind(null, job.ref, number, point, "locked")}>
-      <p className="lbl">{used.length > 0 ? "กุญแจที่ใส่ · แตะเลือกจากกุญแจของคุณ" : "กุญแจที่ใส่ · พิมพ์เลขกุญแจของคุณ"}</p>
+      {used.length > 0 && <p className="lbl">กุญแจที่ใส่ แตะเลือกจากกุญแจของคุณ</p>}
       {used.length > 0 && (
         <div className="g2">
           {used.map((one, index) => (
@@ -276,8 +282,8 @@ function LockChooser({ job, number, point }: { job: Ticket; number: number; poin
         </div>
       )}
       <label className="field">
-        <span className="lbl">{used.length > 0 ? "หรือพิมพ์เลขอื่น" : "เลขกุญแจ"}</span>
-        <input type="text" name="lock_other" autoComplete="off" placeholder="เช่น ก-03" />
+        <span className="lbl">{used.length > 0 ? "หรือพิมพ์เลขอื่น" : "พิมพ์เลขกุญแจของคุณ"}</span>
+        <input type="text" name="lock_other" autoComplete="off" placeholder="เช่น L-101" />
       </label>
       <button type="submit" className="ch box">
         <span className="mk" aria-hidden />
@@ -342,11 +348,14 @@ export function NotYet({ missing, label, until }: { missing: Needed[]; label: st
  */
 export function OfflineNote() {
   return (
-    <p className="callout is-bad offline-only v-note" role="status">
-      <CircleAlert size={20} aria-hidden />
-      <span>
-        <b>เน็ตหลุด กดยืนยันแล้วยังไม่บันทึก</b> ตัดไฟและคล้องกุญแจจริงให้ครบก่อนเสมอ เน็ตกลับมาแล้วค่อยกดยืนยัน ระหว่างนี้อ่านทุกขั้นได้จาก “ดูทุกขั้น” ด้านล่าง
-      </span>
-    </p>
+    <div className="callout tk-stop offline-only v-note" role="status">
+      <OctagonAlert size={24} aria-hidden />
+      <div>
+        <b>เน็ตหลุด ตอนนี้ยืนยันไม่ได้</b>
+        <p>
+          <Th>ตัดไฟและคล้องกุญแจจริงให้ครบก่อนเสมอ เน็ตกลับมาแล้วค่อยแตะยืนยัน ระหว่างนี้ยังอ่านทุกขั้นได้</Th>
+        </p>
+      </div>
+    </div>
   );
 }

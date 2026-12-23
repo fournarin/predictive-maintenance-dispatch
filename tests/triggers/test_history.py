@@ -111,3 +111,28 @@ class TestTheChartsSeries:
 
     def test_nothing_stored_is_an_empty_series(self, conn: Connection[Any]) -> None:
         assert history.series(conn, MOTOR, "motor_temp_c", points=10) == ()
+
+
+class TestWhenTheLimitWasPassed:
+    """The run of readings past the limit that is still going, to the reading."""
+
+    def _since(self, conn: Connection[Any], *values: float) -> datetime | None:
+        readings = [_reading(T0 + timedelta(minutes=m), v) for m, v in enumerate(values)]
+        history.record(conn, readings, keep=timedelta(hours=24))
+        return history.past_since(conn, MOTOR, "motor_temp_c", threshold=85.0, below=False)
+
+    def test_it_is_the_first_reading_of_the_run_still_going(self, conn: Connection[Any]) -> None:
+        assert self._since(conn, 80, 90, 80, 91, 92) == T0 + timedelta(minutes=3)
+
+    def test_a_run_that_ended_is_not_one(self, conn: Connection[Any]) -> None:
+        assert self._since(conn, 80, 90, 80) is None
+
+    def test_the_limit_itself_is_not_past_it(self, conn: Connection[Any]) -> None:
+        assert self._since(conn, 85, 85) is None
+
+    def test_a_switch_is_past_its_limit_below_it(self, conn: Connection[Any]) -> None:
+        readings = [_reading(T0 + timedelta(minutes=m), v) for m, v in enumerate([1, 1, 0, 0])]
+        history.record(conn, readings, keep=timedelta(hours=24))
+        assert history.past_since(
+            conn, MOTOR, "motor_temp_c", threshold=1.0, below=True
+        ) == T0 + timedelta(minutes=2)

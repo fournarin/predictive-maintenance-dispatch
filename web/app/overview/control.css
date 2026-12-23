@@ -39,7 +39,7 @@
 }
 
 .ctl-floor > .ctl-head {
-  margin-bottom: var(--s1);
+  margin-bottom: 14px;
 }
 
 .v3 .ctl-head h2 {
@@ -232,13 +232,10 @@
   touch-action: pan-y;
 }
 
-/* A switch: one bar, grey while it says what it should, red from where it does not. */
-.sig-switch {
-  fill: var(--steel);
-}
-
-.sig-switch.bad {
+/* A switch: two levels, and red from the moment it left its normal one. */
+.sig-alert {
   fill: var(--danger-mark);
+  opacity: 0.14;
 }
 
 .sig-level,
@@ -252,13 +249,12 @@
 }
 
 .sig-level {
-  bottom: calc(58% + 6px);
   left: 0;
 }
 
 .sig-since {
+  top: 2px;
   right: 0;
-  bottom: calc(58% + 6px);
   color: var(--danger);
   font-weight: 600;
 }
@@ -284,6 +280,11 @@
   stroke: var(--ink);
   stroke-width: 1.75;
   vector-effect: non-scaling-stroke;
+}
+
+.sig-line.bad {
+  stroke: var(--danger-mark);
+  stroke-width: 2.5;
 }
 
 .sig-limit {
@@ -382,7 +383,7 @@
 }
 
 .ctl-shift {
-  --who: 166px;
+  --who: 196px;
   position: relative;
 }
 
@@ -412,8 +413,25 @@
 }
 
 .ctl-shift-who {
-  display: grid;
-  line-height: 20px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-right: var(--s4);
+  white-space: nowrap;
+}
+
+.ctl-shift-who b {
+  font-weight: 600;
+}
+
+/* Past its estimate with steps to go: time that will go, and nobody can say how much. */
+.ctl-late {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(-45deg, var(--line-strong) 0 1.5px, transparent 1.5px 6px);
+  opacity: 0.55;
 }
 
 .ctl-shift-row {
@@ -496,6 +514,20 @@
   border: 1.5px solid var(--line-strong);
 }
 
+.ctl-key.dry {
+  background: var(--dry, var(--danger-mark));
+  opacity: var(--dry-a, 0.2);
+}
+
+.ctl-key.dry.predicted {
+  background: var(--warn-mark);
+}
+
+.ctl-key.dry.reported,
+.ctl-key.dry.normal {
+  background: var(--ink-4);
+}
+
 .ctl-key.offered {
   border: 1.5px dashed var(--line-strong);
 }
@@ -544,9 +576,13 @@
 .ctl-side {
   display: grid;
   gap: var(--s3);
-  /* The panel keeps its height from one job to the next, so the list under it stays where it was. */
-  grid-template-rows: minmax(448px, auto) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
+}
+
+/* The panel keeps its height from one question to the next, so the list under it stays where it was. */
+.ctl-side:has(.ctl-go) {
+  grid-template-rows: minmax(448px, auto) minmax(0, 1fr);
 }
 
 .ctl-ask {
@@ -637,9 +673,9 @@
 
 .ctl-bare {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: var(--s2);
-  margin-bottom: var(--s1);
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--s3);
+  margin-bottom: var(--s3);
   font-weight: 600;
   line-height: 21px;
 }
@@ -655,7 +691,7 @@
 }
 
 .v3 .ctl-why legend {
-  margin-bottom: var(--s2);
+  margin: 0 0 var(--s2);
   padding: 0;
 }
 
@@ -704,6 +740,7 @@
 
 .ctl-who svg {
   flex: none;
+  width: 24px;
   fill: var(--ink-3);
 }
 
@@ -773,13 +810,27 @@
 }
 
 .v3 .ctl-menu-panel .btn {
+  display: grid;
+  grid-template-columns: auto auto;
   justify-content: space-between;
+  gap: 0 var(--s3);
+  padding-block: var(--s1);
+  text-align: left;
   border-color: transparent;
   background: transparent;
 }
 
 .v3 .ctl-menu-panel .btn:hover {
   background: var(--bg-selected);
+}
+
+.ctl-menu-panel .ctl-trades {
+  grid-column: 1 / -1;
+}
+
+.ctl-over {
+  margin-top: var(--s1);
+  font-size: var(--text-body);
 }
 
 .ctl-aside {
@@ -1297,6 +1348,10 @@
 
   .ctl-said {
     bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .ctl-clock {
+    margin-right: var(--s3);
   }
 
   .ctl-clock i {

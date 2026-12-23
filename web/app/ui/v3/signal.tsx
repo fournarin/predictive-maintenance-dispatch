@@ -19,7 +19,7 @@ const RANGES = [
  * is expected to be reached, never a single moment (ADR-020). A silent stretch
  * stays a gap.
  */
-export function Signal({ title, trends, first, timezone, now, height = 124 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; now?: string; height?: number }) {
+export function Signal({ title, trends, first, timezone, now, height = 104 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; now?: string; height?: number }) {
   const usable = trends;
   const [metric, setMetric] = useState(first && usable.some((one) => one.metric_name === first) ? first : usable[0]?.metric_name);
   const [chosen, setHours] = useState<number | null>(null);
@@ -28,7 +28,7 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
   const trend = usable.find((one) => one.metric_name === metric);
   // A switch is read from when it changed, a level from where it is heading.
   const hours = chosen ?? (trend?.unit === "bool" ? 6 : 24);
-  const view = trend ? frame(trend, hours * HOUR) : null;
+  const view = trend ? frame(trend, hours * HOUR, ahead(timezone, trend.last_at)) : null;
   if (!trend || !view)
     return (
       <>
@@ -46,9 +46,12 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
   // Red says the limit was crossed; on a healthy machine it is a line to read against.
   const over = last !== null && crossed(last.v!);
 
+  // A switch has two states and no height: two levels, its normal one below.
+  const states = yesNo ? stretches(view, crossed, trend.past_since ? Date.parse(trend.past_since) : null) : [];
+  const level = (bad: boolean) => (bad ? HIGH : LOW);
+  const top = (v: number) => (yesNo ? level(crossed(v)) : view.y(v));
   // When a switch that is off its normal state now went off it.
-  const open = yesNo && over ? (stretches(view, crossed).findLast((one) => one.bad) ?? null) : null;
-  const since = open?.from ?? null;
+  const since = over ? (states.findLast((one) => one.bad)?.from ?? null) : null;
   const age = now && trend.last_at ? Math.round((Date.parse(now) - Date.parse(trend.last_at)) / 60_000) : null;
 
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -95,10 +98,18 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
           <title id={id}>{`${trend.metric_title ?? trend.metric_name} ${hours} ชั่วโมงล่าสุด${yesNo ? "" : ` เกณฑ์ ${figure(trend.threshold)} ${unit}`}`}</title>
           {view.band && <rect className="sig-band" x={view.band.x} y={0} width={view.band.width} height={100} />}
           {yesNo ? (
-            // A switch has two states and no height: one bar, coloured from the moment it left its normal one.
-            stretches(view, crossed).map((one) => (
-              <rect key={one.from} className={one.bad ? "sig-switch bad" : "sig-switch"} x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), 6)} y={42} height={30} />
-            ))
+            <>
+              <path className="sig-limit" d={`M0 ${HIGH}H1000`} />
+              {states.map((one, index) => (
+                <g key={one.from}>
+                  {one.bad && <rect className="sig-alert" x={view.x(one.from)} width={Math.max(view.x(one.to) - view.x(one.from), 3)} y={HIGH} height={LOW - HIGH} />}
+                  <path
+                    className={one.bad ? "sig-line bad" : "sig-line"}
+                    d={`${states[index - 1]?.to === one.from ? `M${view.x(one.from)} ${level(states[index - 1]!.bad)}V${level(one.bad)}` : `M${view.x(one.from)} ${level(one.bad)}`}H${view.x(one.to)}`}
+                  />
+                </g>
+              ))}
+            </>
           ) : (
             <>
               <path className={over ? "sig-limit over" : "sig-limit"} d={`M0 ${view.limit}H1000`} />
@@ -110,8 +121,9 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
         </svg>
         {yesNo && (
           <>
-            {(since === null || view.x(since) > 250) && <span className="sig-level">ปกติ</span>}
-            {since !== null && <span className="sig-since">{`แจ้งเตือนตั้งแต่ ${clock(since, timezone)}`}</span>}
+            <span className="sig-level" style={{ bottom: `calc(${100 - HIGH}% + 2px)` }}>แจ้งเตือน</span>
+            <span className="sig-level" style={{ bottom: `calc(${100 - LOW}% + 2px)` }}>ปกติ</span>
+            {since !== null && <span className="sig-since">{`ตั้งแต่ ${clock(since, timezone)}`}</span>}
           </>
         )}
         {!yesNo && <span className={`sig-limit-label${view.limit > 80 ? " up" : ""}${over ? " over" : ""}`} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
@@ -128,7 +140,7 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
         {point?.v != null && (
           <>
             <span className="sig-cross" style={{ left: `${view.x(point.t) / 10}%` }} />
-            {!yesNo && <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${view.y(point.v)}%` }} />}
+            <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${top(point.v)}%` }} />
           </>
         )}
       </div>
@@ -141,6 +153,19 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
       </div>
     </div>
   );
+}
+
+/** Where a switch's two states are drawn, down the plot in percent. */
+const HIGH = 26;
+const LOW = 90;
+
+/** How far the plant's clock is ahead of UTC, in milliseconds. */
+function ahead(timezone: string, at?: string | null): number {
+  const when = new Date(at ?? 0);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(when).map((one) => [one.type, one.value]),
+  );
+  return Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!) - Math.floor(when.getTime() / 60_000) * 60_000;
 }
 
 /** The hour, and the date instead of it where a new day begins. */

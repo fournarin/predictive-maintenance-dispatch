@@ -17,8 +17,8 @@ export type View = {
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 
-/** The last `span` of readings, and as much of the future as a forecast needs. */
-export function frame(trend: Trend, span: number): View {
+/** The last `span` of readings, and as much of the future as a forecast needs. `offset` is the plant's clock ahead of UTC. */
+export function frame(trend: Trend, span: number, offset = 0): View {
   const all = trend.points.map((one) => ({ t: Date.parse(one.t), v: one.v }));
   // A yes/no answer stands for one reading's width after it was given.
   const held = trend.unit === "bool" && all.length > 1 ? all[1]!.t - all[0]!.t : 0;
@@ -42,7 +42,7 @@ export function frame(trend: Trend, span: number): View {
     const right = Math.min(to, eta + give);
     if (right > left) band = { x: x(left), width: x(right) - x(left) };
   }
-  return { from, to, points, x, y, limit: y(trend.threshold), band, ticks: ticks(from, to) };
+  return { from, to, points, x, y, limit: y(trend.threshold), band, ticks: ticks(from, to, offset) };
 }
 
 /** The line, broken where nothing was read: a gap is not a value. */
@@ -61,7 +61,7 @@ export function path(view: View): string {
 }
 
 /** A yes/no signal as stretches of one answer, each held until the next reading. */
-export function stretches(view: View, bad: (v: number) => boolean): { from: number; to: number; bad: boolean }[] {
+export function stretches(view: View, bad: (v: number) => boolean, since: number | null = null): { from: number; to: number; bad: boolean }[] {
   const out: { from: number; to: number; bad: boolean }[] = [];
   let open = false;
   for (const one of view.points) {
@@ -79,6 +79,12 @@ export function stretches(view: View, bad: (v: number) => boolean): { from: numb
   const last = out.at(-1);
   const step = view.points.length > 1 ? view.points[1]!.t - view.points[0]!.t : 0;
   if (last && open) last.to = Math.min(view.to, last.to + step);
+  // A point carries its bucket's start; when the last change is known to the reading, it is drawn there.
+  const before = out.at(-2);
+  if (since !== null && last?.bad && since > last.from && since < last.to) {
+    if (before && before.to === last.from) before.to = since;
+    last.from = since;
+  }
   return out;
 }
 
@@ -91,11 +97,11 @@ export function near(points: readonly Point[], t: number): Point | null {
   return best;
 }
 
-/** Whole hours, four to seven of them, none against the edge. */
-function ticks(from: number, to: number): number[] {
+/** Whole hours on the plant's own clock, four to seven of them, none against the edge. */
+function ticks(from: number, to: number, offset: number): number[] {
   const step = [1, 2, 3, 4, 6, 8, 12].map((one) => one * HOUR).find((one) => (to - from) / one <= 7) ?? 24 * HOUR;
   const out: number[] = [];
   const edge = (to - from) * 0.03;
-  for (let t = Math.ceil(from / step) * step; t <= to; t += step) if (t - from > edge && to - t > edge) out.push(t);
+  for (let t = Math.ceil((from + offset) / step) * step - offset; t <= to; t += step) if (t - from > edge && to - t > edge) out.push(t);
   return out;
 }

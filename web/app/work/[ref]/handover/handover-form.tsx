@@ -3,7 +3,7 @@
 import { ArrowRightLeft } from "lucide-react";
 import { useActionState } from "react";
 
-import { NotRecorded, type LockContext } from "@/app/work/[ref]/close/close-form";
+import { NotRecorded, notIsolated, type LockContext } from "@/app/work/[ref]/close/close-form";
 import { handOver, type HandoverState } from "@/app/work/actions";
 
 const NOTHING_WRONG: HandoverState = { error: null };
@@ -70,6 +70,7 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
         <legend className="qh">
           <span className="n">1</span>สถานะกุญแจ<span className="tag req">ต้องตอบ</span>
         </legend>
+        <NotRecorded locks={locks} />
         <div className="g1">
           {(Object.keys(LOCK_LABELS) as (keyof typeof LOCK_LABELS)[])
             .filter((answer) => answer !== "released_machine_locked" || locks.otherJobs.length > 0)
@@ -85,13 +86,12 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
               />
               <span className="mk" aria-hidden />
               <span>
-                {LOCK_LABELS[answer]}
+                {answer === "not_isolated" ? notIsolated(locks) : LOCK_LABELS[answer]}
                 {why[answer] && <small>{why[answer]}</small>}
               </span>
             </label>
           ))}
         </div>
-        <NotRecorded locks={locks} />
       </fieldset>
 
       {locks.mine.length > 0 && (
@@ -124,13 +124,15 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
         </span>
         <textarea name="note" rows={3} required defaultValue={note} placeholder="เช่น ถอดฝาครอบพัดลมแล้ว รออะไหล่ตลับลูกปืน" />
       </label>
-      <p className="saved">ระบบเติมขั้นที่ทำถึงให้ · สถานะกุญแจขึ้นบรรทัดแรกของโน้ต</p>
+      <p className="saved">ระบบเติมขั้นที่ทำแล้วให้ สถานะกุญแจขึ้นบรรทัดแรกของโน้ต</p>
 
-      <div className="submit sticky">
+      {/* Drawn as ready only once the lock question has its answer; the browser and the API ask for it as well. */}
+      <div className="submit sticky hand">
         <button type="submit" className="btn pri" disabled={pending}>
           <ArrowRightLeft size={24} aria-hidden />
           {pending ? "กำลังส่งต่อ..." : "ส่งต่องานให้หัวหน้ากะ"}
         </button>
+        <p className="miss">ยังต้องตอบ: สถานะกุญแจ</p>
       </div>
       <p className="saved">งานกลับเข้าคิว หัวหน้ากะจะส่งให้ช่างคนถัดไปพร้อมโน้ตนี้</p>
     </form>
