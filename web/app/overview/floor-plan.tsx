@@ -14,7 +14,7 @@ import { PLAN, ROW, plan, twoLines, type PlacedLine, type PlacedStation, type Sp
 export function FloorPlan({ floor, selected, stopped, href }: { floor: Floor; selected: string | null; stopped: Stopped | null; href: (machine: string) => string }) {
   const { height, lines } = plan(floor.lines.map((line) => line.stations));
   return (
-    <svg className="fp" viewBox={`0 0 ${PLAN.width} ${height}`} role="group" aria-label="ผังสายการผลิตมองจากด้านบน">
+    <svg className="fp" viewBox={`0 0 ${PLAN.width} ${height}`} preserveAspectRatio="xMinYMin meet" role="group" aria-label="ผังสายการผลิตมองจากด้านบน">
       {floor.lines.map((line, index) => (
         <Line key={line.line_id} line={line} at={lines[index]!} first={index === 0} selected={selected} stopped={stopped} href={href} />
       ))}

@@ -195,6 +195,7 @@ export default async function OverviewPage({
           )}
           <section className="ctl-next" aria-labelledby="next-h">
             <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณยืนยัน"}</h2>
+            {waiting.length > 1 && <p className="label ctl-order">เรียงจากความรุนแรง คันที่จะเสีย และเวลาที่รอ</p>}
             <Queue waiting={waiting} selected={asked?.one.ref ?? null} href={open} />
             {unsent.length > 0 && (
               <>

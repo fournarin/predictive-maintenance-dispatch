@@ -34,7 +34,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s1) var(--s6);
-  min-height: 32px;
+  min-height: 28px;
 }
 
 .ctl-floor > .ctl-head {
@@ -43,7 +43,7 @@
 
 .v3 .ctl-head h2 {
   font-size: 15px;
-  line-height: 32px;
+  line-height: 28px;
 }
 
 /* The shift and its clock, in the bar: the one thing every glance checks. */
@@ -387,9 +387,10 @@
 
 .sig-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s3);
+  gap: 0 var(--s3);
 }
 
 .v3 .sig-head h2 {
@@ -766,6 +767,10 @@
   text-wrap: balance;
 }
 
+.ctl-eta {
+  text-wrap: balance;
+}
+
 .ctl-where {
   color: var(--ink-3);
 }
@@ -1033,6 +1038,11 @@
   }
 }
 
+/* The order is the round's own score (policy.yaml weights), so it need not follow the one number shown. */
+.ctl-order {
+  padding: 0 var(--s3);
+}
+
 /* What the last press did: over the page, at the corner the eye leaves by. */
 .ctl-said {
   position: fixed;
@@ -1104,7 +1114,7 @@
   }
 
   .fp text {
-    font-size: 15.5px;
+    font-size: 15px;
   }
 }
 
@@ -1115,7 +1125,7 @@
   }
 
   .fp {
-    max-height: calc(100dvh - 372px);
+    max-height: calc(100dvh - 396px);
   }
 }
 
@@ -1191,8 +1201,13 @@
   }
 
   .ctl-shift-who {
+    position: relative;
+    z-index: 1;
     display: flex;
     gap: var(--s2);
+    width: fit-content;
+    padding-right: var(--s1);
+    background: var(--bg-surface);
   }
 
   .ctl-said {

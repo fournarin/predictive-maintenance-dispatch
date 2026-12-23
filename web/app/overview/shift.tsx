@@ -22,7 +22,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
     <div className="ctl-shift">
       <div className="ctl-shift-axis" aria-hidden="true">
         {ticks(Date.parse(from), Date.parse(to))
-          .filter((one) => one >= start && one < end && Math.abs(one - now) > (end - start) / 9)
+          .filter((one) => one >= start && one < end && Math.abs(one - now) > (end - start) / 5)
           .map((one) => (
             <span key={one} style={{ left: at(one) }}>
               {clock(one, timezone)}

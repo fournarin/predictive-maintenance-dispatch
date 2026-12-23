@@ -14,7 +14,7 @@ export const PLAN = {
   robot: 27,
   tag: 20,
   name: 32,
-  gap: 9,
+  gap: 12,
 } as const;
 
 /** How far a robot's base stands from the edge of the belt. */

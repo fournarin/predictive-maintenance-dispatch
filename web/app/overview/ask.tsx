@@ -71,7 +71,7 @@ export function Ask({
         )}
       </p>
       {/* A forecast is said with its give-or-take wherever it is said (ADR-020). */}
-      {job?.eta_text && <p className="label">{job.eta_text}</p>}
+      {job?.eta_text && <p className="label ctl-eta">{job.eta_text}</p>}
       {proposal ? (
         <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} timezone={timezone} asking={asking} here={here} />
       ) : (
@@ -105,7 +105,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
   const others = one.others.map((person) => ({ ...person, ...find(person.user) })).sort((a, b) => Number(b.free) - Number(a.free) || a.until - b.until);
   const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free) : undefined;
   const rest = others.filter((person) => person !== spare);
-  const repair = job ? `ซ่อมราว ${minutesText(job.estimated_minutes)}` : null;
+  const repair = job ? `ซ่อมราว ${whole(minutesText(job.estimated_minutes))}` : null;
   return (
     <>
       <div className="ctl-cost">
@@ -117,7 +117,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
               <b>{lost}</b> คัน
             </p>
             <p className="label">
-              {`ที่จะเสีย ถ้าต้องหยุดเครื่องซ่อม${job ? ` ${minutesText(job.estimated_minutes)}` : ""}`}
+              {`ที่จะเสีย ถ้าต้องหยุดเครื่องซ่อม${job ? ` ${whole(minutesText(job.estimated_minutes))}` : ""}`}
               {station.bottleneck && station.buffer_units === 0 && " เพราะเป็นคอขวดที่ไม่มีรถสำรอง"}
             </p>
           </div>
@@ -157,7 +157,7 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
                     ? "ว่างอยู่ตอนนี้"
                     : busy.map((person) => `${crew.length > 1 ? `${person.name} ` : ""}อยู่ที่ ${person.on} ${freeAt(person.until, now, timezone)}`).join(" · "),
                   repair,
-                  job?.estimate_is_fallback ? "ประเมินคร่าว ๆ" : null,
+                  job?.estimate_is_fallback ? "ประเมินคร่าว\u00a0ๆ" : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -194,6 +194,9 @@ function Decide({ one, job, machine, station, people, now, timezone, asking, her
     </>
   );
 }
+
+/** "1 ชม. 30 นาที" is one amount: it is not split over two lines. */
+const whole = (text: string) => text.replaceAll(" ", "\u00a0");
 
 function Give({ ref_, user, label, note }: { ref_: string; user: string; label: string; note?: string }) {
   return (
