@@ -651,8 +651,8 @@
 }
 
 .ctl-cost {
-  margin-top: var(--s2);
-  padding-top: var(--s3);
+  margin-top: var(--s1);
+  padding-top: var(--s2);
   border-top: 1px solid var(--line);
 }
 
@@ -757,6 +757,11 @@
 
 .v3 .ctl-menu-panel .btn:hover {
   background: var(--bg-selected);
+}
+
+.ctl-aside {
+  display: grid;
+  gap: var(--s2);
 }
 
 .ctl-aside label {
