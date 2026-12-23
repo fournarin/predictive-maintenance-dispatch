@@ -24,7 +24,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
       <div className="ctl-shift-axis" aria-hidden="true">
         {ticks(start, end, Date.parse(from))
           // Clear of the clock's own label, and of the card's two edges.
-          .filter((one) => Math.abs(one - now) > (end - start) / 8 && one - start > (end - start) / 20 && end - one > (end - start) / 20)
+          .filter((one) => Math.abs(one - now) > (end - start) / 5.5 && one - start > (end - start) / 20 && end - one > (end - start) / 20)
           .map((one) => (
             <span key={one} style={{ left: at(one) }}>
               {clock(one, timezone)}

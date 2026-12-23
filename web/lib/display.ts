@@ -54,8 +54,9 @@ export function bandFor(one: Ticket): Band {
   // What kind of trouble first, then how much it matters. A bare "ปกติ" on a
   // fan already past its threshold read as "the machine is fine" (fourth
   // trial); the label never describes the machine as normal.
-  const what =
-    one.origin === "manual" ? "แจ้งซ่อม" : one.finding_kind === "detected" ? "เกินเกณฑ์แล้ว" : null;
+  // A switch has no threshold to be past: it is on or it is off.
+  const past = one.reading?.unit === "bool" ? "แจ้งเตือนแล้ว" : "เกินเกณฑ์แล้ว";
+  const what = one.origin === "manual" ? "แจ้งซ่อม" : one.finding_kind === "detected" ? past : null;
   if (one.severity === "critical" || one.severity === "high") {
     return { label: what ? `${what} · ด่วน` : "ด่วน", tone: "urgent" };
   }

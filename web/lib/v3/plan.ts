@@ -117,7 +117,14 @@ export function plan(lines: readonly (readonly PlanStation[])[], feeds: readonly
       }),
     };
   });
-  placed.forEach((line, row) => (line.link = link(placed, row, feeds[row] ?? null)));
+  placed.forEach((line, row) => {
+    const feed = feeds[row] ?? null;
+    line.link = link(placed, row, feed);
+    // The name of the station it joins keeps clear of the belt coming up beside it.
+    if (!feed || !line.link || line.back) return;
+    const into = placed[feed.row]!.stations[feed.station]!;
+    into.room = Math.min(into.room, 2 * (into.cx - line.link.mark.x - JOIN / 2));
+  });
   return { height: lines.length * ROW + Math.max(0, lines.length - 1) * PLAN.gap, lines: placed };
 }
 

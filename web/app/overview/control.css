@@ -61,6 +61,10 @@
   color: var(--ink);
 }
 
+.ctl-clock i {
+  font-style: normal;
+}
+
 
 .ctl-legend svg {
   fill: var(--ink);
@@ -638,7 +642,6 @@
   margin-bottom: var(--s1);
   font-weight: 600;
   line-height: 21px;
-  text-wrap: balance;
 }
 
 .ctl-bare svg {
@@ -647,6 +650,15 @@
 }
 
 /* Reasons to pick: one press each, and still a form without a script. */
+.ctl-whole {
+  white-space: nowrap;
+}
+
+.v3 .ctl-why legend {
+  margin-bottom: var(--s2);
+  padding: 0;
+}
+
 .ctl-why {
   display: flex;
   flex-wrap: wrap;
@@ -1159,6 +1171,10 @@
   .fp .fp-lost {
     font-size: 17px;
   }
+
+  .fp .fp-if {
+    font-size: 11.5px;
+  }
 }
 
 /* Under a desk's width: the question first, then the floor, which keeps its own scale and slides. */
@@ -1281,6 +1297,10 @@
 
   .ctl-said {
     bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .ctl-clock i {
+    display: none;
   }
 
   /* The device's own light and dark decides here; the clock needs the room. */

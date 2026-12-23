@@ -143,8 +143,8 @@ export function Signal({ title, trends, first, timezone, now, height = 124 }: { 
   );
 }
 
-/** The hour, and the date with it where a new day begins. */
+/** The hour, and the date instead of it where a new day begins. */
 function tick(at: number, before: number | null, timezone: string): string {
   const day = (ms: number) => new Intl.DateTimeFormat("th-TH", { timeZone: timezone, day: "numeric", month: "short" }).format(ms);
-  return before !== null && day(at) !== day(before) ? `${day(at)} ${clock(at, timezone)}` : clock(at, timezone);
+  return before !== null && day(at) !== day(before) ? (clock(at, timezone) === "00:00" ? day(at) : `${day(at)} ${clock(at, timezone)}`) : clock(at, timezone);
 }
