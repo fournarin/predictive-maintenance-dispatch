@@ -123,6 +123,8 @@ class LineConfig(BaseModel):
     # What the floor calls the line ("ตัวถังหลัก"), for the screens. A label,
     # never a key, like a station's name (ADR-156).
     name: str | None = Field(default=None, min_length=1)
+    # What moves along it, so the floor picture draws that and not a block (ADR-158).
+    carries: Literal["underbody", "body", "closures"] | None = None
     takt_seconds: float = Field(gt=0)
     stations: tuple[StationConfig, ...]
 

@@ -1,0 +1,937 @@
+/* The control room (ADR-158). Tokens only; colour only on a machine's state. */
+.ctl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: var(--s3);
+  padding: var(--s3);
+  min-height: calc(100dvh - var(--top-h));
+}
+
+.ctl-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.ctl-floor,
+.ctl-card,
+.ctl-side > .ctl-ask,
+.ctl-next {
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+.ctl-floor {
+  grid-column: 1 / -1;
+  padding: var(--s3) var(--s4) var(--s2);
+}
+
+.ctl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s6);
+  min-height: 28px;
+  margin-bottom: var(--s2);
+}
+
+.ctl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  list-style: none;
+}
+
+.ctl-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The floor's three shapes, small, for the legend and the queue. */
+.ctl-dot {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ctl-dot.over_threshold {
+  background: var(--danger-mark);
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.ctl-dot.predicted {
+  background: var(--warn-mark);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.ctl-dot.tight {
+  border: 2px solid var(--ink-3);
+  border-radius: 3px;
+}
+
+.ctl-dot.reported {
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 74%, 46% 74%, 14% 100%, 14% 74%, 0 74%);
+}
+
+/* ── the floor ───────────────────────────────────────────────────────── */
+.ctl-floor-scroll {
+  position: relative;
+}
+
+.fp {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: max(500px, calc(100dvh - 400px));
+  overflow: visible;
+}
+
+.fp text {
+  fill: var(--ink-3);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.fp .fp-line {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp .fp-name.tight {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp-belt {
+  fill: var(--belt);
+}
+
+.fp-ticks {
+  stroke: var(--belt-tick);
+  stroke-width: 1.5;
+}
+
+.fp-cell {
+  fill: var(--bg-surface);
+  stroke: var(--belt-tick);
+}
+
+.fp-cell.tight {
+  stroke: var(--ink-3);
+  stroke-width: 1.75;
+}
+
+.fp-car path {
+  fill: var(--car);
+  stroke: var(--steel-line);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.fp-car .fp-glass {
+  fill: var(--steel);
+}
+
+.fp-car .fp-open {
+  fill: none;
+}
+
+.fp-out {
+  fill: none;
+  stroke: var(--steel-line);
+  stroke-linecap: round;
+}
+
+.fp-in {
+  fill: none;
+  stroke: var(--arm);
+  stroke-linecap: round;
+}
+
+.fp-plate,
+.fp-turret {
+  fill: var(--plate);
+  stroke: var(--steel-line);
+  stroke-width: 1.25;
+}
+
+.fp-turret {
+  fill: var(--arm);
+}
+
+.fp-pin {
+  fill: var(--steel-line);
+}
+
+.fp-tool {
+  fill: none;
+  stroke: var(--steel-line);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* The machine itself carries its state, not only the tag over it. */
+.fp-m {
+  --arm: var(--steel);
+  --plate: var(--bg-surface);
+}
+
+.fp-m.over_threshold {
+  --arm: var(--danger-mark);
+  --plate: var(--danger-tint);
+  --steel-line: var(--danger);
+}
+
+.fp-m.predicted {
+  --arm: var(--warn-mark);
+  --plate: var(--warn-tint);
+  --steel-line: var(--warn);
+}
+
+.fp-m.reported {
+  --arm: var(--ink-3);
+  --plate: var(--bg-selected);
+  --steel-line: var(--ink);
+}
+
+.fp-m {
+  cursor: pointer;
+  outline: none;
+}
+
+.fp-hit {
+  fill: transparent;
+}
+
+.fp-m:hover .fp-plate {
+  stroke-width: 2.5;
+}
+
+.fp-badge path {
+  fill: var(--ink);
+  stroke: var(--bg-surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.fp-badge.over_threshold path:first-child {
+  fill: var(--danger-mark);
+}
+
+.fp-badge.predicted path:first-child {
+  fill: var(--warn-mark);
+}
+
+.fp-badge .fp-glyph {
+  fill: none;
+  stroke: var(--bg-surface);
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+.fp-badge.predicted .fp-glyph {
+  stroke: #14181b;
+}
+
+.fp-badge.reported .fp-glyph {
+  stroke-width: 2;
+}
+
+.fp .fp-tag {
+  fill: transparent;
+}
+
+.fp .fp-id {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.fp-m.on .fp-tag {
+  fill: var(--ink);
+}
+
+.fp-m.on .fp-id {
+  fill: var(--bg-surface);
+}
+
+.fp-m.on .fp-badge.reported path:first-child {
+  fill: var(--bg-surface);
+}
+
+.fp-m.on .fp-badge.reported .fp-glyph {
+  stroke: var(--ink);
+}
+
+.fp-m.on .fp-badge path:first-child {
+  stroke: none;
+}
+
+.fp-m:focus-visible .fp-tag {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+
+.fp-person {
+  fill: var(--ink);
+  stroke: var(--bg-surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+
+.ctl-tip {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  max-width: 260px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 6px));
+}
+
+.ctl-tip.below {
+  transform: translate(-50%, 6px);
+}
+
+/* ── the readings and the shift ──────────────────────────────────────── */
+.ctl-card {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  min-width: 0;
+}
+
+.v3 .ctl-card > h2 {
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.ctl-card h2 a {
+  text-decoration: none;
+}
+
+.sig-chart {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+.sig-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.v3 .sig-head h2 {
+  font-size: 15px;
+  line-height: 32px;
+}
+
+.sig-head h2 a {
+  text-decoration: none;
+}
+
+.sig-now {
+  white-space: nowrap;
+}
+
+.sig-now b {
+  font-size: 18px;
+}
+
+.sig-tabs {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.v3 .sig-tabs button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-badge);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.v3 .sig-tabs button:hover {
+  color: var(--ink);
+}
+
+.v3 .sig-tabs button[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sig-plot {
+  position: relative;
+  touch-action: pan-y;
+}
+
+/* A yes/no signal: grey while it says what it should, red while it does not. */
+.sig-ok {
+  fill: var(--steel);
+}
+
+.sig-bad {
+  fill: var(--danger-mark);
+}
+
+.sig-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sig-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.sig-limit {
+  stroke: var(--danger-mark);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.sig-ahead {
+  fill: none;
+  stroke: var(--warn-mark);
+  stroke-dasharray: 4 5;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.sig-band {
+  fill: var(--warn-mark);
+  opacity: 0.16;
+}
+
+.sig-limit-label {
+  position: absolute;
+  left: 0;
+  color: var(--danger);
+  font-size: var(--text-label);
+  line-height: 20px;
+  transform: translateY(2px);
+}
+
+.sig-limit-label.up {
+  transform: translateY(-22px);
+}
+
+.sig-band-label {
+  position: absolute;
+  bottom: 2px;
+  color: var(--warn);
+  font-size: var(--text-label);
+  line-height: 20px;
+  text-align: center;
+}
+
+.sig-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.sig-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+
+.sig-axis,
+.ctl-shift-axis {
+  position: relative;
+  height: 20px;
+  color: var(--ink-4);
+  font-size: var(--text-label);
+  line-height: 20px;
+}
+
+.sig-axis span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.ctl-shift {
+  --who: 148px;
+  position: relative;
+}
+
+.ctl-shift-axis {
+  margin-left: var(--who);
+}
+
+.ctl-shift-axis span {
+  position: absolute;
+}
+
+.ctl-shift ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctl-shift li {
+  display: grid;
+  grid-template-columns: var(--who) minmax(0, 1fr);
+  align-items: center;
+  min-height: 41px;
+  border-top: 1px solid var(--line);
+}
+
+.ctl-shift-who {
+  display: grid;
+  line-height: 20px;
+}
+
+.v3 .ctl-free {
+  color: var(--ok);
+}
+
+.ctl-shift-row {
+  position: relative;
+  height: 26px;
+}
+
+.v3 .ctl-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--r-badge);
+  background: var(--bg-selected);
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ctl-bar span {
+  padding: 0 2px;
+}
+
+.v3 .ctl-bar.now {
+  background: var(--ink);
+  color: var(--bg-surface);
+  font-weight: 600;
+}
+
+.v3 .ctl-bar.held,
+.v3 .ctl-bar.offered {
+  border: 1.5px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-3);
+}
+
+.v3 .ctl-bar.held {
+  border-style: solid;
+}
+
+.ctl-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--who) + (100% - var(--who)) * var(--at));
+  width: 1.5px;
+  background: var(--ink-3);
+  pointer-events: none;
+}
+
+.ctl-now b {
+  position: absolute;
+  top: 0;
+  padding: 0 5px;
+  border-radius: var(--r-badge);
+  background: var(--ink-3);
+  color: var(--bg-surface);
+  font-size: var(--text-label);
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ── the question ────────────────────────────────────────────────────── */
+.ctl-side {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  grid-template-rows: auto;
+  min-width: 0;
+}
+
+.ctl-ask {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4) var(--s5) var(--s4);
+}
+
+.ctl-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-2);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.ctl-kind > span {
+  width: 14px;
+  height: 14px;
+}
+
+.ctl-kind.over_threshold {
+  color: var(--danger);
+}
+
+.ctl-kind.predicted {
+  color: var(--warn);
+}
+
+.ctl-kind.over_threshold > span {
+  background: var(--danger-mark);
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.ctl-kind.predicted > span {
+  background: var(--warn-mark);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.ctl-kind.reported > span {
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 74%, 46% 74%, 14% 100%, 14% 74%, 0 74%);
+}
+
+.ctl-kind.normal > span {
+  display: none;
+}
+
+.v3 .ctl-ask > h2 {
+  font-size: 21px;
+  line-height: 31px;
+  text-wrap: balance;
+}
+
+.ctl-where {
+  color: var(--ink-3);
+}
+
+.ctl-cost {
+  margin-top: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.ctl-cost p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s2);
+  font-size: 17px;
+}
+
+.ctl-cost b {
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 60px;
+}
+
+.ctl-cost .label:empty {
+  display: none;
+}
+
+.ctl-who {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: var(--s1) 0;
+}
+
+.ctl-who svg {
+  flex: none;
+  fill: var(--ink-3);
+}
+
+.ctl-who p,
+.ctl-under p {
+  display: grid;
+}
+
+.ctl-who b,
+.ctl-under b {
+  font-size: 17px;
+}
+
+.v3 .ctl-go {
+  width: 100%;
+  min-height: 52px;
+  font-size: 17px;
+}
+
+.ctl-else {
+  display: flex;
+  gap: var(--s2);
+}
+
+.v3 .ctl-else > * {
+  flex: 1 1 auto;
+}
+
+.v3 .ctl-else .btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border-color: var(--line);
+  background: var(--bg-subtle);
+  font-weight: 500;
+}
+
+/* Everybody else, in a list over the page rather than in the row. */
+.ctl-else {
+  position: relative;
+}
+
+.v3 .ctl-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.ctl-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ctl-menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.v3 .ctl-menu-panel .btn {
+  justify-content: space-between;
+  border-color: transparent;
+  background: transparent;
+}
+
+.v3 .ctl-menu-panel .btn:hover {
+  background: var(--bg-selected);
+}
+
+.ctl-aside label {
+  display: grid;
+  gap: var(--s1);
+}
+
+.v3 .ctl-more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--s1);
+  min-height: 36px;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+
+.v3 .ctl-more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.ctl-under {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.ctl-steps {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ctl-steps i {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--bg-selected);
+}
+
+.ctl-steps i.done {
+  background: var(--steel-line);
+}
+
+.ctl-steps i.on {
+  background: var(--ink);
+}
+
+.ctl-steps span {
+  margin-left: var(--s2);
+  white-space: nowrap;
+}
+
+.ctl-next {
+  padding: var(--s3) var(--s2) var(--s2);
+}
+
+.v3 .ctl-next h2 {
+  padding: 0 var(--s3) var(--s1);
+}
+
+.ctl-queue {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v3 .ctl-queue a {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: start;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+  color: var(--ink);
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.v3 .ctl-queue a:hover {
+  background: var(--bg-subtle);
+}
+
+.v3 .ctl-queue a[aria-current="true"] {
+  background: var(--primary-tint);
+}
+
+.ctl-queue .ctl-dot {
+  margin-top: 4px;
+}
+
+.ctl-queue-t {
+  display: grid;
+  text-wrap: pretty;
+}
+
+.ctl-queue-n {
+  display: grid;
+  justify-items: end;
+}
+
+.ctl-queue-n b {
+  font-size: 17px;
+}
+
+/* What the gate is holding back (ADR-011), in its own sentence. */
+.v3 .ctl-held {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s1);
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ctl-held > span {
+  display: grid;
+}
+
+/* Under a desk's width: the question first, then the floor, which keeps its own scale and slides. */
+@media (max-width: 1279px) {
+  .ctl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ctl-side {
+    grid-row: 1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  }
+
+  .ctl-side > .bd3-callout {
+    grid-column: 1 / -1;
+  }
+
+  .ctl-floor-scroll {
+    overflow-x: auto;
+  }
+
+  .fp {
+    min-width: 992px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ctl {
+    gap: var(--s2);
+    padding: var(--s2);
+  }
+
+  .ctl-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+
+  .v3 .ctl-go {
+    min-height: 56px;
+  }
+
+  .v3 .ctl-else .btn {
+    min-height: 56px;
+  }
+
+  .v3 .sig-tabs button {
+    min-height: 44px;
+  }
+
+  .ctl-shift {
+    --who: 96px;
+  }
+}
