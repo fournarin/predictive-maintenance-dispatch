@@ -11,6 +11,19 @@ import { as, one, workingJob } from "./world";
  * delivered when it comes back.
  */
 
+test("the job and a step fit the smallest phone, with the next press in reach", async ({ browser }) => {
+  const { ref, user } = workingJob();
+  const { context, page } = await as(browser, user, { width: 360, height: 640 });
+  for (const path of ["/work", `/work/${ref}/steps`]) {
+    await page.goto(path);
+    const act = page.locator(".tk-act .btn");
+    await expect(act).toBeInViewport({ ratio: 1 });
+    expect((await act.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  }
+  await context.close();
+});
+
 test("a technician works the isolation job through to closed, closing offline", async ({ browser }) => {
   const { ref, user } = workingJob();
   test.setTimeout(300_000);
@@ -50,18 +63,5 @@ test("a technician works the isolation job through to closed, closing offline", 
     .catch(() => undefined);
   await expect(page.locator("body")).toContainText("ส่งการปิดงานแล้ว");
   expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("closed");
-  await context.close();
-});
-
-test("the job and a step fit the smallest phone, with the next press in reach", async ({ browser }) => {
-  const { ref, user } = workingJob();
-  const { context, page } = await as(browser, user, { width: 360, height: 640 });
-  for (const path of ["/work", `/work/${ref}/steps`]) {
-    await page.goto(path);
-    const act = page.locator(".tk-act .btn");
-    await expect(act).toBeInViewport({ ratio: 1 });
-    expect((await act.boundingBox())!.height).toBeGreaterThanOrEqual(56);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  }
   await context.close();
 });
