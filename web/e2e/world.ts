@@ -20,8 +20,7 @@ export const PASSWORDS: Record<string, string> = {
   "op-1": "demo-operator",
   "sup-1": "demo-supervisor",
   "tech-1": "demo-technician",
-  "tech-2": "demo-technician-2",
-  "tech-3": "demo-technician-3",
+  ...Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`tech-${index + 2}`, `demo-technician-${index + 2}`])),
   "eng-1": "demo-engineer",
 };
 
@@ -53,15 +52,15 @@ export function run(statement: string): void {
 }
 
 /**
- * The job the seed leaves under way, with a step that isolates energy. Which
- * machine it is depends on the round that placed it, so it is looked up, not
- * named.
+ * The job under way with a step that isolates energy, the one with the least of
+ * it done. Which machine it is depends on the round that placed it, so it is
+ * looked up, not named.
  */
 export function workingJob(): { ref: string; user: string } {
   const [ref, user] = one(
-    `SELECT work_order_ref || ':' || (assignees->0->>'user') FROM work_order
-      WHERE status = 'in_progress' AND jsonb_path_exists(playbook_snapshot, '$[*].isolation_points[*]')
-      ORDER BY work_order_ref LIMIT 1`,
+    `SELECT w.work_order_ref || ':' || (w.assignees->0->>'user') FROM work_order w
+      WHERE w.status = 'in_progress' AND jsonb_path_exists(w.playbook_snapshot, '$[*].isolation_points[*]')
+      ORDER BY (SELECT count(*) FROM step_confirmation c WHERE c.work_order_ref = w.work_order_ref), w.work_order_ref LIMIT 1`,
   ).split(":");
   return { ref: ref!, user: user! };
 }

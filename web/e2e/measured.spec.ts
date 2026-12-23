@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
+import { throughTheSteps } from "./steps";
 import { as, axe, one } from "./world";
 
 /**
@@ -37,11 +38,8 @@ test("a measured step: 7.5 against 4-6 mm is out of spec and leads to the correc
   const { context, page } = await as(browser, user, { width: 390, height: 844 });
   const next = page.locator(".done-btn form button.btn.pri");
 
-  await page.goto(`/work/${ref}/steps?step=1`);
-  for (let n = 1; n < step; n += 1) {
-    await next.click();
-    await page.waitForURL(new RegExp(`step=${n + 1}(&|$)`));
-  }
+  // The seed leaves this job standing at the step that measures.
+  await page.goto(`/work/${ref}/steps?step=${step}`);
 
   const measure = page.getByRole("region", { name: `บันทึกค่าของขั้นที่ ${step}` });
   await expect(measure).toContainText("4–6 mm");
@@ -81,21 +79,11 @@ test("a measured step: 7.5 against 4-6 mm is out of spec and leads to the correc
   await expect(next).toHaveText(`ข้ามขั้นนี้ ไปขั้นที่ ${step + 2}`);
   await page.goto(`/work/${ref}/steps?step=${step + 2}`);
 
-  // The rest of the procedure, then close.
-  for (let guard = 0; guard < 20; guard += 1) {
-    const close = page.getByRole("link", { name: "ครบทุกขั้น ปิดงาน" });
-    if ((await close.count()) > 0) {
-      await close.click();
-      break;
-    }
-    // A tap redraws the page on the next step's URL; wait for it, not for the old button.
-    const before = page.url();
-    await next.click();
-    await page.waitForURL((url) => url.toString() !== before);
-  }
+  // The rest of the procedure, locks off included, then close.
+  await throughTheSteps(page, ref);
   await page.waitForURL(/\/close/);
   await page.locator("label.ch:has(input[name=outcome][value=fixed])").click();
-  // The lock answer the register allows: no lock was recorded on this job, so only "not isolated" is open.
+  // The lock answer the register allows, whichever it is.
   await page.locator("label.ch:has(input[name=lock_state]:not([disabled]))").first().click();
   await page.locator(".submit button[type=submit]").click();
   await page.getByRole("button", { name: "ยืนยันปิดงาน" }).click();

@@ -9,7 +9,8 @@ test("the engineer reads a draft beside its page and sends it back", async ({ br
   const { id, pages, quoted } = fileDraft();
   const { context, page } = await as(browser, "eng-1", DESK);
 
-  await page.goto("/review");
+  // The queue is read one machine model at a time.
+  await page.goto(`/review?model=${encodeURIComponent(one(`SELECT machine_model FROM playbook_proposal WHERE proposal_id = ${id}`))}`);
   await expect(page.getByRole("heading", { level: 1, name: "ตรวจขั้นตอน" })).toBeVisible();
   await expect(page.locator(`a[href="/review/${id}"]`).first()).toBeVisible();
 
