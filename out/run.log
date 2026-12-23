@@ -2,6 +2,7 @@ ok 01-light 200 /overview?m=MC-208  height 908
 02-dark eval: "dark"
 ok 02-dark 200 /overview?m=MC-208  height 908
 ok 03-forecast 200 /overview?m=MC-207  height 908
+ok 06-behind-a-late-job 200 /overview?m=MC-106  height 908
 04-under-repair-dark eval: "dark"
 ok 04-under-repair-dark 200 /overview?m=MC-305  height 908
 ok 05-normal-machine 200 /overview?m=MC-101  height 908
@@ -33,7 +34,7 @@ ok p16-manual 200 /work/WO-000392/manual?doc=ca1a406f2a2e73d80b6b122ee20b7864341
 ok p17-offline 200 /work/WO-000392/steps?step=2  height 1408
 ok p18-after-off 200 /work/WO-000392/steps?step=2  height 1521
 ok p19-other-job 200 /work  height 2337
-ok p20-other-step 200 /work/WO-000391/steps  height 1344
+ok p20-other-step 200 /work/WO-000391/steps  height 1416
 ok p21-nothing 200 /work  height 844
 ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 908
 ok p22-new-job 200 /work  height 1861
