@@ -29,14 +29,20 @@ them, people walking between them, and a clock.
    when their order there is in progress, and is drawn as an outline when they
    have been sent and have not started. What travels on a belt comes from
    `carries` in `plant.yaml`; a line without it carries nothing. Nothing on the
-   picture moves, because a moving belt would claim a rate nobody measures.
+   picture moves, because a moving belt would claim a rate nobody measures. A
+   line that delivers into a station of another says so with `feeds`, and its
+   belt is drawn joining it; a line without it stands alone.
 3. **A stop shows its cost where it lands.** With a proposal selected, the belt
    after that station is tinted and the line's name carries the cars lost, the
-   same number as the panel. It is amber while the fault is a forecast.
+   same number as the panel, under the words "ถ้าหยุด": beside a line's name a
+   bare minus was read as what it is already behind by. It is amber while the
+   fault is a forecast.
 4. **One question at a time, beside the picture.** The panel says what is wrong,
    what a stop costs, who is proposed and why, and has one primary button. The
    list under it holds the other questions and the orders nobody has, each with
    the reason the dispatch round gave. No screen writes that reason (REQ-G-12).
+   A job with no approved steps says above the button that nobody has approved a
+   point to lock, and still says it once somebody has been sent.
 5. **The shift lead opens the app here.** `/board` keeps the full list, the held
    work, the locks and the overrides (ADR-093 changes only in which comes first).
 6. **One bar across the top replaces the sidebar.** The floor needs the width.
@@ -57,6 +63,15 @@ them, people walking between them, and a clock.
     pressing again. A page that cannot be drawn at all says the same.
 11. **The health panel is on `/machines`,** where somebody looking at a machine
     over weeks already is.
+12. **A chart is drawn from the readings, not from its own points.** A switch is
+    two levels and a level is a line, on one frame. When a reading went past its
+    limit comes from `past_since`, the first reading of the run still going: a
+    chart point carries its bucket's start, which put a door's warning minutes
+    before the reading that gave it, beside a queue that said otherwise.
+13. **An estimate that has run out is said to have run out.** Past it, the shift
+    chart shows the step the job is on and hatches the share of the estimate its
+    remaining steps were priced at, and what comes next is laid after that. The
+    time a person is free is then not given, because nobody knows it.
 
 ## Rejected
 
@@ -71,7 +86,7 @@ them, people walking between them, and a clock.
 
 ## Consequences
 
-- `plant.yaml` gains the optional `carries` on a line. Existing files load as
+- `plant.yaml` gains the optional `carries` and `feeds` on a line. Existing files load as
   they were.
 - The other screens inherit the tokens, the bar and both themes at once, and
   move to this look one at a time.

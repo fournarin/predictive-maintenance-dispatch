@@ -113,7 +113,7 @@ export default async function OverviewPage({
           ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว`
         : params.brought
           ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว รอระบบเสนอช่าง`
-        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว${about?.steps.length === 0 ? " อย่าลืมขอจุดล็อกจากวิศวกร" : ""}`;
+        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว${about?.steps.length === 0 ? " ต้องได้จุดล็อกก่อนเข้าเซลล์" : ""}`;
 
   return (
     <DeskShell
@@ -170,7 +170,7 @@ export default async function OverviewPage({
                     ส่งแล้ว ยังไม่เริ่ม
                   </li>
                 )}
-                {stopped && <li><span className={`ctl-key dry ${stopped.state}`} aria-hidden="true" />งานขาดถ้าหยุด</li>}
+                {stopped && <li><span className={`ctl-key dry ${stopped.state}`} aria-hidden="true" />ขาดงานถ้าเครื่องหยุด</li>}
               </ul>
             </header>
             <FloorHover selected={id} machines={Object.fromEntries([...places].map(([key, one]) => [key, { machine: one.machine, station: one.station.name }]))}>

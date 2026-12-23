@@ -32,9 +32,13 @@ do I go, what can hurt me there, what do I do next.
    (ISO 3864-2 and ANSI Z535.4 grade the words). The same card stands on the job
    page, before the walk, and on every step that carries a hazard. No other card
    on these pages has a coloured top, so it cannot be mistaken for one. It is
-   made only of marks an engineer put on approved steps (REQ-H-02).
+   made only of marks an engineer put on approved steps (REQ-H-02). What to lock
+   is in the band itself, so the shortest phone says it before any scrolling.
 3. **One button, held at the thumb.** It stays at the foot of the screen however
    far the page is scrolled, and it says what it does: "ทำต่อขั้น 2 ตัดพลังงาน".
+   While a job is under way it is the first one shown, whatever has been sent
+   since: a page that moved the running job, with its locks on, down a list was
+   found by the browser tests.
 4. **A lock is never confirmed from that button.** Each switch and each lock is
    pressed on its own tile, in its own place on the page. While one is missing
    the button only takes the reader to it. A pinned button that confirmed the
@@ -45,13 +49,25 @@ do I go, what can hurt me there, what do I do next.
    the first line.
 6. **Reading ahead is allowed, doing ahead is not.** A step opened before the
    locks of an earlier one says so above its instruction, in red, and its button
-   goes back to the step that is missing. The API refuses either way.
+   goes back to the step that is missing. The API refuses either way. The rail
+   outlines in red a step that is behind and not confirmed; behind is not done.
 7. **The head says one thing.** The page's name and the time on the job page; on
    a step, "ขั้นที่ 2 จาก 10" and the machine under it. The rail under it shows
    how far, and needs no legend.
 8. **The rest is a list.** All steps, messages, what was repaired here before,
    hand over, close, disagree and print are rows under the button, each a page
    of its own with the way back.
+9. **No approved steps is a danger, not an empty page.** The same card says that
+   nobody has approved steps or a point to lock, who to ask, and not to open or
+   enter anything until they have said. It never fills the gap (REQ-H-08).
+10. **A lock that is on and not recorded has a way out.** The network drops
+    between two taps, and the closing and handover forms then offered only untrue
+    answers. The first choice there is to go and record it, and "not isolated"
+    says that no lock of mine is on the machine as well.
+11. **Offline, a point cannot look confirmable.** Its tile is greyed and the foot
+    of the page says to wait, because a confirmation is never queued.
+12. **A handover says what is done and what is not.** "Got to step 2" was read
+    as step 2 done, and step 2 is where the energy goes off.
 
 ## Rejected
 
