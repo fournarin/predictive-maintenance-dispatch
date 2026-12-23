@@ -1,8 +1,8 @@
-the demo plant, as of 2026-12-24 00:57 plant time
+the demo plant, as of 2026-12-24 00:59 plant time
   3 lines, 20 stations, 40 machines
   12 technicians on three shifts, 4 approved procedures
   21 days of work, the last 26 h with readings
-  work orders   396: 388 closed, 3 in_progress, 4 proposed, 1 queued
+  work orders   395: 387 closed, 3 in_progress, 4 proposed, 1 queued
   for review    2
 
 sign in as (all invented, for a demo only):
@@ -24,4 +24,4 @@ sign in as (all invented, for a demo only):
   tech-11  technician  demo-technician-11
   tech-12  technician  demo-technician-12
 
-23 s
+17 s
