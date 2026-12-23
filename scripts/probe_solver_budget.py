@@ -54,7 +54,11 @@ def main() -> int:
             continue
         for label, parameters in BUDGETS:
             built = planner._build(
-                shift.jobs, available=shift.available, left=shift.left, horizon=shift.horizon
+                shift.jobs,
+                available=shift.available,
+                left=shift.left,
+                busy=shift.busy,
+                horizon=shift.horizon,
             )
             solver = cp_model.CpSolver()
             solver.parameters.num_workers = 1

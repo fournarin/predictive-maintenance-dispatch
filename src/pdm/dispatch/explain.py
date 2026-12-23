@@ -201,7 +201,11 @@ class Explainer:
             )
 
         built = _build(
-            shift.jobs, available=shift.available, left=shift.left, horizon=shift.horizon
+            shift.jobs,
+            available=shift.available,
+            left=shift.left,
+            busy=shift.busy,
+            horizon=shift.horizon,
         )
         starts = {one.ref: one.starts_in_minutes for one in self.plan.placed}
         if ref not in starts:
@@ -266,7 +270,11 @@ class Explainer:
         assert shift.jobs is not None
 
         forced = _build(
-            shift.jobs, available=shift.available, left=shift.left, horizon=shift.horizon
+            shift.jobs,
+            available=shift.available,
+            left=shift.left,
+            busy=shift.busy,
+            horizon=shift.horizon,
         )
         mine = forced.starts[ref]
         for other in shift.jobs:
