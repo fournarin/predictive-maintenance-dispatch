@@ -119,6 +119,9 @@ html[data-theme="dark"] .v3 {
   --danger: #ffaaa3;
   --danger-tint: #371617;
   --danger-mark: #ff5c52;
+  /* The belt past a stop: a deeper red, because the mark's own turns brown over a dark belt. */
+  --dry: #d6232a;
+  --dry-a: 0.34;
   --warn: #ffcb7d;
   --warn-tint: #33240c;
   --warn-mark: #f5a524;
@@ -164,6 +167,9 @@ html[data-theme="dark"] .v3 {
     --danger: #ffaaa3;
     --danger-tint: #371617;
     --danger-mark: #ff5c52;
+  /* The belt past a stop: a deeper red, because the mark's own turns brown over a dark belt. */
+  --dry: #d6232a;
+  --dry-a: 0.34;
     --warn: #ffcb7d;
     --warn-tint: #33240c;
     --warn-mark: #f5a524;

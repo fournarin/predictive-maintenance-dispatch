@@ -193,15 +193,22 @@
   font-size: 22px;
 }
 
-/* The one button, at the thumb. */
+/* The one button, at the thumb: in the same place on every page of the job, however short the page is. */
 .v3.phone .tk-act {
-  position: sticky;
+  position: fixed;
+  right: 0;
   bottom: 0;
+  left: 0;
   z-index: 4;
-  margin: 12px -16px 0;
+  max-width: 600px;
+  margin: 0 auto;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg-surface);
+}
+
+.v3.phone .wrap:has(> .tk-act) {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom));
 }
 
 .v3.phone .tk-act .btn {
@@ -247,8 +254,33 @@
   }
 }
 
-.v3.phone .tk-act .miss {
-  margin: 0 0 8px;
+.v3.phone .tk-act .miss,
+.v3.phone .hand .miss {
+  margin: 8px 0 0;
+}
+
+/* Not ready until the lock question has its answer. */
+.v3.phone form:has(input[name="lock_state"]:checked) .hand .miss {
+  display: none;
+}
+
+.v3.phone form:not(:has(input[name="lock_state"]:checked)) .hand .btn {
+  background: var(--bg-surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+/* No network: a point cannot be confirmed, so its tile does not look or act as if it could. */
+html[data-offline] .online-only {
+  display: none !important;
+}
+
+html[data-offline] .v3.phone .seqn form :is(.ch, input) {
+  border-color: transparent;
+  background: var(--bg-selected);
+  color: var(--ink-3);
+  font-weight: 400;
+  pointer-events: none;
 }
 
 /* Under the bar, edge to edge: how far along, then what is locked. */
@@ -379,20 +411,23 @@
   -webkit-line-clamp: 2;
 }
 
-/* The signs beside a step in the list, at the size of its signal word. */
-.v3.phone .v3-stepcard .tk-doing {
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 4px;
+/* Down the left of the list: the step's number, whether it is done, and its signs. */
+.v3.phone .v3-stepcard-n {
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  gap: 6px;
 }
 
-.v3.phone .v3-stepcard .tk-doing .sig {
-  margin: 0;
-}
-
-.v3.phone .v3-stepcard .tk-doing svg {
+.v3.phone .v3-stepcard-n svg {
   width: 32px;
   height: 28px;
+}
+
+.v3.phone .v3-stepcard-n svg.lucide {
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
 }
 
 /* A surface needs an edge only where the page behind it is nearly its own colour. */
@@ -408,4 +443,10 @@ html[data-theme="dark"] .v3.phone :is(.tk-card, .v-card, .rows, .v3-stepcards) {
 
 .v3.phone .pts.one {
   margin-top: 12px;
+}
+
+/* A hint in an empty box is read in the same light as everything else. */
+.v3.phone ::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
 }

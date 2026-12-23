@@ -5,8 +5,10 @@ import { NotThere, Shell } from "@/app/ui/shell";
 import { PhoneFrame } from "@/app/ui/v2/frame";
 import { LockBar } from "@/app/ui/v2/signs";
 import { HandoverForm } from "@/app/work/[ref]/handover/handover-form";
+import { ENERGY_WORD, whoFor } from "@/app/work/[ref]/steps/energy";
 import type { LockContext } from "@/app/work/[ref]/close/close-form";
 import { plantTime } from "@/lib/display";
+import { firstUnfinished } from "@/lib/energy";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { currentRound, lockStep, ticketAt } from "@/lib/work";
@@ -49,6 +51,11 @@ export default async function HandoverPage({
     restoreLeft: null,
   };
 
+  // "Got to step 2" was read as "step 2 is done", and step 2 is where the energy goes off: say which is which.
+  const open = total > 0 ? (firstUnfinished(job.steps, job.confirmations ?? [], at, new Date(), whoFor(job, account.user))?.number ?? at) : at;
+  const word = ENERGY_WORD[job.steps[open - 1]?.kind ?? "normal"];
+  const doneTo = `${open > 1 ? `ทำแล้ว ${open - 1} จาก ${total} ขั้น` : `ยังไม่ได้ทำ จาก ${total} ขั้น`} ขั้นที่ ${open}${word ? ` ${word}` : ""} ยังไม่เสร็จ`;
+
   return (
     <PhoneFrame
       top={
@@ -64,8 +71,8 @@ export default async function HandoverPage({
       }
     >
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
-      {total > 0 && <p className="when">{`อยู่ที่ขั้น ${at} จาก ${total}`}</p>}
-      <HandoverForm workOrder={job.ref} locks={locks} note={total > 0 ? `ถึงขั้นที่ ${at} จาก ${total} · ` : ""} />
+      {total > 0 && <p className="when">{doneTo}</p>}
+      <HandoverForm workOrder={job.ref} locks={locks} note={total > 0 ? `${doneTo} · ` : ""} />
     </PhoneFrame>
   );
 }

@@ -16,7 +16,7 @@ test("the job and a step fit the smallest phone, with the next press in reach", 
   const { context, page } = await as(browser, user, { width: 360, height: 640 });
   for (const path of ["/work", `/work/${ref}/steps`]) {
     await page.goto(path);
-    const act = page.locator(".tk-act .btn");
+    const act = page.locator(".tk-act :is(.btn, a.tk-up)");
     await expect(act).toBeInViewport({ ratio: 1 });
     expect((await act.boundingBox())!.height).toBeGreaterThanOrEqual(56);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
