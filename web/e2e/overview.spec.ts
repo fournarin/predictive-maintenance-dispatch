@@ -23,6 +23,16 @@ test("the lead sends the first job from the floor, and sets the next aside", asy
   await expect(page.locator(".ctl-said")).toContainText("ส่งงาน MC-");
   await expect(form.locator("input[name=ref]")).not.toHaveValue(ref);
 
+  // Sent to the wrong person: taken back while nobody has started (ADR-160), then sent again.
+  await page.locator(".ctl-said").getByRole("button", { name: "เรียกงานกลับ" }).click();
+  await page.waitForURL(/back=/);
+  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).not.toBe("assigned");
+  await page.goto(`/overview?wo=${ref}`);
+  await expect(form.locator("input[name=ref]")).toHaveValue(ref);
+  await form.locator(".ctl-go").click();
+  await page.waitForURL(/confirmed=/);
+  expect(one(`SELECT status FROM work_order WHERE work_order_ref = '${ref}'`)).toBe("assigned");
+
   const next = await form.locator("input[name=ref]").inputValue();
   const reason = `e2e: รอพักเที่ยง ${Date.now()}`;
   await page.locator(".ctl-ask").getByRole("link", { name: "พักงานไว้" }).click();
@@ -56,7 +66,7 @@ test("one screen on a desk, and no sideways scroll on a phone", async ({ browser
   // The list of jobs stays put from one job to the next.
   const list = desk.page.locator(".ctl-next");
   const before = (await list.boundingBox())!.y;
-  await list.locator("a").nth(1).click();
+  await list.locator(".ctl-queue a").nth(1).click();
   await desk.page.waitForURL(/wo=/);
   expect(Math.abs((await list.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
   await desk.context.close();
