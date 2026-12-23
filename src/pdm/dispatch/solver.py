@@ -43,8 +43,10 @@ from pdm.contracts import (
     Technician,
     UserId,
     WorkOrderOrigin,
+    WorkOrderStatus,
 )
 from pdm.dispatch.domain import (
+    TAKEN,
     Band,
     Placement,
     Queued,
@@ -194,8 +196,7 @@ def _shift(
     )
     minutes = dict(assignments)
     left = capacity_left(available, minutes, queue) if available else {}
-    # The other half of the same subtraction: what is on somebody now.
-    busy = {user: max(0, minutes.get(user, 0) - spare) for user, spare in left.items()}
+    busy = _work_in_hand(available, queue)
     # To the end of the shift of whoever still has minutes to give.
     horizon = max((busy[user] + spare for user, spare in left.items() if spare > 0), default=0)
 
@@ -238,6 +239,23 @@ class _Job:
     # Who put this job down after a handover; the solver does not hand it back
     # to them (ADR-126), as greedy does not.
     excluded: frozenset[UserId] = frozenset()
+
+
+def _work_in_hand(people: Sequence[Technician], queue: Sequence[Queued]) -> dict[UserId, int]:
+    """Minutes of work released to each person and not finished.
+
+    Narrower than what `capacity_left` subtracts, on purpose. An offer nobody has
+    answered takes its minutes out of the shift (ADR-071 §3) and has started no
+    clock: counting it here would send the bottleneck's repair to somebody
+    mid-job because the free person had been offered a rattle first (ADR-159).
+    """
+    busy = {person.user: 0 for person in people}
+    for item in queue:
+        if item.order.status in TAKEN and item.order.status is not WorkOrderStatus.PROPOSED:
+            for assignee in item.order.assignees:
+                if assignee.user in busy:
+                    busy[assignee.user] += item.order.estimated_minutes
+    return busy
 
 
 def _job(item: Queued, score: float, config: Config) -> _Job:

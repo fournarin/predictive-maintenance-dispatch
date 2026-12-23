@@ -378,6 +378,24 @@ class TestTheConstraints:
         assert [one.user for one in placed.assignees] == [BEN]
         assert placed.starts_in_minutes == 0
 
+    def test_an_unanswered_offer_does_not_make_somebody_busy(self) -> None:
+        """ADR-159. Ben has been offered a small job and is standing free; Ana is mid-job.
+        The bottleneck goes to Ben: his offer takes minutes and has started nothing."""
+        queue = [
+            _queued(
+                "WO-MINE", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            ),
+            _queued(
+                "WO-OFFER", _order(minutes=90, status=WorkOrderStatus.PROPOSED, assignees=(BEN,))
+            ),
+            _queued("WO-NEW", _order(machine_id=BOTTLENECK, minutes=90)),
+        ]
+        plan = _planned(queue, technicians=_people(ANA, BEN), roster=[(ANA, 400), (BEN, 400)])
+
+        [placed] = plan.placed
+        assert [one.user for one in placed.assignees] == [BEN]
+        assert placed.starts_in_minutes == 0
+
     def test_a_busy_persons_job_still_ends_inside_their_shift(self) -> None:
         """Ninety minutes left after her sixty: one ninety-minute job fits and it starts at 60."""
         queue = [

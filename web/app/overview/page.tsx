@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
 import Link from "next/link";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
@@ -13,7 +13,7 @@ import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { clock } from "@/lib/v3/shift";
-import { proposals, ticketAt } from "@/lib/work";
+import { currentRound, proposals, ticketAt } from "@/lib/work";
 
 import { Ask, Queue, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
@@ -46,7 +46,7 @@ export default async function OverviewPage({
     );
   }
   const params = await searchParams;
-  const [floor, offered] = await Promise.all([readFloor(), proposals()]);
+  const [floor, offered, round] = await Promise.all([readFloor(), proposals(), currentRound()]);
   const tz = floor.timezone;
   const jobs = await mapLimit(offered, API_PARALLEL, async (one) => ({ one, job: await ticketAt(one.ref) }));
   const waiting = jobs
@@ -171,6 +171,15 @@ export default async function OverviewPage({
           <section className="ctl-next" aria-labelledby="next-h">
             <h2 id="next-h">{waiting.length > 0 ? `รอคุณตัดสินใจ ${waiting.length} เรื่อง` : "ไม่มีเรื่องรอคุณตัดสินใจ"}</h2>
             <Queue waiting={waiting} selected={id} href={href} />
+            {round.held.length > 0 && (
+              <Link className="ctl-held" href="/board">
+                <span>
+                  {`ระบบกันไว้ก่อน ${round.held.length} งาน`}
+                  <span className="label">{round.summary}</span>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
           </section>
         </aside>
       </div>

@@ -91,6 +91,11 @@ export function Signal({ title, trends, first, timezone, height = 132 }: { title
           {view.band && last && <path className="sig-ahead" d={`M${view.x(last.t)} ${view.y(last.v!)}L${view.band.x + view.band.width / 2} ${view.limit}`} />}
         </svg>
         {!yesNo && <span className={view.limit > 80 ? "sig-limit-label up" : "sig-limit-label"} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
+        {view.band && view.band.width > 260 && (
+          <span className="sig-band-label" style={{ left: `${view.band.x / 10}%`, width: `${view.band.width / 10}%` }}>
+            คาดว่าถึงเกณฑ์ช่วงนี้
+          </span>
+        )}
         {point?.v != null && (
           <>
             <span className="sig-cross" style={{ left: `${view.x(point.t) / 10}%` }} />

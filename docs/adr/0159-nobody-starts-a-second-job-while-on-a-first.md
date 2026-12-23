@@ -29,8 +29,11 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
    on them.** A new job starts no earlier than that and still ends inside their
    shift. The horizon is the end of the shift, and the greedy plan handed to the
    solver as its first solution is laid out from the same minute.
-2. The minutes on somebody are the full estimates of the jobs they hold, as
-   `capacity_left` already counts them. Time already spent on a running job is
+2. The minutes on somebody are the full estimates of the jobs released to them,
+   which is less than `capacity_left` subtracts: an offer nobody has answered
+   still takes its minutes out of the shift (ADR-071 §3), and it has started no
+   clock. Otherwise the free person offered a small job first is as busy as the
+   one under a machine, and the bottleneck goes to the second. Time already spent on a running job is
    not taken off: the record says when it started and not how much remains, and
    the gate and the plan have to subtract the same thing.
 3. **Every proposal waiting for an answer is scored together when the list is
@@ -51,7 +54,7 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
 ## Tests
 
 `tests/dispatch/test_the_solver.py`: a job starts at minute 60 behind a
-sixty-minute one; the free person is chosen over the busy one who sorts first;
-nothing is planned past the end of a busy person's shift.
+sixty-minute one; the free person is chosen over the busy one who sorts first,
+also when that free person has an unanswered offer; nothing is planned past the end of a busy person's shift.
 `tests/api/test_the_confirmation_screen.py`: two proposals from two rounds come
 back in one order, whatever score each was frozen with.
