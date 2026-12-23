@@ -18,6 +18,7 @@ from pdm.dispatch.domain import (
     downtime_or_unknown,
     downtime_units,
     load_ratio,
+    minutes_left,
 )
 from pdm.dispatch.explain import Answer, Explainer, Reason
 from pdm.dispatch.solver import schedule
@@ -39,5 +40,6 @@ __all__ = [
     "downtime_or_unknown",
     "downtime_units",
     "load_ratio",
+    "minutes_left",
     "schedule",
 ]

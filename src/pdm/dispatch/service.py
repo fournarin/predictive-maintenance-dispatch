@@ -37,7 +37,7 @@ from pdm.contracts import (
     shift_at,
 )
 from pdm.dispatch import repo
-from pdm.dispatch.domain import Queued, Round, cars_or_unknown, dispatch
+from pdm.dispatch.domain import Queued, Round, cars_or_unknown, dispatch, minutes_left
 from pdm.dispatch.proposals import Proposal, ProposalState
 from pdm.dispatch.solver import schedule
 from pdm.platform.clock import Clock
@@ -235,6 +235,11 @@ class DispatchRounds:
                 created_at=created_at,
                 released=ref in let_through,
                 set_aside=aside.get(ref),
+                remaining_minutes=(
+                    minutes_left(order, now=now, step=work_repo.step_reached(conn, ref))
+                    if order.status is WorkOrderStatus.IN_PROGRESS
+                    else None
+                ),
             )
             for ref, order, created_at in work_repo.open_orders(conn)
         ]

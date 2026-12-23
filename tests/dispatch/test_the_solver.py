@@ -42,8 +42,10 @@ from pdm.contracts import (
     WorkOrder,
     WorkOrderOrigin,
     WorkOrderStatus,
+    WorkSegment,
 )
 from pdm.dispatch import Queued, Round, dispatch, schedule
+from pdm.dispatch.domain import minutes_left
 from pdm.platform.config import load_config
 
 NOW = datetime(2026, 3, 3, 8, 0, tzinfo=UTC)
@@ -395,6 +397,38 @@ class TestTheConstraints:
         [placed] = plan.placed
         assert [one.user for one in placed.assignees] == [BEN]
         assert placed.starts_in_minutes == 0
+
+    def test_who_is_free_first_is_read_from_what_is_left_of_their_job(self) -> None:
+        """Ana's short job stalled on step two of ten; Ben's long one is nearly done (ADR-159)."""
+        ana = _queued(
+            "WO-ANA", _order(minutes=25, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+        ).model_copy(update={"remaining_minutes": 23})
+        ben = _queued(
+            "WO-BEN", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(BEN,))
+        ).model_copy(update={"remaining_minutes": 10})
+        new = _queued("WO-NEW", _order(machine_id=BOTTLENECK, minutes=45))
+        plan = _planned(
+            [ana, ben, new], technicians=_people(ANA, BEN), roster=[(ANA, 400), (BEN, 400)]
+        )
+
+        [placed] = plan.placed
+        assert [one.user for one in placed.assignees] == [BEN]
+        assert placed.starts_in_minutes == 10
+
+    def test_what_is_left_of_a_job(self) -> None:
+        def left(ran: int, step: int | None, steps: int = 10) -> int | None:
+            order = _order(minutes=30, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            begun = WorkSegment(user=ANA, started_at=NOW - timedelta(minutes=ran))
+            order = order.model_copy(
+                update={"work_segments": (begun,), "playbook_snapshot": (None,) * steps}
+            )
+            return minutes_left(order, now=NOW, step=step)
+
+        assert left(ran=20, step=2) == 10, "inside its estimate the estimate stands"
+        assert left(ran=33, step=2) == 27, "past it, nine of the ten steps are to do"
+        assert left(ran=300, step=10) == 3, "however long it has run"
+        assert left(ran=33, step=None) is None
+        assert left(ran=33, step=None, steps=0) is None
 
     def test_a_busy_persons_job_still_ends_inside_their_shift(self) -> None:
         """Ninety minutes left after her sixty: one ninety-minute job fits and it starts at 60."""
