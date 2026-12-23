@@ -47,7 +47,6 @@ export default async function HandoverPage({
     anybodyLocked: (job.confirmations ?? []).some((one) => one.item === "locked"),
     restoreLeft: null,
   };
-  const symptom = job.title ? job.title.replace(job.machine_id, "").trim() : job.reason;
 
   return (
     <PhoneFrame
@@ -58,7 +57,7 @@ export default async function HandoverPage({
           </Link>
           <div className="tk-title">
             <h1>ส่งต่องาน</h1>
-            <small>{[job.machine_id, symptom].join(" ")}</small>
+            <small>{[job.machine_id, job.station_name].filter(Boolean).join(" ")}</small>
           </div>
         </>
       }

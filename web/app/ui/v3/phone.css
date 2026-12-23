@@ -231,10 +231,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 /* set 2: energy steps (ADR-135). ISO 3864 safety colours appear only on signs and signal words. */
 .v3.phone .kindh { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; padding-bottom: 12px; margin-bottom: 12px;
   box-shadow: inset 0 -1px 0 var(--line); }
-.v3.phone .kindh.nosign { grid-template-columns: 1fr; }
-.v3.phone .kindh .signs { display: grid; gap: 8px; }
 .v3.phone .kindh p { font-weight: 600; line-height: 1.35; }
-.v3.phone .kindh p small { display: block; font-weight: 400; color: var(--ink-3); }
 .v3.phone .sig { display: inline-block; margin-bottom: 4px; padding: 2px 12px; border-radius: 4px; font-weight: 600; line-height: 1.35; }
 .v3.phone .sig-danger { background: #97161a; color: #fff; }
 .v3.phone .sig-caution { background: var(--iso-yellow); color: #14181b; }
@@ -267,7 +264,7 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .ch.box.is-on .mk, .v3.phone .ch.box:has(input:checked) .mk { background: var(--ink); color: var(--bg-surface); }
 .v3.phone .ch.box .mk svg { display: none; }
 .v3.phone .ch.box.is-on .mk svg, .v3.phone .ch.box:has(input:checked) .mk svg { display: block; }
-.v3.phone fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.v3.phone fieldset { min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
 .v3.phone legend { display: flex; width: 100%; margin-inline: 0; padding: 0; }
 /* the reason a lock stays on is asked only once "still locked" is the answer */
 .v3.phone .lockq:not(:has(input[value=still_locked]:checked)) .sub-q { display: none; }
@@ -439,11 +436,11 @@ html[data-offline] .v3.phone .offline-only, html[data-offline] .v3.phone .callou
 .v3.phone .v3-stepcards { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .v3.phone .v3-stepcard { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg-surface); }
 .v3.phone .v3-stepcard.current { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-.v3.phone .v3-stepcard.energy { border: 2px solid var(--danger-mark); background: var(--danger-tint); }
+.v3.phone .v3-stepcard.danger { border: 2px solid var(--danger-mark); background: var(--danger-tint); }
 .v3.phone .v3-stepcard-h { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: baseline; }
 .v3.phone .v3-stepcard-n { color: var(--ink-3); font-family: var(--font-code); }
 .v3.phone .v3-stepcard-t { line-height: 1.5; }
-.v3.phone .v3-stepcard-t .sig { margin-right: 6px; }
+.v3.phone .v3-stepcard-t .sig { display: block; width: fit-content; }
 .v3.phone .v3-stepcard-p { display: inline-flex; align-items: center; min-height: 56px; padding: 0 12px; color: var(--primary); font-size: var(--t2); white-space: nowrap; }
 .v3.phone .v3-stepcard-s { margin-top: 8px; padding-left: 32px; }
 .v3.phone .v3-stepcard-s .btn.pri { min-height: 56px; }

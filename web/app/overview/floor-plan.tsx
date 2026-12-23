@@ -107,7 +107,7 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
 }
 
 /** A station's sign may also break after its verb: "ติดตั้ง / หลังคา", which running text keeps whole. */
-const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (one.startsWith("ติดตั้ง") && one !== "ติดตั้ง" ? ["ติดตั้ง", one.slice(7)] : [one]));
+export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (one.startsWith("ติดตั้ง") && one !== "ติดตั้ง" ? ["ติดตั้ง", one.slice(7)] : [one]));
 
 /** Is there another robot on the same side of this station. */
 const pair = (station: PlacedStation, k: number) => station.spots.some((one, index) => index !== k && one.side === station.spots[k]!.side);
