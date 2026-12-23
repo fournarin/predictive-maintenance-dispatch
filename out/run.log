@@ -1,22 +1,22 @@
-ok 01-light 200 /overview?m=MC-208  height 913
+ok 01-light 200 /overview?m=MC-208  height 907
 02-dark eval: "dark"
-ok 02-dark 200 /overview?m=MC-208  height 913
-ok 03-forecast 200 /overview?m=MC-207  height 913
+ok 02-dark 200 /overview?m=MC-208  height 907
+ok 03-forecast 200 /overview?m=MC-207  height 907
 04-under-repair-dark eval: "dark"
-ok 04-under-repair-dark 200 /overview?m=MC-305  height 913
-ok 05-normal-machine 200 /overview?m=MC-101  height 913
-ok 06-hover 200 /overview?m=MC-208  height 913
-ok 07-set-aside 200 /overview?do=aside  height 913
-ok 08-give-to-someone 200 /overview?m=MC-208  height 913
-ok 09-1280x720 200 /overview?m=MC-208  height 1072
-ok 10-1024-tablet 200 /overview?m=MC-208  height 1412
+ok 04-under-repair-dark 200 /overview?m=MC-305  height 907
+ok 05-normal-machine 200 /overview?m=MC-101  height 907
+ok 06-hover 200 /overview?m=MC-208  height 907
+ok 07-set-aside 200 /overview?do=aside  height 907
+ok 08-give-to-someone 200 /overview?m=MC-208  height 907
+ok 09-1280x720 200 /overview?m=MC-208  height 982
+ok 10-1024-tablet 200 /overview?m=MC-208  height 1398
 ok 11-1920 200 /overview?m=MC-208  height 1080
-ok 12-phone 200 /overview?m=MC-208  height 2420
-ok 13-floor-zoom 200 /overview?m=MC-208  height 913
+ok 12-phone 200 /overview?m=MC-208  height 2366
+ok 13-floor-zoom 200 /overview?m=MC-208  height 907
 14-floor-zoom-dark eval: "dark"
-ok 14-floor-zoom-dark 200 /overview?m=MC-208  height 913
-ok 15-shift-zoom 200 /overview?m=MC-208  height 913
-ok 16-panel-zoom 200 /overview?m=MC-208  height 913
-ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 913
-ok 18-unsent-machine 200 /overview?m=MC-303  height 913
-ok 19-after-confirm-that-job 200 /overview?m=MC-208  height 913
+ok 14-floor-zoom-dark 200 /overview?m=MC-208  height 907
+ok 15-shift-zoom 200 /overview?m=MC-208  height 907
+ok 16-panel-zoom 200 /overview?m=MC-208  height 907
+ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 907
+ok 18-unsent-machine 200 /overview?m=MC-303  height 907
+ok 19-after-confirm-that-job 200 /overview?m=MC-208  height 907

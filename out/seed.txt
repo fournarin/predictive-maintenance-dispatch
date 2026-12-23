@@ -1,4 +1,4 @@
-the demo plant, as of 2026-12-24 00:44 plant time
+the demo plant, as of 2026-12-24 00:57 plant time
   3 lines, 20 stations, 40 machines
   12 technicians on three shifts, 4 approved procedures
   21 days of work, the last 26 h with readings
@@ -24,4 +24,4 @@ sign in as (all invented, for a demo only):
   tech-11  technician  demo-technician-11
   tech-12  technician  demo-technician-12
 
-16 s
+23 s
