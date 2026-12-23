@@ -1,20 +1,22 @@
-ok 01-light 200 /overview  height 900
+ok 01-light 200 /overview?m=MC-208  height 1026
 02-dark eval: "dark"
-ok 02-dark 200 /overview  height 900
-ok 03-forecast 200 /overview?m=MC-207  height 900
+ok 02-dark 200 /overview?m=MC-208  height 1026
+ok 03-forecast 200 /overview?m=MC-207  height 1065
 04-under-repair-dark eval: "dark"
-ok 04-under-repair-dark 200 /overview?m=MC-305  height 900
-ok 05-normal-machine 200 /overview?m=MC-101  height 900
-ok 06-hover 200 /overview  height 900
-ok 07-set-aside 200 /overview?do=aside  height 999
-ok 08-give-to-someone 200 /overview  height 900
-ok 09-1280x720 200 /overview  height 850
-ok 10-1024-tablet 200 /overview  height 1374
-ok 11-1920 200 /overview  height 1080
-ok 12-phone 200 /overview  height 2197
-ok 13-floor-zoom 200 /overview  height 900
+ok 04-under-repair-dark 200 /overview?m=MC-305  height 990
+ok 05-normal-machine 200 /overview?m=MC-101  height 990
+ok 06-hover 200 /overview?m=MC-208  height 1026
+ok 07-set-aside 200 /overview?do=aside  height 1104
+ok 08-give-to-someone 200 /overview?m=MC-208  height 1026
+ok 09-1280x720 200 /overview?m=MC-208  height 1069
+ok 10-1024-tablet 200 /overview?m=MC-208  height 1426
+ok 11-1920 200 /overview?m=MC-208  height 1104
+ok 12-phone 200 /overview?m=MC-208 OVERFLOW 147 height 2370
+ok 13-floor-zoom 200 /overview?m=MC-208  height 1026
 14-floor-zoom-dark eval: "dark"
-ok 14-floor-zoom-dark 200 /overview  height 900
-ok 15-shift-zoom 200 /overview  height 900
-ok 16-panel-zoom 200 /overview  height 900
-ok 17-after-confirm 200 /overview?confirmed=WO-000396  height 900
+ok 14-floor-zoom-dark 200 /overview?m=MC-208  height 1026
+ok 15-shift-zoom 200 /overview?m=MC-208  height 1026
+ok 16-panel-zoom 200 /overview?m=MC-208  height 1026
+ok 17-after-confirm 200 /overview?confirmed=WO-000393  height 954
+ok 18-unsent-machine 200 /overview?m=MC-303  height 931
+ok 19-after-confirm-that-job 200 /overview?m=MC-208  height 931
