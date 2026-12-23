@@ -33,9 +33,16 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
    which is less than `capacity_left` subtracts: an offer nobody has answered
    still takes its minutes out of the shift (ADR-071 §3), and it has started no
    clock. Otherwise the free person offered a small job first is as busy as the
-   one under a machine, and the bottleneck goes to the second. Time already spent on a running job is
-   not taken off: the record says when it started and not how much remains, and
-   the gate and the plan have to subtract the same thing.
+   one under a machine, and the bottleneck goes to the second.
+   A job under way counts for what is left of it. Inside its estimate that is
+   the rest of the estimate. Past it, the clock knows nothing more and the step
+   the technician has reached does: on step two of ten, nine tenths of the
+   estimate. With no steps to go by, the whole estimate again, because a job with
+   no known end is not about to end. The first version counted the whole estimate
+   always, and an oil leak was then queued behind somebody on step two of ten,
+   three minutes over, while a mechanic was free in ten. The gate still subtracts
+   whole estimates (ADR-045 §4): how loaded the shift is and who is free first
+   are two questions.
 3. **The list of proposals has an order a person can check by eye**: the most
    serious first, what has happened before what is forecast, then the cars lost,
    then the longest wait. It carries its place as `rank`, and the screens sort by
@@ -57,7 +64,8 @@ alone can carry a higher one than the bottleneck proposed ten minutes before.
 ## Tests
 
 `tests/dispatch/test_the_solver.py`: a job starts at minute 60 behind a
-sixty-minute one; the free person is chosen over the busy one who sorts first,
+sixty-minute one just begun and at minute 10 behind one with ten left; a job past
+its estimate on an early step does not count as nearly done; the free person is chosen over the busy one who sorts first,
 also when that free person has an unanswered offer; nothing is planned past the end of a busy person's shift.
 `tests/api/test_the_confirmation_screen.py`: two proposals from two rounds come
 back in one order, whatever score each was frozen with, and of two equally

@@ -32,6 +32,7 @@ from pdm.contracts import (
     WorkOrderOrigin,
     WorkOrderStatus,
 )
+from pdm.dispatch import minutes_left
 from pdm.dispatch import repo as dispatch_repo
 from pdm.platform.auth import repo as auth_repo
 from pdm.platform.auth.domain import Account
@@ -137,6 +138,9 @@ class LinePlan(BaseModel):
     lines: tuple[PlanLine, ...]
 
 
+_UNDER_WAY = frozenset({WorkOrderStatus.IN_PROGRESS})
+
+
 class Stretch(BaseModel):
     """One stretch of one person's shift: done, running, or offered to them."""
 
@@ -150,10 +154,11 @@ class Stretch(BaseModel):
     ended_at: datetime | None = None
     # What the job was priced at. A running one is drawn to here as an estimate.
     estimated_minutes: int
-    # How far a running one has got, and of how many: an estimate that has run
-    # out says nothing about what is left, and the step reached does.
+    # How far a running one has got, and of how many, and about how many minutes
+    # that leaves: the figure the round plans with (ADR-159). None when nothing says.
     step: int | None = None
     steps: int = 0
+    left_minutes: int | None = None
 
 
 class PersonOnShift(BaseModel):
@@ -331,6 +336,7 @@ def floor(
         stretches: dict[UserId, list[Stretch]] = {user: [] for user in rostered}
         closed = [(ref, order) for ref, _, order in work.closed_since(conn, window.starts_at)]
         for ref, order in [*closed, *((ref, order) for ref, order, _ in opened)]:
+            reached = work.step_reached(conn, ref) if order.status in _UNDER_WAY else None
             for one in order.work_segments:
                 if one.user not in stretches:
                     continue
@@ -345,8 +351,13 @@ def floor(
                         started_at=one.started_at,
                         ended_at=one.ended_at,
                         estimated_minutes=order.estimated_minutes,
-                        step=work.step_reached(conn, ref) if one.ended_at is None else None,
+                        step=reached,
                         steps=len(order.playbook_snapshot),
+                        left_minutes=(
+                            minutes_left(order, now=rounds.clock.now(), step=reached)
+                            if one.ended_at is None
+                            else None
+                        ),
                     )
                 )
         # What is next for them: sent and not started, then offered and not answered.

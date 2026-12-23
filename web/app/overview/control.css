@@ -66,9 +66,6 @@
 }
 
 
-.ctl-legend svg {
-  fill: var(--ink);
-}
 
 .ctl-legend {
   display: flex;
@@ -257,6 +254,37 @@
   right: 0;
   color: var(--danger);
   font-weight: 600;
+}
+
+/* How long it has been so, in the block that shows it. */
+.sig-lasted {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  color: var(--danger);
+  font-size: var(--text-label);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.sig-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-badge);
+  background: var(--ink);
+  color: var(--bg-surface);
+  font-size: var(--text-label);
+  line-height: 22px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.sig-tip.before {
+  margin-left: -6px;
+  transform: translateX(-100%);
 }
 
 .sig-nowline {
@@ -515,17 +543,16 @@
 }
 
 .ctl-key.dry {
-  background: var(--dry, var(--danger-mark));
-  opacity: var(--dry-a, 0.2);
+  background: var(--dry-over);
 }
 
 .ctl-key.dry.predicted {
-  background: var(--warn-mark);
+  background: var(--dry-ahead);
 }
 
 .ctl-key.dry.reported,
 .ctl-key.dry.normal {
-  background: var(--ink-4);
+  background: var(--dry-said);
 }
 
 .ctl-key.offered {
@@ -582,7 +609,23 @@
 
 /* The panel keeps its height from one question to the next, so the list under it stays where it was. */
 .ctl-side:has(.ctl-go) {
-  grid-template-rows: minmax(448px, auto) minmax(0, 1fr);
+  grid-template-rows: minmax(500px, auto) minmax(0, 1fr);
+}
+
+.ctl-card > .ctl-head {
+  min-height: 32px;
+}
+
+/* A new question's button takes no press for its first moment. */
+.ctl-go {
+  animation: ctl-settle 0.6s linear;
+}
+
+@keyframes ctl-settle {
+  from,
+  99% {
+    pointer-events: none;
+  }
 }
 
 .ctl-ask {
@@ -671,7 +714,7 @@
   line-height: 60px;
 }
 
-.ctl-bare {
+.v3 .ctl-bare {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--s3);
@@ -784,6 +827,10 @@
 .v3 .ctl-menu > summary {
   list-style: none;
   cursor: pointer;
+}
+
+.ctl-menu[open] > summary {
+  background: var(--bg-selected);
 }
 
 .ctl-menu > summary::-webkit-details-marker {
@@ -1017,6 +1064,17 @@
   font-size: 17px;
 }
 
+/* Dark on dark: an edge says where a card ends. */
+html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+}
+
 /* Being read: the cards where they will be, breathing slowly, and still for a reader who asked for that. */
 .ctl-wait {
   min-height: 200px;
@@ -1239,12 +1297,17 @@
   .fp .fp-if {
     font-size: 11.5px;
   }
+
+  .fp .fp-id {
+    font-size: 13px;
+  }
 }
 
 /* Under a desk's width: the question first, then the floor, which keeps its own scale and slides. */
 @media (max-width: 1279px) {
   .ctl {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
 
   .ctl-side {
@@ -1276,9 +1339,13 @@
 
 /* Narrower than the picture: it keeps its size and slides under the lines' names. */
 @media (max-width: 1019px) {
+  /* Edge to edge, and fading where there is more: a name cut by a straight edge reads as a misspelt one. */
   .ctl-floor-scroll {
+    margin-inline: calc(-1 * var(--s4));
+    padding-inline: var(--s4);
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 40px), transparent);
   }
 
   .fp {
@@ -1294,6 +1361,7 @@
 
   .ctl-lines li {
     margin-top: calc(var(--i) * 24px);
+    padding-left: var(--s4);
   }
 
   .fp text {

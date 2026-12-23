@@ -32,6 +32,9 @@ function parts(iso: string, timezone: string) {
   return fmt.format(new Date(iso));
 }
 
+/** Whether a moment is on the plant's today. */
+export const sameDay = (iso: string, now: Date, timezone: string): boolean => parts(iso, timezone) === parts(now.toISOString(), timezone);
+
 /**
  * "14:41" for a moment today in the plant's zone, "5 ธ.ค. 14:32" for any other
  * day (DESIGN-SYSTEM 7, REQ-G-03). `now` comes from the server, never the device.

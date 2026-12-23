@@ -9,6 +9,7 @@ import { frame, near, path, stretches } from "@/lib/v3/signal";
 
 const HOUR = 3_600_000;
 const RANGES = [
+  { label: "1 ชม.", hours: 1 },
   { label: "6 ชม.", hours: 6 },
   { label: "24 ชม.", hours: 24 },
 ] as const;
@@ -27,7 +28,7 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
   const id = useId();
   const trend = usable.find((one) => one.metric_name === metric);
   // A switch is read from when it changed, a level from where it is heading.
-  const hours = chosen ?? (trend?.unit === "bool" ? 6 : 24);
+  const hours = chosen ?? (trend?.unit === "bool" ? 1 : 24);
   const view = trend ? frame(trend, hours * HOUR, ahead(timezone, trend.last_at)) : null;
   if (!trend || !view)
     return (
@@ -42,7 +43,6 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
   const unit = yesNo ? "" : trend.unit ? (UNIT[trend.unit] ?? trend.unit) : "";
   const point = at === null ? null : near(view.points, at);
   const last = view.points.findLast((one) => one.v !== null) ?? null;
-  const shown = point ?? last;
   // Red says the limit was crossed; on a healthy machine it is a line to read against.
   const over = last !== null && crossed(last.v!);
 
@@ -54,6 +54,10 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
   const since = over ? (states.findLast((one) => one.bad)?.from ?? null) : null;
   const age = now && trend.last_at ? Math.round((Date.parse(now) - Date.parse(trend.last_at)) / 60_000) : null;
 
+  // Counted to the plant's clock; a replayed feed months behind it is counted to its own last reading.
+  const until = now && age !== null && age >= 0 && age < 24 * 60 ? Date.parse(now) : trend.last_at ? Date.parse(trend.last_at) : null;
+  const lasted = since === null || until === null ? null : Math.max(1, Math.floor((until - since) / 60_000));
+
   function move(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     setAt(view!.from + ((event.clientX - box.left) / box.width) * (view!.to - view!.from));
@@ -64,7 +68,8 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
       <div className="sig-head">
         {title}
         <div className="sig-tabs" role="group" aria-label="ช่วงเวลา">
-          {RANGES.map((one) => (
+          {/* An hour of a level is flat; of a switch it is when it changed. */}
+          {RANGES.filter((one) => yesNo || one.hours > 1).map((one) => (
             <button type="button" key={one.hours} aria-pressed={one.hours === hours} onClick={() => setHours(one.hours)}>
               {one.label}
             </button>
@@ -80,15 +85,15 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
           ))}
         </div>
         <p className="sig-now">
-          {shown?.v != null && (
+          {last?.v != null && (
             <>
-              {(!yesNo || point) && (
+              {!yesNo && (
                 <>
-                  <b>{yesNo ? (crossed(shown.v) ? "แจ้งเตือน" : "ปกติ") : figure(shown.v)}</b> {unit}{" "}
+                  <b>{figure(last.v)}</b> {unit}{" "}
                 </>
               )}
               {/* How old the last reading is, not only its time: a decision rests on it. Months behind is a replayed feed, and gets its clock. */}
-              <span className="label">{point ? `ตอน ${clock(shown.t, timezone)}` : age !== null && age >= 0 && age < 24 * 60 ? age < 1 ? "อ่านค่าเมื่อครู่" : `อ่านค่าเมื่อ ${minutesText(age)}ก่อน` : `ล่าสุด ${clock(shown.t, timezone)}`}</span>
+              <span className="label">{age !== null && age >= 0 && age < 24 * 60 ? age < 1 ? "อ่านค่าเมื่อครู่" : `อ่านค่าเมื่อ ${minutesText(age)}ก่อน` : `ล่าสุด ${clock(last.t, timezone)}`}</span>
             </>
           )}
         </p>
@@ -116,14 +121,23 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
               <path className="sig-line" d={path(view)} />
             </>
           )}
-          {view.band && last && <path className="sig-until" d={`M${view.x(last.t)} 0V100`} />}
+          {(view.band || yesNo) && last && <path className="sig-until" d={`M${view.x(view.now)} 0V100`} />}
           {view.band && last && <path className="sig-ahead" d={`M${view.x(last.t)} ${view.y(last.v!)}L${view.band.x + view.band.width / 2} ${view.limit}`} />}
         </svg>
         {yesNo && (
           <>
             <span className="sig-level" style={{ bottom: `calc(${100 - HIGH}% + 2px)` }}>แจ้งเตือน</span>
             <span className="sig-level" style={{ bottom: `calc(${100 - LOW}% + 2px)` }}>ปกติ</span>
-            {since !== null && <span className="sig-since">{`ตั้งแต่ ${clock(since, timezone)}`}</span>}
+            {since !== null && (
+              <span className="sig-since" style={{ right: `${100 - view.x(view.now) / 10}%` }}>
+                {`ตั้งแต่ ${clock(since, timezone)}`}
+              </span>
+            )}
+            {since !== null && lasted !== null && view.x(view.now) - view.x(since) > 130 && (
+              <span className="sig-lasted" style={{ left: `${view.x(since) / 10}%`, width: `${(view.x(view.now) - view.x(since)) / 10}%`, top: `${HIGH}%`, height: `${LOW - HIGH}%` }}>
+                {minutesText(lasted)}
+              </span>
+            )}
           </>
         )}
         {!yesNo && <span className={`sig-limit-label${view.limit > 80 ? " up" : ""}${over ? " over" : ""}`} style={{ top: `${view.limit}%` }}>{`เกณฑ์ ${figure(trend.threshold)} ${unit}`}</span>}
@@ -132,14 +146,18 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
             คาดว่าถึงเกณฑ์ช่วงนี้
           </span>
         )}
-        {view.band && last && (
-          <span className={view.limit < 50 ? "sig-nowline low" : "sig-nowline"} style={{ left: `${view.x(last.t) / 10}%` }}>
+        {(view.band || yesNo) && last && (
+          <span className={yesNo || view.limit < 50 ? "sig-nowline low" : "sig-nowline"} style={{ left: `${view.x(view.now) / 10}%` }}>
             ตอนนี้
           </span>
         )}
         {point?.v != null && (
           <>
             <span className="sig-cross" style={{ left: `${view.x(point.t) / 10}%` }} />
+            {/* Beside the pointer, so the newest reading stays where it is read. */}
+            <span className={view.x(point.t) > 500 ? "sig-tip before" : "sig-tip"} style={{ left: `${view.x(point.t) / 10}%` }}>
+              <b>{yesNo ? (crossed(point.v) ? "แจ้งเตือน" : "ปกติ") : `${figure(point.v)} ${unit}`}</b> {clock(point.t, timezone)}
+            </span>
             <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${top(point.v)}%` }} />
           </>
         )}
