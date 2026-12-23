@@ -229,6 +229,8 @@ jobs:
       - name: the flows and the accessibility scan
         env:
           DATABASE_URL: postgresql://pdm:ci@localhost:5432/pdm_e2e
+          CONFIG_DIR: fixtures/plants/demo-body-shop
+          SIGNAL_SCENARIO: demo-plant
         run: |
           web/e2e/stack.sh
           cd web && E2E_WEB_URL=http://localhost:3001 npx playwright test
@@ -245,6 +247,7 @@ jobs:
           PYTHONPATH: .
           STORAGE_DIR: /tmp/pdm-stack-8002/storage
           CONFIG_DIR: config
+          SEED: accounts
         run: |
           psql postgresql://pdm:ci@localhost:5432/pdm_e2e -qc 'CREATE DATABASE pdm_web_check'
           web/e2e/stack.sh

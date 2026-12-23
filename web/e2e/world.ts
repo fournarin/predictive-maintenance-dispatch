@@ -3,6 +3,10 @@ import { join } from "node:path";
 
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
+/** The plant the stack was started on (e2e/stack.sh), and one R-2000iC in it. */
+export const CONFIG = join(__dirname, "..", "..", process.env.CONFIG_DIR ?? "config");
+export const MACHINE = "MC-208";
+
 /**
  * The seeded demo world the flows run on, and the two ways a test reaches past
  * the screen: signing in through the real form, and reading the database to
@@ -10,7 +14,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
  * drew would pass on a screen that lies.
  */
 
-// The passwords `scripts/seed_demo.py --demo-passwords` sets. Demo accounts
+// The passwords `scripts/seed_demo_plant.py` sets. Demo accounts
 // only; a plant machine is seeded without that flag and has none of them.
 export const PASSWORDS: Record<string, string> = {
   "op-1": "demo-operator",
@@ -57,7 +61,7 @@ export function workingJob(): { ref: string; user: string } {
   const [ref, user] = one(
     `SELECT work_order_ref || ':' || (assignees->0->>'user') FROM work_order
       WHERE status = 'in_progress' AND jsonb_path_exists(playbook_snapshot, '$[*].isolation_points[*]')
-      ORDER BY machine_id = 'MC-012' DESC, work_order_ref LIMIT 1`,
+      ORDER BY work_order_ref LIMIT 1`,
   ).split(":");
   return { ref: ref!, user: user! };
 }

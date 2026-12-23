@@ -17,7 +17,14 @@ mkdir -p "$STORAGE_DIR"
 uv run alembic upgrade head
 nohup uv run python -m pdm.api >"$STACK_DIR/api.log" 2>&1 &
 echo $! >"$STACK_DIR/api.pid"
-uv run python scripts/seed_demo.py --demo-passwords
+# The demo plant has everything the flows walk through: a job under way with its
+# energy isolated, manuals in the index, questions waiting for the shift lead. The
+# screen checks seed worlds of their own and ask for accounts only (SEED=accounts).
+if [ "${SEED:-plant}" = plant ]; then
+  uv run python scripts/seed_demo_plant.py
+else
+  uv run python scripts/seed_demo.py --demo-passwords
+fi
 
 server=web/.next/standalone
 mkdir -p "$server/.next"
