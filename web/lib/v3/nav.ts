@@ -49,10 +49,3 @@ export function isCurrent(href: string, path: string): boolean {
 export function offers(role: Role, href: string): boolean {
   return NAV[role].some((group) => group.items.some((item) => isCurrent(item.href, href)));
 }
-
-/**
- * The cookie that remembers the sidebar's width. It lives here, not in the
- * sidebar's own module: that one is a client module, and a constant imported
- * from it into a server component is a client reference, not the string.
- */
-export const SIDEBAR_COOKIE = "pdm_sidebar";
