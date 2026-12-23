@@ -58,6 +58,7 @@ export function DisagreeForm({
           ไม่เห็นด้วยว่าควรทำงานนี้ก่อน?
           <small>ดูว่าทำไมต้องทำงานนี้ก่อน แล้วแตะเลือกเหตุผล</small>
         </span>
+        <ChevronRight size={24} aria-hidden />
       </summary>
       <div className="panel">
       <div className="grab">
