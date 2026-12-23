@@ -352,6 +352,66 @@ class TestTheConstraints:
         assert "WO-MINE" not in {one.ref for one in plan.placed}
         assert "WO-NEW" in {one.ref for one in plan.placed}
 
+    def test_a_busy_person_starts_nothing_until_their_job_is_done(self) -> None:
+        """ADR-159. Sixty minutes on her now, so the next job starts at minute 60, not 0."""
+        queue = [
+            _queued(
+                "WO-MINE", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            ),
+            _queued("WO-NEW", _order(machine_id=BOTTLENECK, minutes=90)),
+        ]
+        plan = _planned(queue, technicians=_people(ANA), roster=[(ANA, 300)])
+
+        assert [(one.ref, one.starts_in_minutes) for one in plan.placed] == [("WO-NEW", 60)]
+
+    def test_the_free_person_is_chosen_over_the_busy_one(self) -> None:
+        """The defect itself: Ana sorts first and is mid-job, Ben is standing free (ADR-159)."""
+        queue = [
+            _queued(
+                "WO-MINE", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            ),
+            _queued("WO-NEW", _order(machine_id=BOTTLENECK, minutes=90)),
+        ]
+        plan = _planned(queue, technicians=_people(ANA, BEN), roster=[(ANA, 300), (BEN, 300)])
+
+        [placed] = plan.placed
+        assert [one.user for one in placed.assignees] == [BEN]
+        assert placed.starts_in_minutes == 0
+
+    def test_an_unanswered_offer_does_not_make_somebody_busy(self) -> None:
+        """ADR-159. Ben has been offered a small job and is standing free; Ana is mid-job.
+        The bottleneck goes to Ben: his offer takes minutes and has started nothing."""
+        queue = [
+            _queued(
+                "WO-MINE", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            ),
+            _queued(
+                "WO-OFFER", _order(minutes=90, status=WorkOrderStatus.PROPOSED, assignees=(BEN,))
+            ),
+            _queued("WO-NEW", _order(machine_id=BOTTLENECK, minutes=90)),
+        ]
+        plan = _planned(queue, technicians=_people(ANA, BEN), roster=[(ANA, 400), (BEN, 400)])
+
+        [placed] = plan.placed
+        assert [one.user for one in placed.assignees] == [BEN]
+        assert placed.starts_in_minutes == 0
+
+    def test_a_busy_persons_job_still_ends_inside_their_shift(self) -> None:
+        """Ninety minutes left after her sixty: one ninety-minute job fits and it starts at 60."""
+        queue = [
+            _queued(
+                "WO-MINE", _order(minutes=60, status=WorkOrderStatus.IN_PROGRESS, assignees=(ANA,))
+            ),
+            _queued("WO-FITS", _order(machine_id=BOTTLENECK, minutes=90)),
+            _queued("WO-TOO-LONG", _order(machine_id=BOTTLENECK, minutes=100)),
+        ]
+        plan = _planned(queue, technicians=_people(ANA), roster=[(ANA, 150)])
+
+        for one in plan.placed:
+            assert one.starts_in_minutes is not None
+            assert one.starts_in_minutes >= 60
+            assert one.ref != "WO-TOO-LONG"
+
 
 class TestTheGateIsUntouched:
     def test_the_solver_never_sees_what_the_gate_held(self) -> None:
@@ -438,9 +498,13 @@ class TestItStartsFromGreedy:
         )
         assert shift.jobs is not None
         built = _build(
-            shift.jobs, available=shift.available, left=shift.left, horizon=shift.horizon
+            shift.jobs,
+            available=shift.available,
+            left=shift.left,
+            busy=shift.busy,
+            horizon=shift.horizon,
         )
-        _start_from(built, shift.ranked)
+        _start_from(built, shift.ranked, shift.busy)
         solver = cp_model.CpSolver()
         solver.parameters.num_workers = 1
         solver.parameters.random_seed = 0
