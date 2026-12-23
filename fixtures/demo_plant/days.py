@@ -114,9 +114,9 @@ class Staged(NamedTuple):
 STAGED: dict[tuple[str, str], Staged] = {
     # Under way: one regreasing an axis, one measuring a belt, one about to put a
     # lock on the breaker.
-    ("MC-104", "servo_current_a"): Staged(74, at_step=7),
-    ("MC-214", "motor_temp_c"): Staged(56, at_step=6),
-    ("MC-305", "fan_rpm"): Staged(48, at_step=2),
+    ("MC-104", "servo_current_a"): Staged(58, at_step=7),
+    ("MC-214", "motor_temp_c"): Staged(46, at_step=6),
+    ("MC-305", "fan_rpm"): Staged(37, at_step=2),
     # Waiting for the lead: a door switch at the station with no buffer after it,
     # and a motor heating up next to it.
     ("MC-208", "interlock_closed"): Staged(14),

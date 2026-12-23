@@ -22,7 +22,9 @@ async function handle(request: NextRequest): Promise<Response> {
   const ref = String(form.get("ref") ?? "");
   const reason = String(form.get("reason") ?? "").trim();
 
-  const back = (query: string): Response => seeOther(`/board?${query}`);
+  // Back to the screen it was pressed on: one of these two, never an address from the form.
+  const from = form.get("back") === "/overview" ? "/overview" : "/board";
+  const back = (query: string): Response => seeOther(`${from}?${query}`);
 
   if (ref === "") {
     return back(`error=${encodeURIComponent("ไม่รู้ว่าจะพักงานไหน")}`);

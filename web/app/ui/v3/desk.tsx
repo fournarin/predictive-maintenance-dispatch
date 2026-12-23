@@ -1,11 +1,8 @@
 /**
- * The frame of every desk screen (ADR-147, DESIGN-SYSTEM 4.1): the sidebar on
- * the left and the page beside it, no top bar. Server-side, so the sidebar's
- * width is right on the first paint (the cookie is read here) and the
- * navigation is the signed-in role's own (lib/v3/nav.ts).
+ * The frame of every desk screen (ADR-147, ADR-158): one bar across the top and
+ * the page under it. The navigation is the signed-in role's own (lib/v3/nav.ts).
  */
 import { ChevronLeft } from "lucide-react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -13,10 +10,10 @@ import { signOut } from "@/app/actions";
 import { callApi } from "@/lib/api";
 import { ROLE_NAMES, type Account } from "@/lib/session";
 import { signalsAreSynthetic } from "@/lib/v3/env";
-import { SIDEBAR_COOKIE, navFor } from "@/lib/v3/nav";
+import { navFor } from "@/lib/v3/nav";
 import { proposals } from "@/lib/work";
 
-import { Sidebar, type SearchEntry, type SidebarState } from "./sidebar";
+import { TopBar, type SearchEntry } from "./topbar";
 
 /** How many jobs wait for the shift lead; the badge on every page, not only the board's. */
 async function waitingNow(role: Account["role"]): Promise<number> {
@@ -44,20 +41,19 @@ export async function DeskShell({
   account,
   current,
   waiting,
+  status,
   children,
 }: {
   account: Account;
   current: string;
   /** Jobs waiting for a decision, when the page has already read them. */
   waiting?: number;
+  /** What the page keeps in sight in the bar, like the shift and its clock. */
+  status?: ReactNode;
   children: ReactNode;
 }) {
-  const stored = (await cookies()).get(SIDEBAR_COOKIE)?.value;
-  const initial: SidebarState = stored === "collapsed" || stored === "expanded" ? stored : "auto";
   const groups = navFor(account.role);
   const [machines, pending] = await Promise.all([floor(), waiting ?? waitingNow(account.role)]);
-  const lines = new Set(machines.map((m) => m.line_id)).size;
-  const stations = new Set(machines.map((m) => `${m.line_id}/${m.seq}`)).size;
   const search: SearchEntry[] = [
     ...groups.flatMap((group) => group.items.map((item) => ({ label: item.label, href: item.href }))),
     ...(groups.some((g) => g.items.some((i) => i.href === "/machines"))
@@ -70,16 +66,15 @@ export async function DeskShell({
   ];
   return (
     <div className="v3 v3-desk">
-      <Sidebar
-        initial={initial}
+      <TopBar
         current={current}
         groups={groups}
         counts={{ "/board": pending }}
-        plant={machines.length ? { name: `${lines} สายการผลิต · ${stations} สถานี`, detail: `${machines.length} เครื่องที่เฝ้าดู` } : null}
         person={{ name: account.display_name, role: ROLE_NAMES[account.role] }}
         synthetic={signalsAreSynthetic()}
         search={search}
         signOut={signOut}
+        status={status}
       />
       <main className="v3-content">{children}</main>
     </div>

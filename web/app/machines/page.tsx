@@ -4,8 +4,11 @@ import { NotYours, Shell } from "@/app/ui/shell";
 import { DeskShell } from "@/app/ui/v3/desk";
 import { EmptyState, FilterChips, MachinePhoto, PageHeader } from "@/app/ui/v3/parts";
 import { machines } from "@/lib/floor";
+import { machineHealth } from "@/lib/overview";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
+import { currentRound } from "@/lib/work";
+import { MachineHealth } from "./health";
 import "../floor.css";
 
 /**
@@ -25,7 +28,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
     );
   }
   const params = await searchParams;
-  const all = await machines();
+  const [all, health, round] = await Promise.all([machines(), machineHealth(), currentRound()]);
   const lines = [...new Set(all.map((m) => m.line_id))];
   const line = lines.find((one) => one === params.line) ?? lines[0];
   const onLine = all.filter((m) => m.line_id === line);
@@ -96,6 +99,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
               )}
             </section>
           )}
+          <MachineHealth health={health} timezone={round.timezone} />
         </div>
       </div>
     </DeskShell>

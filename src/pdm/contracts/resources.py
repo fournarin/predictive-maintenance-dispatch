@@ -48,6 +48,8 @@ class Line(BaseModel):
     line_id: LineId
     # The floor's name for it, for screens only (ADR-156).
     name: str | None = None
+    # What moves along it, for the floor picture only (ADR-158).
+    carries: str | None = None
     # Seconds between units leaving the line. Turns downtime into lost units,
     # which is the number the w2 term is built from (ADR-021).
     takt_seconds: float = Field(gt=0)

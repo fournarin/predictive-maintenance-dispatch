@@ -25,7 +25,6 @@
   font-weight: 600;
 }
 
-/* Loopless Thai only for titles of 18 px and above (ADR-147, conflicts table). */
 .v3 h1 {
   font-family: var(--font-head);
   font-size: var(--text-title);
@@ -43,12 +42,12 @@
 }
 
 .v3 a {
-  color: var(--primary);
+  color: var(--ink);
   text-underline-offset: 2px;
 }
 
 .v3 a:hover {
-  color: var(--primary-hover);
+  color: var(--ink-2);
 }
 
 .v3 :focus-visible {
@@ -68,7 +67,6 @@
 .v3 .code,
 .v3 .mono {
   font-family: var(--font-code);
-  font-size: max(14px, 0.93em);
   font-variant-numeric: tabular-nums;
 }
 
@@ -127,18 +125,18 @@
 .v3 .btn.primary {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .v3 .btn.primary:hover {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .v3 .btn.danger {
-  border-color: var(--danger);
-  background: var(--danger);
+  border-color: #97161a;
+  background: #97161a;
   color: #fff;
 }
 
