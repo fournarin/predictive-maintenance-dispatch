@@ -1,17 +1,13 @@
-{"vars":{"crit":"select work_order_ref from work_order where machine_id='MC-208' and status='proposed'","warm":"select work_order_ref from work_order where machine_id='MC-207' and status='proposed'","job":"select work_order_ref from work_order where status='in_progress' and machine_id='MC-305'","aside":"select work_order_ref from work_order where machine_id='MC-303' order by created_at desc limit 1"},
+{"vars":{"crit":"select work_order_ref from work_order where machine_id='MC-208' and status='proposed'"},
 "shots":[
-{"name":"d-board","user":"sup-1","path":"/board"},
-{"name":"d-board-warm","user":"sup-1","path":"/board?wo={warm}","full":true},
-{"name":"d-board-aside","user":"sup-1","path":"/board?wo={crit}&do=aside"},
-{"name":"d-board-give","user":"sup-1","path":"/board","do":[{"click":".bd3-menu > summary"},{"wait":200}]},
-{"name":"d-board-put","user":"sup-1","path":"/board?wo={aside}"},
-{"name":"d-board-active","user":"sup-1","path":"/board?tab=active"},
-{"name":"d-board-steps","user":"sup-1","path":"/board?tab=active&wo={job}&pane=playbook","full":true},
-{"name":"d-board-crew","user":"sup-1","path":"/board?view=crew"},
-{"name":"d-board-1100","user":"sup-1","path":"/board","w":1100,"h":800},
-{"name":"m-board","user":"sup-1","path":"/board","w":390},
-{"name":"m-board-job","user":"sup-1","path":"/board?wo={crit}","w":390},
-{"name":"m-board-job-full","user":"sup-1","path":"/board?wo={warm}","w":390,"full":true},
-{"name":"m-board-crew","user":"sup-1","path":"/board?view=crew","w":390},
-{"name":"m-more","user":"sup-1","path":"/board","w":390,"do":[{"click":".v3-mmore > summary"},{"wait":200}]}
+{"name":"d-light","user":"sup-1","path":"/overview"},
+{"name":"d-dark","user":"sup-1","path":"/overview","do":[{"eval":"document.documentElement.dataset.theme='dark'"},{"wait":300}]},
+{"name":"d-warm","user":"sup-1","path":"/overview?m=MC-207"},
+{"name":"d-active-dark","user":"sup-1","path":"/overview?m=MC-305","do":[{"eval":"document.documentElement.dataset.theme='dark'"},{"hover":"[data-m=MC-305]"},{"wait":300}]},
+{"name":"d-normal","user":"sup-1","path":"/overview?m=MC-101"},
+{"name":"d-1280","user":"sup-1","path":"/overview","w":1280,"h":800},
+{"name":"d-1024","user":"sup-1","path":"/overview","w":1024,"h":768,"full":true},
+{"name":"d-1920","user":"sup-1","path":"/overview","w":1920,"h":1080},
+{"name":"m-light","user":"sup-1","path":"/overview","w":390,"full":true},
+{"name":"board-new-frame","user":"sup-1","path":"/board"}
 ]}
