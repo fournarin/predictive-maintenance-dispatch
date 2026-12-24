@@ -30,8 +30,8 @@ test("one screen on a desk, and no sideways scroll on a phone", async ({ browser
   const list = desk.page.locator(".ctl-next");
   const before = (await list.boundingBox())!.y;
   const picking = await desk.page.locator(".ctl-pick").count();
-  await list.locator(".ctl-queue a").nth(1).click();
-  await desk.page.waitForURL(/wo=/);
+  // By its address: on a short card the second row may be one of those "ดูอีก" counts.
+  await desk.page.goto((await list.locator(".ctl-queue a").nth(1).getAttribute("href"))!);
   if (picking === (await desk.page.locator(".ctl-pick").count())) {
     expect(Math.abs((await list.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
   }

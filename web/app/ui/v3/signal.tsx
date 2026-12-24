@@ -20,7 +20,7 @@ const RANGES = [
  * is expected to be reached, never a single moment (ADR-020). A silent stretch
  * stays a gap.
  */
-export function Signal({ title, trends, first, timezone, now, height = 104 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; now?: string; height?: number }) {
+export function Signal({ title, trends, first, timezone, now, height = 98 }: { title: ReactNode; trends: Trend[]; first: string | null; timezone: string; now?: string; height?: number }) {
   const usable = trends;
   const [metric, setMetric] = useState(first && usable.some((one) => one.metric_name === first) ? first : usable[0]?.metric_name);
   const [chosen, setHours] = useState<number | null>(null);

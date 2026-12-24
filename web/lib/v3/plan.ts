@@ -57,7 +57,7 @@ export type PlacedLine = {
 export type Feed = { row: number; station: number } | null;
 
 /** Under the last line: its names' second line, which between two lines falls in the gap. */
-const LAST = 14;
+const LAST = 9;
 
 export const ROW = PLAN.tag * 2 + PLAN.robot * 2 + PLAN.belt + PLAN.name;
 
