@@ -248,7 +248,9 @@ export default async function StepsPage({
         {current.text_th !== null && (
           <details className="tk-orig">
             <summary>
-              <Th>{`ข้อความต้นฉบับ หน้า ${current.page}${signalsAreSynthetic() ? " · จำลอง" : ""}`}</Th>
+              <span>
+                <Th>{`ข้อความต้นฉบับ หน้า ${current.page}${signalsAreSynthetic() ? " · จำลอง" : ""}`}</Th>
+              </span>
               <ChevronRight size={24} aria-hidden />
             </summary>
             <p className="en" lang="en">
