@@ -74,6 +74,8 @@ export function HandoverForm({ workOrder, locks, note }: { workOrder: string; lo
         <div className="g1">
           {(Object.keys(LOCK_LABELS) as (keyof typeof LOCK_LABELS)[])
             .filter((answer) => answer !== "released_machine_locked" || locks.otherJobs.length > 0)
+            // The ones that can be true first.
+            .sort((a, b) => Number(off[a]) - Number(off[b]))
             .map((answer) => (
             <label className="ch" key={answer}>
               <input

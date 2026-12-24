@@ -86,10 +86,13 @@ export default async function OverviewPage({
   // An offer nobody has answered has no time yet: the most important would go first.
   const turn = new Map(waiting.map((row, index) => [row.one.ref, index]));
   const busy = (person: PersonOnShift) => lay(person.stretches, 0, Infinity, now).filter((one) => one.state === "now" || one.state === "held");
+  // Where nothing names the trade nobody is put forward, so no row holds a place for it either (ADR-162).
+  const anybodys = new Set(waiting.filter((row) => !row.job.required_skill).map((row) => row.one.ref));
+  const askedFor = new Map(waiting.filter((row) => row.job.required_skill && row !== asked).flatMap((row) => row.one.assignees.map((user) => [user, row.job.machine_id] as const)));
   const people = floor.people
     .map((person) => ({
       ...person,
-      stretches: [...person.stretches].sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
+      stretches: person.stretches.filter((one) => one.state !== "offered" || !anybodys.has(one.ref)).sort((a, b) => (a.state === "offered" && b.state === "offered" ? (turn.get(a.ref) ?? 0) - (turn.get(b.ref) ?? 0) : 0)),
     }))
     // By name, so nobody moves when a job is sent and each is found where they were.
     .sort((a, b) => a.name.localeCompare(b.name, "th"));
@@ -232,6 +235,7 @@ export default async function OverviewPage({
               ends={floor.shift_ends_at}
               timezone={tz}
               asking={params.do === "aside"}
+              asked={askedFor}
               here={({ aside }) => `${here}${aside ? "&do=aside" : ""}`}
             />
           ) : (

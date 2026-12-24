@@ -29,7 +29,7 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
   const trend = usable.find((one) => one.metric_name === metric);
   // A switch is read from when it changed, a level from where it is heading.
   const hours = chosen ?? (trend?.unit === "bool" ? 1 : 24);
-  const view = trend ? frame(trend, hours * HOUR, ahead(timezone, trend.last_at)) : null;
+  const view = trend ? frame(trend, hours * HOUR, ahead(timezone, trend.last_at), now ? Date.parse(now) : null) : null;
   if (!trend || !view)
     return (
       <>
