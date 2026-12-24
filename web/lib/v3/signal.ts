@@ -20,11 +20,13 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 
 /** The last `span` of readings, and as much of the future as a forecast needs. `offset` is the plant's clock ahead of UTC. */
-export function frame(trend: Trend, span: number, offset = 0): View {
+export function frame(trend: Trend, span: number, offset = 0, clock: number | null = null): View {
   const all = trend.points.map((one) => ({ t: Date.parse(one.t), v: one.v }));
   // A yes/no answer stands for one reading's width after it was given.
   const held = trend.unit === "bool" && all.length > 1 ? all[1]!.t - all[0]!.t : 0;
-  const end = (all.at(-1)?.t ?? 0) + held;
+  const read = (all.at(-1)?.t ?? 0) + held;
+  // To the plant's own clock, so "now" is drawn where now is; a feed that stopped long ago ends where it stopped.
+  const end = clock !== null && clock > read && clock - read < HOUR ? clock : read;
   const from = end - span;
   const points = all.filter((one) => one.t >= from);
   const eta = trend.eta_on_chart ? Date.parse(trend.eta_on_chart) : null;
@@ -81,10 +83,10 @@ export function stretches(view: View, bad: (v: number) => boolean, since: number
     if (!last || !open || last.bad !== now) out.push({ from: one.t, to: one.t, bad: now });
     open = true;
   }
-  // The newest answer stands until the next reading says otherwise: one reading's width of it is drawn.
+  // The newest answer stands until the next reading says otherwise, which is up to now.
   const last = out.at(-1);
   const step = view.points.length > 1 ? view.points[1]!.t - view.points[0]!.t : 0;
-  if (last && open) last.to = Math.min(view.now, last.to + step);
+  if (last && open) last.to = view.now - last.to < HOUR ? view.now : last.to + step;
   // A point carries its bucket's start; when the last change is known to the reading, it is drawn there.
   const before = out.at(-2);
   if (since !== null && last?.bad && since > last.from && since < last.to) {

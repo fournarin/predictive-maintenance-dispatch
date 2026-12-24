@@ -76,11 +76,12 @@ export function seenLine(one: Ticket, timezone: string): string | null {
   if (one.recurrence === null || one.finding_kind === "predicted") {
     return null;
   }
-  const since = plantTime(one.recurrence.detected_at, timezone);
+  // From the reading that crossed, which is where the chart draws it from.
+  const since = plantTime(one.reading?.measured_at ?? one.recurrence.detected_at, timezone);
   if (one.recurrence.occurrence_count <= 1) {
     return `ตรวจพบครั้งแรก ${since} น.`;
   }
-  return `เกิดซ้ำแล้ว ${one.recurrence.occurrence_count} ครั้ง ตั้งแต่ ${since} น.`;
+  return `อ่านเจอแล้ว ${one.recurrence.occurrence_count} ครั้ง ตั้งแต่ ${since} น.`;
 }
 
 /** "1 ชม. 30 นาที", for a duration the API gave in minutes. */
@@ -128,5 +129,7 @@ export const OUTCOME: Readonly<Record<string, string>> = {
 
 /** A reading as the stats box prints it: one decimal at most, no trailing zero. */
 export function figure(value: number): string {
+  // A fan at 1,453.6 rpm is a fan at 1,454: past a thousand the tenth is noise.
+  if (Math.abs(value) >= 1000) return Math.round(value).toLocaleString("en-US");
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }

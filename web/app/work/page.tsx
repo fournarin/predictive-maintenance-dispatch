@@ -437,7 +437,7 @@ function ReadingBox({ reading, forecast }: { reading: Reading; forecast: string 
           <div key={row.label}>
             <dt>{row.label}</dt>
             <dd>
-              <b>{typeof row.value === "number" ? figure(Math.abs(row.value) >= 1000 ? Math.round(row.value) : row.value) : row.value}</b> {row.unit}
+              <b>{typeof row.value === "number" ? figure(row.value) : row.value}</b> {row.unit}
             </dd>
           </div>
         ))}

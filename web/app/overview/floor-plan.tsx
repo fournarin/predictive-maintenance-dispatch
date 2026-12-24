@@ -39,6 +39,12 @@ function laidOut(floor: Floor) {
   );
 }
 
+/** Where the way a line runs is said, once: on its widest stretch of belt, because one of them runs right to left. */
+function wayAt(at: PlacedLine): number | null {
+  const widest = at.stations.reduce<PlacedStation["buffer"]>((best, one) => (one.buffer && one.buffer.width > (best?.width ?? 0) ? one.buffer : best), null);
+  return widest && widest.width >= 40 ? widest.x + widest.width / 2 : null;
+}
+
 /** The belt that carries one line's work into another, with the way it runs. */
 function Join({ link, row }: { link: NonNullable<PlacedLine["link"]>; row: number }) {
   const { x, y, down } = link.mark;
@@ -78,6 +84,7 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
   const name = twoLines(thaiPieces(line.name ?? line.line_id), PLAN.gutter - 24);
   const edge = at.cy - PLAN.belt / 2;
   const near = crowded(line, at);
+  const way = wayAt(at);
   const names = under(line, at);
   const lift = (name.length - 1) * 10 + (dry ? 22 : 0);
   return (
@@ -107,16 +114,23 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
           rx={4}
         />
       )}
+      {way !== null && (
+        <g className="fp-join" aria-hidden="true">
+          <path className="fp-way" d={at.back ? `M${way + 2} ${at.cy - 4}l-4 4 4 4` : `M${way - 2} ${at.cy - 4}l4 4-4 4`} />
+        </g>
+      )}
       {at.stations.map((station, index) => {
         const it = line.stations[index]!;
         const gap = station.buffer;
         return (
           <g key={it.station_id}>
             {gap && gap.width > 0 && (
-              // One tick a unit the buffer holds, so its length can be counted.
+              // One tick a unit the buffer holds; those under the arrow give way to it.
               <path
                 className="fp-ticks"
-                d={Array.from({ length: Math.max(0, gap.units - 1) }, (_, k) => `M${(gap.x + ((k + 1) * gap.width) / gap.units).toFixed(1)} ${edge + 9}v${PLAN.belt - 18}`).join("")}
+                d={Array.from({ length: Math.max(0, gap.units - 1) }, (_, k) => gap.x + ((k + 1) * gap.width) / gap.units)
+                  .map((x) => (way !== null && Math.abs(x - way) < 7 ? "" : `M${x.toFixed(1)} ${edge + 9}v${PLAN.belt - 18}`))
+                  .join("")}
               />
             )}
             <rect className="fp-cell" x={station.x + 1} y={edge + 1} width={station.width - 2} height={PLAN.belt - 2} rx={3} />

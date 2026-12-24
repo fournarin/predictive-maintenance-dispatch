@@ -604,8 +604,8 @@
 }
 
 /* The panel keeps its height from one question to the next, so the list under it stays where it was. */
-.ctl-side:has(.ctl-go) {
-  grid-template-rows: minmax(488px, auto) minmax(0, 1fr);
+.ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) {
+  grid-template-rows: minmax(452px, auto) minmax(168px, 1fr);
 }
 
 .ctl-card > .ctl-head {
@@ -625,6 +625,7 @@
 }
 
 .ctl-ask {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--s2);
@@ -791,7 +792,15 @@
   outline-offset: 2px;
 }
 
-/* Not ready until somebody is named. */
+.ctl-asked {
+  grid-column: 1 / -1;
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* Not ready until somebody is named, or a reason given. */
+.v3 .ctl-aside:not(:has(input:checked, textarea:not(:placeholder-shown))) .ctl-go,
 .v3 .ctl-pick:not(:has(input[name="assignee"]:checked)) .ctl-go {
   border-color: transparent;
   background: var(--bg-selected);
@@ -800,11 +809,6 @@
 
 .ctl-line {
   display: block;
-}
-
-.v3 .ctl-near {
-  font-weight: 600;
-  text-wrap: balance;
 }
 
 /* Reasons to pick: one press each, and still a form without a script. */
@@ -980,16 +984,11 @@
   gap: var(--s1);
 }
 
-.ctl-foot[hidden] {
-  display: none;
-}
-
-.ctl-foot:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--s3);
+/* The way to the whole job, in the same corner whatever the panel asks. */
+.v3 .ctl-open {
+  position: absolute;
+  top: 10px;
+  right: var(--s5);
 }
 
 .v3 .ctl-more {
@@ -1237,20 +1236,18 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
   color: var(--warn);
 }
 
-/* What the last press did. In the empty middle of the bar: it covers nothing and nothing moves. */
+/* What the last press did, over the key to the picture's marks: nothing moves, and the shift's clock stays. */
 .ctl-said {
   position: fixed;
-  top: 8px;
-  right: 470px;
-  left: 500px;
+  top: calc(var(--top-h) + var(--s3) + 2px);
+  left: calc(var(--s3) + 4px);
   z-index: 25;
   display: flex;
   align-items: center;
   gap: var(--s2);
   width: fit-content;
-  max-width: calc(100vw - 970px);
+  max-width: calc(100vw - 420px);
   height: 40px;
-  margin-inline: auto;
   padding: 0 4px 0 var(--s3);
   border-radius: var(--r-card);
   background: var(--ink);
@@ -1359,18 +1356,6 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
   }
 }
 
-/* While the bar speaks, the time left gives way to it. */
-@media (min-width: 1280px) and (max-width: 1679px) {
-  .v3:has(.ctl-said) .ctl-clock span {
-    display: none;
-  }
-
-  .ctl-said {
-    right: 330px;
-    max-width: calc(100vw - 830px);
-  }
-}
-
 /* A smaller desk: the floor is drawn smaller, so its words are set larger to stay 14 px. */
 @media (max-width: 1439px) {
   .ctl {
@@ -1405,7 +1390,7 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
   }
 
   .fp {
-    max-height: calc(100dvh - 396px);
+    max-height: calc(100dvh - 376px);
   }
 
   /* The drawing grows; its words stay at reading size beside the panel's. */
@@ -1526,6 +1511,11 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
 
   .v3 .sig-tabs button {
     min-height: 44px;
+  }
+
+  /* The block is narrower than its words; where it begins says the same. */
+  .sig-lasted {
+    display: none;
   }
 
   /* Name over the bars, so an hour is wide enough to hold a job's number. */
