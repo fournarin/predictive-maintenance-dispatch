@@ -88,7 +88,7 @@ export function LockBar({ locks, you, timezone }: { locks: LockOn[]; you: string
             {" · กุญแจ "}
             <b>{one.lock_no}</b>
             {one.owner === you ? " ของคุณ" : ` ของ ${one.owner_name}`}
-            {` · ใส่ ${plantTime(one.applied_at, timezone)} น. ขั้น ${one.step}`}
+            <span style={{ display: "block" }}>{`ใส่ ${plantTime(one.applied_at, timezone)} น. ขั้น ${one.step}`}</span>
           </span>
         ))}
       </span>

@@ -1,4 +1,4 @@
-import { ArrowRight, CircleAlert, CircleCheck, X } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { KeepFresh } from "@/app/ui/keep-fresh";
@@ -11,19 +11,18 @@ import { machineDetail } from "@/lib/floor";
 import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
-import { minutesText } from "@/lib/display";
 import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
 import { cars } from "@/app/board/parts";
-import { Ask, Queue, Sent, TakeBack, Unsent, type Place, type Waiting } from "./ask";
+import { Ask, Queue, Sent, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
 import { Badge, FloorPlan, LineNames, Person } from "./floor-plan";
 import { Rest } from "./rest";
+import { Said, type Pressed } from "./said";
 import { Shift } from "./shift";
+import { ShiftClock } from "./shift-clock";
 import "./control.css";
-
-const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า", afternoon: "กะบ่าย", night: "กะดึก" };
 
 /**
  * The control room (ADR-158): the floor from above, the shift under it, and on
@@ -37,7 +36,7 @@ const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า",
 export default async function OverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ m?: string; wo?: string; do?: string; confirmed?: string; rejected?: string; brought?: string; back?: string; given?: string; to?: string; error?: string }>;
+  searchParams: Promise<{ m?: string; wo?: string; do?: string } & Pressed>;
 }) {
   const account = await requireAccount();
   if (account.role !== "supervisor" && account.role !== "engineer") {
@@ -102,57 +101,21 @@ export default async function OverviewPage({
   const href = (machine: string) => `/overview?m=${encodeURIComponent(machine)}`;
   const open = (ref: string) => `/overview?wo=${encodeURIComponent(ref)}`;
   const here = asked ? open(asked.one.ref) : id ? href(id) : "/overview";
-  const left = floor.shift_ends_at ? Math.max(0, Math.round((Date.parse(floor.shift_ends_at) - now) / 60_000)) : null;
   const lost = asked ? cars(asked.one) : null;
   const stopped = asked && lost && place ? { machine: asked.job.machine_id, cars: lost, state: place.machine.state } : null;
-
-  // What the last press did, by machine and by name, with the way to it.
-  const done = params.given ?? params.confirmed ?? params.rejected ?? params.brought ?? params.back ?? null;
-  const about = done ? await ticketAt(done) : null;
-  const to = people.filter((person) => person.stretches.some((one) => one.ref === done)).map((person) => person.name);
-  const said =
-    done === null
-      ? null
-      : params.rejected
-        ? `พัก ${about?.machine_id ?? done} ไว้ก่อน`
-        : params.back
-          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว`
-        : params.brought
-          ? `เรียกงาน ${about?.machine_id ?? done} กลับแล้ว รอระบบเสนอช่าง`
-        : `ส่ง ${about?.machine_id ?? done} ให้ ${params.to ?? (to.join(" และ ") || "ช่าง")} แล้ว${about?.steps.length === 0 ? " ต้องได้จุดล็อกก่อนเข้าเซลล์" : ""}`;
 
   return (
     <DeskShell
       account={account}
       current="/overview"
       waiting={waiting.length}
-      status={
-        <p className="ctl-clock">
-          <b>
-            <i>{`${floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"} `}</i>
-            {clock(now, tz)}
-          </b>
-          {left !== null && <span>{`เหลือ ${minutesText(left)}`}</span>}
-        </p>
-      }
+      status={<ShiftClock floor={floor} />}
     >
       <OfflineWatch />
       <KeepFresh seconds={60} />
       <div className="ctl">
         <h1 className="sr-only">ภาพรวม</h1>
-        {/* In the bar, so nothing on the page moves under the next press. */}
-        {(said || params.error) && (
-          <div className={params.error ? "ctl-said bad" : "ctl-said"} role={params.error ? "alert" : "status"}>
-            {params.error ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}
-            <p>
-              {params.error ?? (about && places.has(about.machine_id) ? <Link href={href(about.machine_id)}>{said}</Link> : said)}
-            </p>
-            {about?.status === "assigned" && !params.error && <TakeBack ref_={about.ref} />}
-            <Link className="v3-iconbtn" href={here} aria-label="ปิดข้อความ">
-              <X size={18} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
+        <Said params={params} people={people} desk="/overview" close={here} open={open} />
         <div className="ctl-main">
           <section className="ctl-floor" aria-labelledby="floor-h">
             <header className="ctl-head">
@@ -214,6 +177,7 @@ export default async function OverviewPage({
               </h2>
               <ul className="ctl-legend" aria-label="ความหมายของแถบ">
                 <li><span className="ctl-key now" aria-hidden="true" />กำลังทำ</li>
+                {floor.people.some((person) => person.stretches.some((one) => one.state === "now" && lay([one], 0, Infinity, now)[0]?.late)) && <li><span className="ctl-key late" aria-hidden="true" />ยังไม่รู้เวลาเสร็จ</li>}
                 {drawn("held") && <li><span className="ctl-key sent" aria-hidden="true" />ส่งแล้ว</li>}
                 {drawn("offered") && <li><span className="ctl-key offered" aria-hidden="true" />รอคุณกดส่ง</li>}
               </ul>
@@ -234,6 +198,7 @@ export default async function OverviewPage({
               at={floor.at}
               ends={floor.shift_ends_at}
               timezone={tz}
+              desk="/overview"
               asking={params.do === "aside"}
               asked={askedFor}
               here={({ aside }) => `${here}${aside ? "&do=aside" : ""}`}

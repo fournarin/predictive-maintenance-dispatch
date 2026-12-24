@@ -14,14 +14,16 @@ export function POST(request: NextRequest): Promise<Response> {
 async function handle(request: NextRequest): Promise<Response> {
   const form = await request.formData();
   const ref = String(form.get("ref") ?? "");
+  // Back to the screen it was pressed on: one of these two, never an address from the form.
+  const desk = form.get("back") === "/board" ? "/board" : "/overview";
   if (ref === "") {
-    return seeOther(`/overview?error=${encodeURIComponent("ไม่รู้ว่าจะเรียกงานไหนกลับ")}`);
+    return seeOther(`${desk}?error=${encodeURIComponent("ไม่รู้ว่าจะเรียกงานไหนกลับ")}`);
   }
   const response = await callApi(`/dispatch/sent/${encodeURIComponent(ref)}/take-back`, { method: "POST" });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { detail?: unknown };
     const detail = typeof body.detail === "string" ? body.detail : `ระบบตอบกลับ ${response.status}`;
-    return seeOther(`/overview?error=${encodeURIComponent(detail)}`);
+    return seeOther(`${desk}?error=${encodeURIComponent(detail)}`);
   }
-  return seeOther(`/overview?wo=${encodeURIComponent(ref)}&back=${encodeURIComponent(ref)}`);
+  return seeOther(`${desk}?wo=${encodeURIComponent(ref)}&back=${encodeURIComponent(ref)}`);
 }
