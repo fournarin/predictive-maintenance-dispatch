@@ -769,6 +769,9 @@
 }
 
 .ctl-pick .ctl-trades {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
   grid-column: 1 / -1;
   line-height: 18px;
 }
@@ -790,6 +793,7 @@
 
 /* Not ready until somebody is named. */
 .v3 .ctl-pick:not(:has(input[name="assignee"]:checked)) .ctl-go {
+  border-color: transparent;
   background: var(--bg-selected);
   color: var(--ink-3);
 }
@@ -976,7 +980,11 @@
   gap: var(--s1);
 }
 
-.ctl-foot {
+.ctl-foot[hidden] {
+  display: none;
+}
+
+.ctl-foot:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

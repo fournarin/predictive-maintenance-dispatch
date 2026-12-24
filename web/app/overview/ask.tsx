@@ -67,6 +67,7 @@ export function Ask({
   const now = Date.parse(at);
   const title = job ? what(job) : (machine.title ?? machine.machine_id);
   const named = title === machine.machine_id;
+  const byLead = proposal !== null && !asking && picks(proposal, job);
   return (
     <section className="ctl-ask" aria-labelledby="ask-h">
       <p className={`ctl-kind ${machine.state}`}>
@@ -92,7 +93,7 @@ export function Ask({
       ) : (
         job && <Under job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
       )}
-      <p className="ctl-foot">
+      <p className="ctl-foot" hidden={byLead}>
         {job ? (
           <Link className="ctl-more" href={`/board?wo=${encodeURIComponent(job.ref)}`}>
             {job.steps.length > 0 ? "ดูใบงานและขั้นตอน" : "ดูใบงาน"}
@@ -121,7 +122,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
   const unknown = (person: Hands) => !person.free && person.until <= now;
   const soonFirst = (a: Hands, b: Hands) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until;
   // Nothing names a trade for this job, so nobody is put forward as right for it (ADR-162).
-  const pick = job !== null && !job.required_skill && one.assignees.length === 1;
+  const pick = picks(one, job);
   const neighbour = sameCell(machine, station);
   const others = one.others
     .map((person) => ({ ...person, ...find(person.user) }))
@@ -146,7 +147,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               {job && <span className="ctl-whole">{minutesText(job.estimated_minutes)}</span>}
               {job?.estimate_is_fallback && <span className="ctl-whole"> ประเมินคร่าว ๆ</span>}
               {/* Nothing tells this system whether the robot is running (ADR-158), so an "if" is all it can say. */}
-              {machine.state !== "predicted" && <span className="ctl-line">ระบบไม่เห็นว่าหยุดแล้วหรือยัง</span>}
+              {machine.state !== "predicted" && <span className="ctl-line">ระบบไม่รู้ว่าหยุดแล้วหรือยัง</span>}
             </p>
           </div>
         )}
@@ -185,7 +186,11 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
         </form>
       ) : (
         <>
-          {neighbour && <p className="ctl-near">{neighbour}</p>}
+          {neighbour && (
+            <p className="ctl-near">
+              <span className="ctl-whole">{`${neighbour.who} รับ ${neighbour.machine} ในเซลล์นี้อยู่`}</span> <span className="ctl-whole">ตกลงเรื่องล็อกกันก่อน</span>
+            </p>
+          )}
           {pick ? (
             <Pick one={one} machine={machine.machine_id} bare={bare} rows={[...one.assignees.map((user, index) => ({ user, name: one.assignee_names[index] ?? user, ...find(user) })), ...others].sort(soonFirst)} trades={trades} now={now} timezone={timezone} />
           ) : (
@@ -235,6 +240,12 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
             <Link className="btn" href={here({ aside: true })}>
               พักไว้ก่อน
             </Link>
+            {/* The list of people has taken the room under it: the way to the job stands beside. */}
+            {pick && (
+              <Link className="btn" href={`/board?wo=${encodeURIComponent(one.ref)}`}>
+                ดูใบงาน
+              </Link>
+            )}
           </div>
         </>
       )}
@@ -251,11 +262,13 @@ function whyNot({ bare, busy, late }: { bare: boolean; busy: boolean; late: bool
 const soonest = (job: Ticket) => (job.eta ? Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000 : null);
 const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.finding_kind === "predicted" && (soonest(job) ?? 0) > Date.parse(ends);
 
+const picks = (one: Proposal, job: Ticket | null) => job !== null && !job.required_skill && one.assignees.length === 1;
+
 /** Somebody else sent to the same station: two people in one cell each need their own lock on it. */
-function sameCell(machine: MachineMark, station: FloorStation): string | null {
+function sameCell(machine: MachineMark, station: FloorStation): { machine: string; who: string } | null {
   const other = station.machines.find((one) => one.machine_id !== machine.machine_id && one.at_it.length + one.sent_to.length > 0);
   if (!other) return null;
-  return `เซลล์เดียวกับ ${other.machine_id} ที่ ${[...other.at_it, ...other.sent_to].join(" และ ")} รับไว้ ให้ตกลงเรื่องล็อกกันก่อน`;
+  return { machine: other.machine_id, who: [...new Set([...other.at_it, ...other.sent_to])].join(" และ ") };
 }
 
 /** Read before the press, and still there after it: nobody has said how to make this machine safe. */
@@ -287,8 +300,17 @@ function Pick({ one, machine, bare, rows, trades, now, timezone }: { one: Propos
           <label key={person.user}>
             <input type="radio" name="assignee" value={person.user} required />
             <b>{person.name}</b>
-            <span className="label">{person.free ? "ว่าง" : person.until <= now ? "ยังไม่รู้" : clock(soon(person.until), timezone)}</span>
-            <span className="label ctl-trades">{trades(person.user).replaceAll("ช่าง", "")}</span>
+            <span className="label">{person.free ? "ว่าง" : person.until <= now ? "เกินเวลา" : clock(soon(person.until), timezone)}</span>
+            <span className="label ctl-trades">
+              {/* Shortest first, each kept whole: three trades fit two lines. */}
+              {trades(person.user)
+                .replaceAll("ช่าง", "")
+                .split(" · ")
+                .sort((a, b) => a.length - b.length)
+                .map((trade, index, all) => (
+                  <span key={trade} className="ctl-whole">{`${trade}${index < all.length - 1 ? " ·" : ""}`}</span>
+                ))}
+            </span>
           </label>
         ))}
       </fieldset>
