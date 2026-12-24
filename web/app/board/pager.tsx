@@ -16,12 +16,12 @@ export function Pager({
 }) {
   if (paged.pages <= 1) return null;
   return (
-    <nav className="meta bd3-count" aria-label={`หน้าของ${what}`}>
+    <nav className="meta bd-pager" aria-label={`หน้าของ${what}`}>
       {`${what} ${paged.from}–${paged.to} จาก ${paged.total}`}
       {paged.page > 1 && (
         <>
           {" · "}
-          <Link className="bd3-pager" href={href({ [param]: String(paged.page - 1), wo: null })}>
+          <Link className="bd-turn" href={href({ [param]: String(paged.page - 1), wo: null })}>
             ก่อนหน้า
           </Link>
         </>
@@ -29,7 +29,7 @@ export function Pager({
       {paged.page < paged.pages && (
         <>
           {" · "}
-          <Link className="bd3-pager" href={href({ [param]: String(paged.page + 1), wo: null })}>
+          <Link className="bd-turn" href={href({ [param]: String(paged.page + 1), wo: null })}>
             หน้าถัดไป
           </Link>
         </>

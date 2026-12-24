@@ -35,7 +35,8 @@ const MID = WIDTH / 2;
 const STEP = 100;
 const BELT = 34;
 
-function Strip({ line, machine }: { line: PlanLine; machine: string }) {
+/** The piece of the line a machine stands on, with a pointer at it. */
+export function Strip({ line, machine }: { line: PlanLine; machine: string }) {
   const here = line.stations.findIndex((station) => station.machines.some((one) => one.machine_id === machine));
   const near = [here - 1, here, here + 1].filter((index) => index >= 0 && index < line.stations.length);
   const first = here === 0 ? MID - 34 : 0;
