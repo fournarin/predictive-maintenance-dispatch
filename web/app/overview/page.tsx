@@ -175,11 +175,11 @@ export default async function OverviewPage({
               <h2 id="shift-h">
                 ช่างในกะ <span className="label">{`ว่าง ${free} จาก ${people.length}`}</span>
               </h2>
-              <ul className="ctl-legend" aria-label="ความหมายของแถบ">
+              <ul className="ctl-legend one" aria-label="ความหมายของแถบ">
                 <li><span className="ctl-key now" aria-hidden="true" />กำลังทำ</li>
-                {floor.people.some((person) => person.stretches.some((one) => one.state === "now" && lay([one], 0, Infinity, now)[0]?.late)) && <li><span className="ctl-key late" aria-hidden="true" />ยังไม่รู้เวลาเสร็จ</li>}
                 {drawn("held") && <li><span className="ctl-key sent" aria-hidden="true" />ส่งแล้ว</li>}
-                {drawn("offered") && <li><span className="ctl-key offered" aria-hidden="true" />รอคุณกดส่ง</li>}
+                {drawn("offered") && <li><span className="ctl-key offered" aria-hidden="true" />รอกดส่ง</li>}
+                {floor.people.some((person) => person.stretches.some((one) => one.state === "now" && lay([one], 0, Infinity, now)[0]?.late)) && <li><span className="ctl-key late" aria-hidden="true" />เกินเวลา</li>}
               </ul>
             </header>
             <Shift floor={{ ...floor, people }} href={href} />

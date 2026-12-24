@@ -78,6 +78,15 @@
   list-style: none;
 }
 
+/* One line whatever the shift holds: what does not fit is the mark its own row already explains. */
+.ctl-legend.one {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  column-gap: var(--s4);
+  height: 22px;
+  overflow: hidden;
+}
+
 .ctl-legend li {
   display: flex;
   align-items: center;
