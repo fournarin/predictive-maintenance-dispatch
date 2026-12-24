@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type PointerEvent, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import type { Trend } from "@/lib/floor";
 import { UNIT, figure, minutesText } from "@/lib/display";
@@ -155,8 +155,8 @@ export function Signal({ title, trends, first, timezone, now, height = 104 }: { 
           <>
             <span className="sig-cross" style={{ left: `${view.x(point.t) / 10}%` }} />
             {/* Beside the pointer, so the newest reading stays where it is read. */}
-            <span className={view.x(point.t) > 500 ? "sig-tip before" : "sig-tip"} style={{ left: `${view.x(point.t) / 10}%` }}>
-              <b>{yesNo ? (crossed(point.v) ? "แจ้งเตือน" : "ปกติ") : `${figure(point.v)} ${unit}`}</b> {clock(point.t, timezone)}
+            <span className={view.x(point.t) > 500 ? `sig-tip before${top(point.v) < 34 ? " under" : ""}` : `sig-tip${top(point.v) < 34 ? " under" : ""}`} style={{ left: `${view.x(point.t) / 10}%`, "--y": `${top(point.v)}%` } as CSSProperties}>
+              <b>{yesNo ? (crossed(point.v) ? "แจ้งเตือน" : "ปกติ") : `${figure(point.v)} ${unit}`}</b> {clock(point === last && trend.last_at ? Date.parse(trend.last_at) : point.t, timezone)}
             </span>
             <span className="sig-dot" style={{ left: `${view.x(point.t) / 10}%`, top: `${top(point.v)}%` }} />
           </>

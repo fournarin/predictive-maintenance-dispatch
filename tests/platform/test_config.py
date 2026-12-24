@@ -226,6 +226,28 @@ class TestInvariant13MachinesAndStations:
         with pytest.raises(ConfigError, match=r"no machine in plant\.yaml uses"):
             load_config(_write(tmp_path, **{"rules.yaml": rules}))
 
+    def test_a_rule_says_which_trade_its_symptom_goes_to(self, tmp_path: Path) -> None:
+        rules = _deep(RULES)
+        rules["rules"][0]["skill"] = "electrical"
+        config = load_config(_write(tmp_path, **{"rules.yaml": rules}))
+        assert config.trades() == {rules["rules"][0]["symptom_code"]: "electrical"}
+
+    def test_a_trade_the_plant_does_not_have_stops_the_boot(self, tmp_path: Path) -> None:
+        rules = _deep(RULES)
+        rules["rules"][0]["skill"] = "wizardry"
+        with pytest.raises(ConfigError, match="wizardry"):
+            load_config(_write(tmp_path, **{"rules.yaml": rules}))
+
+    def test_one_symptom_sent_to_two_trades_stops_the_boot(self, tmp_path: Path) -> None:
+        rules = _deep(RULES)
+        first = rules["rules"][0]
+        rules["rules"] = [
+            {**first, "skill": "electrical"},
+            {**first, "rule_id": "R-another", "skill": "hydraulics"},
+        ]
+        with pytest.raises(ConfigError, match="another rule sends it"):
+            load_config(_write(tmp_path, **{"rules.yaml": rules}))
+
     def test_a_machine_listed_at_two_stations_stops_the_boot(self, tmp_path: Path) -> None:
         """Ambiguity here means the w2 term silently picks whichever station the
         lookup happened to reach first."""

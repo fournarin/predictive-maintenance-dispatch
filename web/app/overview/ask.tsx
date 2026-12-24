@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cars, what } from "@/app/board/parts";
 import type { FloorLine, FloorStation, MachineMark, PersonOnShift } from "@/lib/control";
 import { minutesText } from "@/lib/display";
-import { clock, freeAt, lay } from "@/lib/v3/shift";
+import { clock, freeAt, lay, soon } from "@/lib/v3/shift";
 import { when } from "@/lib/v3/format";
 import type { Proposal, Ticket } from "@/lib/work";
 
@@ -119,9 +119,13 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
   const trades = (user: string) => people.find((person) => person.user === user)?.skills.join(" · ") ?? "";
   // Whoever is free first comes first: that is what this list is opened to find. Nobody knows when a late one is.
   const unknown = (person: Hands) => !person.free && person.until <= now;
+  const soonFirst = (a: Hands, b: Hands) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until;
+  // Nothing names a trade for this job, so nobody is put forward as right for it (ADR-162).
+  const pick = job !== null && !job.required_skill && one.assignees.length === 1;
+  const neighbour = sameCell(machine, station);
   const others = one.others
     .map((person) => ({ ...person, ...find(person.user) }))
-    .sort((a, b) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until);
+    .sort(soonFirst);
   // Somebody free now, or, where the one proposed is on a job with no known end, whoever's end is known.
   const stuck = crew.some(unknown);
   const spare = busy.length > 0 && one.assignees.length === 1 ? others.find((person) => person.free || (stuck && !unknown(person))) : undefined;
@@ -137,11 +141,12 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               <b>{lost}</b> คัน
             </p>
             <p className="label">
-              ผลิตไม่ได้ ถ้าเครื่องหยุดจนซ่อมเสร็จ
+              ผลิตไม่ได้ ถ้าหยุดจนซ่อมเสร็จ
               <br />
               {job && <span className="ctl-whole">{minutesText(job.estimated_minutes)}</span>}
               {job?.estimate_is_fallback && <span className="ctl-whole"> ประเมินคร่าว ๆ</span>}
-              {station.bottleneck && station.buffer_units === 0 && <span className="ctl-whole">{`${job ? " · " : ""}คอขวด`}</span>}
+              {/* Nothing tells this system whether the robot is running (ADR-158), so an "if" is all it can say. */}
+              {machine.state !== "predicted" && <span className="ctl-line">ระบบไม่เห็นว่าหยุดแล้วหรือยัง</span>}
             </p>
           </div>
         )}
@@ -180,6 +185,11 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
         </form>
       ) : (
         <>
+          {neighbour && <p className="ctl-near">{neighbour}</p>}
+          {pick ? (
+            <Pick one={one} machine={machine.machine_id} bare={bare} rows={[...one.assignees.map((user, index) => ({ user, name: one.assignee_names[index] ?? user, ...find(user) })), ...others].sort(soonFirst)} trades={trades} now={now} timezone={timezone} />
+          ) : (
+          <>
           <div className="ctl-who">
             <svg viewBox="-9 -11 18 21" width={26} height={30} aria-hidden="true">
               <circle cy={-5.5} r={4.3} />
@@ -194,7 +204,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               <span className="label">{job?.required_skill_name ?? one.assignees.map(trades).filter(Boolean).join(" และ ")}</span>
             </p>
           </div>
-          {bare ? <Bare skill={job?.required_skill !== null} /> : job && !job.required_skill && <Caution first="งานนี้ยังไม่ระบุทักษะที่ต้องใช้" then="ดูก่อนว่าตรงสายช่างคนนี้" />}
+          {bare && <Bare />}
           {/* The key makes a new button of every question: it takes no press for its first moment, so a
               double press on one job does not send the next. */}
           <form key={one.ref} method="post" action="/overview/confirm">
@@ -207,9 +217,11 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               <ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
+          </>
+          )}
           <div className="ctl-else">
-            {spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ${spare.free ? "ที่ว่าง" : "แทน"}`} />}
-            {rest.length > 0 && (
+            {!pick && spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ${spare.free ? "ที่ว่าง" : "แทน"}`} />}
+            {!pick && rest.length > 0 && (
               <details className="ctl-menu">
                 <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
                 <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
@@ -239,19 +251,53 @@ function whyNot({ bare, busy, late }: { bare: boolean; busy: boolean; late: bool
 const soonest = (job: Ticket) => (job.eta ? Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000 : null);
 const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.finding_kind === "predicted" && (soonest(job) ?? 0) > Date.parse(ends);
 
-/** Read before the press, and still there after it: nobody has said how to make this machine safe. */
-function Bare({ skill }: { skill: boolean }) {
-  return <Caution first={skill ? "ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ" : "ยังไม่ระบุทักษะ ขั้นตอน และจุดล็อก"} then="ไปรอหน้าเครื่องได้ ห้ามเข้าเซลล์ก่อนได้จุดล็อก" />;
+/** Somebody else sent to the same station: two people in one cell each need their own lock on it. */
+function sameCell(machine: MachineMark, station: FloorStation): string | null {
+  const other = station.machines.find((one) => one.machine_id !== machine.machine_id && one.at_it.length + one.sent_to.length > 0);
+  if (!other) return null;
+  return `เซลล์เดียวกับ ${other.machine_id} ที่ ${[...other.at_it, ...other.sent_to].join(" และ ")} รับไว้ ให้ตกลงเรื่องล็อกกันก่อน`;
 }
 
-function Caution({ first, then }: { first: string; then: string }) {
+/** Read before the press, and still there after it: nobody has said how to make this machine safe. */
+function Bare() {
   return (
     <p className="ctl-bare">
       <OctagonAlert size={20} aria-hidden="true" />
       <span>
-        <span className="ctl-whole">{first}</span> <span className="ctl-whole">{then}</span>
+        <span className="ctl-whole">ยังไม่มีขั้นตอนและจุดล็อกที่อนุมัติ</span> <span className="ctl-whole">ไปรอหน้าเครื่องได้</span> <span className="ctl-whole">ห้ามเข้าเซลล์ก่อนได้จุดล็อก</span>
       </span>
     </p>
+  );
+}
+
+/**
+ * A job nothing names a trade for (ADR-162). A name on the button would read as
+ * "this is the right person", which the system does not know, so the shift is
+ * laid out with what each can do and when, and the lead says who.
+ */
+function Pick({ one, machine, bare, rows, trades, now, timezone }: { one: Proposal; machine: string; bare: boolean; rows: (Hands & { user: string; name: string })[]; trades: (user: string) => string; now: number; timezone: string }) {
+  return (
+    <form key={one.ref} method="post" action="/overview/confirm" className="ctl-pick">
+      <input type="hidden" name="ref" value={one.ref} />
+      <input type="hidden" name="back" value="/overview" />
+      <input type="hidden" name="proposed" value={one.assignees[0]} />
+      <fieldset>
+        <legend>ระบบไม่รู้ว่าต้องใช้ช่างสาขาไหน เลือกเอง</legend>
+        {rows.map((person) => (
+          <label key={person.user}>
+            <input type="radio" name="assignee" value={person.user} required />
+            <b>{person.name}</b>
+            <span className="label">{person.free ? "ว่าง" : person.until <= now ? "ยังไม่รู้" : clock(soon(person.until), timezone)}</span>
+            <span className="label ctl-trades">{trades(person.user).replaceAll("ช่าง", "")}</span>
+          </label>
+        ))}
+      </fieldset>
+      {bare && <Bare />}
+      <button type="submit" className="btn primary ctl-go">
+        {`ส่งไป ${machine}`}
+        <ArrowRight size={18} aria-hidden="true" />
+      </button>
+    </form>
   );
 }
 
@@ -301,7 +347,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
             {[
               stretch?.started_at ? `เริ่ม ${clock(Date.parse(stretch.started_at), timezone)}` : "กำลังซ่อม",
               stretch?.started_at ? `ผ่านไป ${minutesText(Math.max(1, Math.round((now - Date.parse(stretch.started_at)) / 60_000)))}` : null,
-              until !== null && until > now ? `น่าจะเสร็จราว ${clock(until, timezone)}` : null,
+              until !== null && until > now ? `น่าจะเสร็จราว ${clock(soon(until), timezone)}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -332,7 +378,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
         <b>{job.status === "assigned" ? `ส่งให้ ${machine.sent_to.join(" และ ")} แล้ว` : "ยังไม่ได้ส่งให้ใคร"}</b>
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
-      {job.steps.length === 0 && <Bare skill={job.required_skill !== null} />}
+      {job.steps.length === 0 && <Bare />}
       {job.status === "assigned" && <TakeBack ref_={job.ref} />}
       {aside && (
         <form method="post" action="/overview/bring-back">
@@ -359,7 +405,9 @@ function howLong(job: Ticket, now: number, ends: string | null, timezone: string
     return at <= now ? "อาจถึงเกณฑ์ได้ทุกเมื่อ" : `เร็วสุดราว ${when(new Date(at).toISOString(), timezone, new Date(now))}${afterShift(job, ends) ? " หลังหมดกะ" : ""}`;
   }
   if (!job.opened_at) return null;
-  const minutes = Math.max(1, Math.floor((now - Date.parse(job.opened_at)) / 60_000));
+  // Counted from the reading that crossed, which is where the chart draws it from.
+  const since = (job.finding_kind === "detected" && job.reading?.measured_at) || job.opened_at;
+  const minutes = Math.max(1, Math.floor((now - Date.parse(since)) / 60_000));
   return `${job.finding_kind === "detected" ? "เตือนมา" : "แจ้งมา"} ${minutesText(minutes)}`;
 }
 
@@ -388,6 +436,20 @@ export function Queue({ waiting, selected, at, ends, timezone, href }: { waiting
         );
       })}
     </ol>
+  );
+}
+
+/** Sent and not started: still wrong on the floor, so it stays in sight until somebody is at it. */
+export function Sent({ places, href }: { places: Place[]; href: (machine: string) => string }) {
+  return (
+    <p className="ctl-sent">
+      <span className="label">ส่งแล้ว ยังไม่เริ่ม</span>
+      {places.map(({ machine }) => (
+        <Link key={machine.machine_id} href={href(machine.machine_id)}>
+          <b>{machine.machine_id}</b> {machine.sent_to.join(" และ ")}
+        </Link>
+      ))}
+    </p>
   );
 }
 

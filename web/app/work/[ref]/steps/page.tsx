@@ -246,12 +246,15 @@ export default async function StepsPage({
         )}
         {/* The manual's own words stay under the Thai: the citation proves those (ADR-095). */}
         {current.text_th !== null && (
-          <p className="en" lang="en">
-            <span className="lbl" lang="th">
-              <Th>{`ต้นฉบับ หน้า ${current.page}${signalsAreSynthetic() ? " · จำลอง" : ""}`}</Th>
-            </span>
-            {current.text}
-          </p>
+          <details className="tk-orig">
+            <summary>
+              <Th>{`ข้อความต้นฉบับ หน้า ${current.page}${signalsAreSynthetic() ? " · จำลอง" : ""}`}</Th>
+              <ChevronRight size={24} aria-hidden />
+            </summary>
+            <p className="en" lang="en">
+              {current.text}
+            </p>
+          </details>
         )}
       </section>
 

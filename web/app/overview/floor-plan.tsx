@@ -130,7 +130,7 @@ function Line({ line, at, index: row, selected, stopped, href }: { line: FloorLi
             {it.name && (
               <text aria-label={it.name} className={it.bottleneck ? "fp-name tight" : "fp-name"} x={station.cx} y={at.cy + names} textAnchor="middle">
                 {twoLines(signPieces(it.name), station.room).map((one, row) => (
-                  <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 16}>
+                  <tspan key={one} x={station.cx} dy={row === 0 ? 0 : 17.5}>
                     {one}
                   </tspan>
                 ))}
@@ -149,7 +149,7 @@ export const signPieces = (name: string) => thaiPieces(name).flatMap((one) => (o
 /** How far below the belt's middle a line's names are set: one height for all of them, under the lowest thing on the line. */
 function under(line: FloorLine, at: PlacedLine): number {
   const below = line.stations.flatMap((station, s) => station.machines.filter((_, k) => at.stations[s]!.spots[k]!.side === "bottom"));
-  return below.some(loud) ? 84.5 : below.length > 0 ? 64 : 41;
+  return below.some(loud) ? 86 : below.length > 0 ? 64 : 41;
 }
 
 /** Is there another robot on the same side of this station. */
@@ -158,7 +158,7 @@ const pair = (station: PlacedStation, k: number) => station.spots.some((one, ind
 const loud = (machine: MachineMark) => machine.state !== "normal" || machine.at_it.length > 0;
 
 /** Room two labels side by side take; closer than this they lean apart. */
-const LABEL = 72;
+const LABEL = 112;
 
 /** Which machines on this line have another label close beside theirs. */
 function crowded(line: FloorLine, at: PlacedLine): Set<string> {
@@ -197,18 +197,21 @@ function Machine({ machine, spot, lean, paired, crowded, pose, selected, href }:
       >
         <rect className="fp-hit" x={-16} y={up ? -36 : -22} width={32} height={58} />
         <Robot flip={!up} lean={lean} handling={machine.model.startsWith("M-")} pose={pose} />
-        {(busy || machine.sent_to.length > 0) && <Person x={-lean * 21} y={up ? -1 : 1} waiting={!busy} />}
-        {labelled && <Label machine={machine} pull={crowded && paired ? -lean : 0} y={up ? -23 : 23} />}
+        {(busy || machine.sent_to.length > 0) && <Person x={-lean * 23} y={up ? -2 : 0} big waiting={!busy} />}
+        {labelled && <Label machine={machine} who={crowded ? null : ([...machine.at_it, ...machine.sent_to][0] ?? null)} pull={crowded && paired ? -lean : 0} y={up ? -24 : 24} />}
       </a>
     </g>
   );
 }
 
-/** The state's shape and the number painted on the robot, in one tag over it; its whole name is in the link and the panel. */
-function Label({ machine, pull, y }: { machine: MachineMark; pull: number; y: number }) {
+/** The state's shape, the number painted on the robot and who is at it, in one tag over it; the rest is in the link and the panel. */
+function Label({ machine, who, pull, y }: { machine: MachineMark; who: string | null; pull: number; y: number }) {
+  const name = who?.split(" ")[0] ?? "";
   const text = machine.machine_id.replace(/^\D+/, "") || machine.machine_id;
   const icon = machine.state === "normal" ? 0 : 20;
-  const width = text.length * 8.9 + icon + 10;
+  const id = text.length * 8.9;
+  // Marks over and under a Thai letter take no width of their own.
+  const width = id + icon + 10 + (name ? 7 + name.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length * 7.9 : 0);
   // Two side by side each lean outwards, so both have their number.
   const x = pull === 0 ? -width / 2 : pull < 0 ? 14 - width : -14;
   return (
@@ -222,6 +225,11 @@ function Label({ machine, pull, y }: { machine: MachineMark; pull: number; y: nu
       <text className="fp-id" x={5 + icon} y={5}>
         {text}
       </text>
+      {name && (
+        <text className="fp-who" x={12 + icon + id} y={5}>
+          {name}
+        </text>
+      )}
     </g>
   );
 }
@@ -277,9 +285,9 @@ export function Badge({ state }: { state: MachineMark["state"] }) {
 }
 
 /** Somebody, from the front: a head and shoulders reads as a person at this size and a top view does not. */
-export function Person({ x = 0, y = 0, waiting = false }: { x?: number; y?: number; waiting?: boolean }) {
+export function Person({ x = 0, y = 0, big = false, waiting = false }: { x?: number; y?: number; big?: boolean; waiting?: boolean }) {
   return (
-    <g className={waiting ? "fp-person waiting" : "fp-person"} transform={`translate(${x} ${y})`} aria-hidden="true">
+    <g className={waiting ? "fp-person waiting" : "fp-person"} transform={`translate(${x} ${y})${big ? " scale(1.25)" : ""}`} aria-hidden="true">
       <circle cy={-5.5} r={4.3} />
       <path d="M-7.5 9a7.5 7.8 0 0 1 15 0z" />
     </g>

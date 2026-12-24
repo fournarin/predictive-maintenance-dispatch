@@ -216,6 +216,9 @@ class RuleConfig(BaseModel):
     # noisy sample raises a Finding.
     for_seconds: int = Field(default=0, ge=0)
     severity: Severity
+    # The trade the plant sends to this symptom while it has no approved
+    # playbook to say so (ADR-162). Left out, nobody is assumed to be right for it.
+    skill: SkillId | None = None
 
     # ADR-022 forbids any loop from proposing that a safety-linked threshold be
     # loosened, no matter how many false alarms it produces. That prohibition

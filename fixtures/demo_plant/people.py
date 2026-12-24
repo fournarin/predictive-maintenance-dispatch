@@ -34,9 +34,9 @@ DESK = (
 )
 
 _CREWS = (
-    (("สมชาย", SENIOR), ("วิชัย", MECHANIC), ("พิมพ์ชนก", ELECTRICIAN), ("ธีรพงษ์", MECHANIC)),
-    (("กิตติ", SENIOR), ("สุรชัย", MECHANIC), ("อรอุมา", ELECTRICIAN), ("ประเสริฐ", MECHANIC)),
-    (("ณัฐพล", SENIOR), ("มานพ", MECHANIC), ("จิราพร", ELECTRICIAN), ("สมศักดิ์", MECHANIC)),
+    (("สมชาย", SENIOR), ("วิชัย", ELECTRICIAN), ("พิมพ์ชนก", ELECTRICIAN), ("ธีรพงษ์", MECHANIC)),
+    (("กิตติ", SENIOR), ("สุรชัย", ELECTRICIAN), ("อรอุมา", ELECTRICIAN), ("ประเสริฐ", MECHANIC)),
+    (("ณัฐพล", SENIOR), ("มานพ", ELECTRICIAN), ("จิราพร", ELECTRICIAN), ("สมศักดิ์", MECHANIC)),
 )
 
 

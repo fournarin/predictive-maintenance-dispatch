@@ -78,3 +78,21 @@ test("a machine answers to a pointer and to the keyboard", async ({ browser }) =
   await expect(page.locator("section.ctl-ask")).toContainText("MC-101");
   await context.close();
 });
+
+test("a job nothing names a trade for names nobody, and goes to whoever the lead picks", async ({ browser }) => {
+  const { context, page } = await as(browser, "sup-1", WIDE);
+  // The operator's report about an oil leak: typed words, no trade (ADR-162).
+  await page.goto("/overview?m=MC-106");
+  const form = page.locator("form:has(.ctl-go)");
+  const ref = await form.locator("input[name=ref]").inputValue();
+  await expect(form.locator("input[type=radio]:checked")).toHaveCount(0);
+  await form.locator(".ctl-go").click();
+  await expect(page).toHaveURL(/m=MC-106/);
+  const last = form.locator("label").last();
+  const who = await last.locator("input").getAttribute("value");
+  await last.click();
+  await form.locator(".ctl-go").click();
+  await page.waitForURL(/(given|confirmed)=/);
+  expect(one(`SELECT assignees->0->>'user' FROM work_order WHERE work_order_ref = '${ref}'`)).toBe(who);
+  await context.close();
+});

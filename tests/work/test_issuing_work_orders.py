@@ -345,6 +345,20 @@ class TestWhenThereIsNoPlaybook:
 
         assert issued.order.required_skill is None
 
+    def test_the_plant_may_say_which_trade_goes_to_a_signal(
+        self, conn: Connection[Any], clock: SimulatedClock
+    ) -> None:
+        """ADR-162: its rule names the trade, and a symptom it says nothing of stays empty."""
+        orders = WorkOrders(clock, fallback_minutes=FALLBACK, trades={SYM: SkillId("electrical")})
+        for symptom, skill in ((SYM, "electrical"), (SymptomCode("SYM-021"), None)):
+            issued = orders.from_finding(
+                conn,
+                _finding(symptom_code=symptom),
+                finding_ref=FindingRef(f"F-{symptom}"),
+                machine_model=R2000IC,
+            )
+            assert issued.order.required_skill == skill
+
     def test_a_model_with_no_fallback_declared_refuses_rather_than_inventing_one(
         self, conn: Connection[Any], orders: WorkOrders
     ) -> None:

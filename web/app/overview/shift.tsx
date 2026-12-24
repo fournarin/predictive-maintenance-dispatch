@@ -24,7 +24,7 @@ export function Shift({ floor, href }: { floor: Floor; href: (machine: string) =
       <div className="ctl-shift-axis" aria-hidden="true">
         {ticks(start, end, Date.parse(from))
           // Clear of the clock's own label, and of the card's two edges.
-          .filter((one) => Math.abs(one - now) > (end - start) / 5.5 && one - start > (end - start) / 20 && end - one > (end - start) / 20)
+          .filter((one) => Math.abs(one - now) > (end - start) / 5 && one - start > (end - start) / 20 && end - one > (end - start) / 20)
           .map((one) => (
             <span key={one} style={{ left: at(one) }}>
               {clock(one, timezone)}
@@ -85,8 +85,7 @@ function Row({ person, start, end, now, timezone, href }: { person: PersonOnShif
 function Job({ bar, href, style }: { bar: Bar; href: (machine: string) => string; style: React.CSSProperties }) {
   return (
     <Link className={`ctl-bar ${bar.state}`} href={href(bar.machine_id)} style={style} title={`${bar.machine_id} · ${bar.title}`} aria-label={`${bar.machine_id} ${bar.title} ${SAYS[bar.state]}`}>
-      {/* The number as whole as the bar has room for (container query); never cut in half, never empty. */}
-      <span className="full">{bar.machine_id}</span>
+      {/* The number painted on the robot, as the floor says it. */}
       <span className="digits">{bar.machine_id.replace(/^\D+/, "")}</span>
     </Link>
   );

@@ -27,7 +27,9 @@ export function POST(request: NextRequest): Promise<Response> {
 async function handle(request: NextRequest): Promise<Response> {
   const form = await request.formData();
   const ref = String(form.get("ref") ?? "");
-  const assignee = String(form.get("assignee") ?? "");
+  const picked = String(form.get("assignee") ?? "");
+  // The person the round had in mind, picked from the list: that is agreeing with it (ADR-162).
+  const assignee = picked === form.get("proposed") ? "" : picked;
 
   // Back to the screen it was pressed on: one of these two, never an address from the form.
   const from = form.get("back") === "/overview" ? "/overview" : "/board";

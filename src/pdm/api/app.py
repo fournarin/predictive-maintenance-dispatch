@@ -130,6 +130,7 @@ def create_app(
             },
             wording=config.wording(),
             restore_checks=[one.key for one in config.policy.safety.restore_checks],
+            trades=config.trades(),
         )
         # The API enqueues authoring work and claims none of it. `worker` names
         # this process in `claimed_by` only if it ever claimed anything, which it

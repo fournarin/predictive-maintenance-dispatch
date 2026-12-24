@@ -167,19 +167,6 @@ export default async function WorkPage({
               <Th>{`ถึงเกณฑ์ราว${sameDay(job.eta, now, round.timezone) ? "วันนี้ " : " "}${when(job.eta, round.timezone, now)} น. (±${withinText(job.eta_confidence_minutes)})`}</Th>
             </p>
           )}
-          {/* Written by the backend when the job was created, never here; the
-              "<symptom> ที่เครื่อง <machine> · " it opens with is the heading above.
-              A forecast's is the heading and the line above it once more. */}
-          {!job.eta && (
-            <p>
-              <Th>{withoutHeading(job.reason, symptom)}</Th>
-            </p>
-          )}
-          {seen !== null && (
-            <p className="muted">
-              <Th>{seen}</Th>
-            </p>
-          )}
         </section>
       </div>
 
@@ -244,6 +231,19 @@ export default async function WorkPage({
                   </li>
                 ))}
               </ul>
+            </dd>
+          </div>
+        )}
+        {/* Written by the backend when the job was created, never here; the
+            "<symptom> ที่เครื่อง <machine> · " it opens with is the heading above.
+            A forecast's is the heading and the line under it once more. Below the
+            danger, because where it was found is not what can hurt somebody. */}
+        {!job.eta && (
+          <div>
+            <dt>ที่มา</dt>
+            <dd>
+              <Th>{withoutHeading(job.reason, symptom)}</Th>
+              {seen !== null && <Th>{` ${seen}`}</Th>}
             </dd>
           </div>
         )}

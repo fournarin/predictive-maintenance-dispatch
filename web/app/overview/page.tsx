@@ -15,7 +15,7 @@ import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
 import { cars } from "@/app/board/parts";
-import { Ask, Queue, TakeBack, Unsent, type Place, type Waiting } from "./ask";
+import { Ask, Queue, Sent, TakeBack, Unsent, type Place, type Waiting } from "./ask";
 import { FloorHover } from "./floor-hover";
 import { Badge, FloorPlan, LineNames, Person } from "./floor-plan";
 import { Rest } from "./rest";
@@ -79,6 +79,8 @@ export default async function OverviewPage({
   });
   // What has crossed its limit first: put aside is not put right.
   unsent.sort((a, b) => Number(b.place.machine.state === "over_threshold") - Number(a.place.machine.state === "over_threshold"));
+
+  const sent = [...places.values()].filter((one) => one.machine.sent_to.length > 0 && one.machine.at_it.length === 0);
 
   // An offer nobody has answered has no time yet: the most important would go first.
   const turn = new Map(waiting.map((row, index) => [row.one.ref, index]));
@@ -245,7 +247,9 @@ export default async function OverviewPage({
               </Link>
             </header>
             <Queue waiting={waiting} selected={asked?.one.ref ?? null} at={floor.at} ends={floor.shift_ends_at} timezone={tz} href={open} />
-            {unsent.length > 0 && (
+            {sent.length > 0 && <Sent places={sent} href={href} />}
+            {unsent.length === 1 && <Unsent rows={unsent} href={href} />}
+            {unsent.length > 1 && (
               <>
                 <h3>{`${unsent.every((row) => row.why.startsWith("คุณพักไว้")) ? "พักไว้" : "ยังไม่มีช่าง"} ${unsent.length} งาน`}</h3>
                 <Unsent rows={unsent} href={href} />

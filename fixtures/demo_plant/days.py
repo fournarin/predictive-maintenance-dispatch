@@ -216,6 +216,7 @@ class PlantDays:
             fallback_minutes=fallback,
             wording=config.wording(),
             restore_checks=[one.key for one in config.policy.safety.restore_checks],
+            trades=config.trades(),
         )
         self.rounds = DispatchRounds(self.clock, config)
         self.answers = Confirmations(self.clock)
@@ -530,7 +531,11 @@ class PlantDays:
         put_off = order.machine_id == PUT_OFF and self._last_stretch()
         if (draw < 0.05 and low) or put_off:
             self.answers.reject(
-                self.conn, ref, by=LEAD, role=Role.SUPERVISOR, reason=self.rng.choice(SET_ASIDE)
+                self.conn,
+                ref,
+                by=LEAD,
+                role=Role.SUPERVISOR,
+                reason=SET_ASIDE[0] if put_off else self.rng.choice(SET_ASIDE),
             )
             return
         crew: tuple[Assignee, ...] = ()
