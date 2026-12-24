@@ -43,3 +43,7 @@
     at ignore-listed frames {
   digest: '1559851542'
 }
+⨯ Error: The destination stream closed early.
+    at ignore-listed frames {
+  digest: '1559851542'
+}
