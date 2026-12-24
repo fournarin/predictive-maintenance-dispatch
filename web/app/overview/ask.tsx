@@ -299,7 +299,7 @@ function Pick({ one, machine, bare, rows, trades, now, timezone }: { one: Propos
                 .split(" · ")
                 .sort((a, b) => a.length - b.length)
                 .map((trade, index, all) => (
-                  <span key={trade} className="ctl-whole">{`${trade}${index < all.length - 1 ? " · " : ""}`}</span>
+                  <span key={trade} className="ctl-whole">{`${trade}${index < all.length - 1 ? " ·" : ""}`}</span>
                 ))}
             </span>
           </label>

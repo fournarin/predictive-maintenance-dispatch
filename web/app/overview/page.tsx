@@ -11,6 +11,7 @@ import { machineDetail } from "@/lib/floor";
 import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
+import { minutesText } from "@/lib/display";
 import { clock, lay } from "@/lib/v3/shift";
 import { currentRound, proposals, ticketAt } from "@/lib/work";
 
@@ -128,7 +129,7 @@ export default async function OverviewPage({
             <i>{`${floor.shift_id ? (SHIFT[floor.shift_id] ?? floor.shift_id) : "นอกเวลากะ"} `}</i>
             {clock(now, tz)}
           </b>
-          {left !== null && <span>{`เหลือ ${Math.floor(left / 60)} ชม. ${left % 60} นาที`}</span>}
+          {left !== null && <span>{`เหลือ ${minutesText(left)}`}</span>}
         </p>
       }
     >
