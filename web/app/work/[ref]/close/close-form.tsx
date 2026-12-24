@@ -383,6 +383,8 @@ export function CloseForm({
     <div className="g1">
       {(Object.keys(LOCK_LABELS) as (keyof typeof LOCK_LABELS)[])
             .filter((answer) => answer !== "released_machine_locked" || locks.otherJobs.length > 0)
+            // The ones that can be true first.
+            .sort((a, b) => Number(lockOff[a]) - Number(lockOff[b]))
             .map((answer) => (
         <label className="ch" key={answer}>
           <input type="radio" name="lock_state" value={answer} required disabled={lockOff[answer]} />

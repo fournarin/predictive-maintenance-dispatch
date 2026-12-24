@@ -76,6 +76,12 @@
   background: var(--bg-surface);
 }
 
+/* Nothing written yet is nothing to send. */
+.v3.phone .comment-form:has(textarea:invalid) .btn {
+  background: var(--bg-selected);
+  color: var(--ink-3);
+}
+
 /* Where to walk. The number is the one painted on the robot, so it is the largest thing on the page. */
 .tk-place {
   padding-bottom: 10px;
@@ -382,7 +388,7 @@ html[data-offline] .v3.phone .seqn form :is(.ch, input) {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  padding-right: 12px;
+  padding-right: 16px;
   color: var(--ink-3);
   list-style: none;
   cursor: pointer;
