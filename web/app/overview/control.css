@@ -770,6 +770,7 @@
 
 .ctl-pick .ctl-trades {
   grid-column: 1 / -1;
+  white-space: pre-wrap;
   line-height: 18px;
 }
 

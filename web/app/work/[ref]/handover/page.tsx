@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { NotThere, Shell } from "@/app/ui/shell";
-import { PhoneFrame } from "@/app/ui/v2/frame";
+import { PhoneFrame, Th } from "@/app/ui/v2/frame";
 import { LockBar } from "@/app/ui/v2/signs";
 import { HandoverForm } from "@/app/work/[ref]/handover/handover-form";
 import { ENERGY_WORD, whoFor } from "@/app/work/[ref]/steps/energy";
@@ -71,7 +71,7 @@ export default async function HandoverPage({
       }
     >
       <LockBar locks={job.locks ?? []} you={account.user} timezone={round.timezone} />
-      {total > 0 && <p className="when">{doneTo}</p>}
+      {total > 0 && <p className="when"><Th>{doneTo}</Th></p>}
       <HandoverForm workOrder={job.ref} locks={locks} note={total > 0 ? `${doneTo} · ` : ""} />
     </PhoneFrame>
   );

@@ -211,7 +211,7 @@ function Label({ machine, who, pull, y }: { machine: MachineMark; who: string | 
   const icon = machine.state === "normal" ? 0 : 20;
   const id = text.length * 8.9;
   // Marks over and under a Thai letter take no width of their own.
-  const width = id + icon + 10 + (name ? 7 + name.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length * 7.9 : 0);
+  const width = id + icon + 10 + (name ? 4 + name.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length * 7.9 : 0);
   // Two side by side each lean outwards, so both have their number.
   const x = pull === 0 ? -width / 2 : pull < 0 ? 14 - width : -14;
   return (
@@ -226,7 +226,7 @@ function Label({ machine, who, pull, y }: { machine: MachineMark; who: string | 
         {text}
       </text>
       {name && (
-        <text className="fp-who" x={12 + icon + id} y={5}>
+        <text className="fp-who" x={9 + icon + id} y={5}>
           {name}
         </text>
       )}
