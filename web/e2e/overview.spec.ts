@@ -27,7 +27,7 @@ test("one screen on a desk, and no sideways scroll on a phone", async ({ browser
   await expect(desk.page.locator(".ctl-shift")).toBeInViewport();
   // The list of jobs stays put from one job to the next. A job nothing names a
   // trade for lays the shift out over it (ADR-162), and is the one exception.
-  const list = desk.page.locator(".ctl-next");
+  const list = desk.page.locator("section.ctl-next");
   const before = (await list.boundingBox())!.y;
   const picking = await desk.page.locator(".ctl-pick").count();
   // By its address: on a short card the second row may be one of those "ดูอีก" counts.

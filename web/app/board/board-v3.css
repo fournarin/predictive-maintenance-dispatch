@@ -1,481 +1,211 @@
-/* The shift lead's board, third generation (ADR-147, ADR-157). Tokens only. */
-.bd3 {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+/* The shift's jobs, in the control room's frame (ADR-163). Tokens only. */
+.bd {
+  grid-template-columns: 348px minmax(0, 1fr) var(--side);
+  align-items: start;
 }
 
-.bd3 > .bd3-split {
-  flex: 1;
+.bd-list {
+  position: sticky;
+  top: calc(var(--top-h) + var(--s3));
+  max-height: calc(100dvh - var(--top-h) - 2 * var(--s3));
+  padding: var(--s2) var(--s2) var(--s3);
+  overflow-y: auto;
 }
 
-.v3 .bd3-pager,
-.v3 .bd3-page {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-desk);
+/* The control room fits its list to what is left of one screen; here the list is the page. */
+.v3 .bd-list .ctl-queue {
+  display: grid;
 }
 
-.bd3-views {
-  display: inline-flex;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
-  overflow: hidden;
+.bd-side {
+  position: sticky;
+  top: calc(var(--top-h) + var(--s3));
 }
 
-.v3 .bd3-views a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-desk);
+.bd-side > .ctl-ask {
+  border-radius: var(--r-card);
+  background: var(--bg-surface);
+}
+
+.v3 .bd-tabs {
+  gap: var(--s5);
+  margin-bottom: var(--s2);
   padding: 0 var(--s3);
-  color: var(--ink-2);
-  font-size: var(--text-label);
+}
+
+.v3 .bd-tabs a {
+  flex: none;
+  color: var(--ink-3);
+  line-height: 40px;
   text-decoration: none;
 }
 
-.v3 .bd3-views a + a {
-  border-left: 1px solid var(--line-strong);
+.v3 .bd-tabs a:hover {
+  color: var(--ink);
 }
 
-.v3 .bd3-views a[aria-current="page"] {
-  background: var(--bg-selected);
+.v3 .bd-tabs a[aria-current] {
+  box-shadow: inset 0 -2px 0 var(--ink);
   color: var(--ink);
   font-weight: 600;
 }
 
-.bd3-said {
-  display: grid;
-  gap: var(--s2);
-  padding: var(--s3) var(--s6) 0;
-}
-
-.bd3-callout {
+.bd-filters {
   display: flex;
-  align-items: flex-start;
-  gap: var(--s2);
-  margin: 0;
-  padding: var(--s2) var(--s3);
-  border-radius: var(--r-control);
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  padding: 0 var(--s3) var(--s2);
 }
 
-.bd3-callout svg {
-  flex: none;
-  margin-top: 3px;
-}
-
-.bd3-callout.ok {
-  background: var(--ok-tint);
-  color: var(--ok);
-}
-
-.bd3-callout.bad {
-  background: var(--danger-tint);
-  color: var(--danger);
-}
-
-.bd3-callout.warn {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.bd3-split {
-  display: grid;
-  grid-template-columns: 392px minmax(0, 1fr);
-  min-height: 0;
-}
-
-.bd3-list {
-  display: grid;
-  align-content: start;
-  gap: var(--s4);
-  padding: var(--s2) var(--s4) var(--s8) var(--s6);
-  border-right: 1px solid var(--line);
-  background: var(--bg-page);
-  min-width: 0;
-}
-
-.bd3-groups {
-  display: grid;
-  gap: var(--s5);
-}
-
-.bd3-group {
-  display: grid;
-  gap: var(--s2);
-}
-
-.v3 .bd3-group-h {
+.v3 .bd-filters a {
   color: var(--ink-3);
   font-size: var(--text-label);
+  line-height: 32px;
+  text-decoration: none;
+}
+
+.v3 .bd-filters a[aria-current] {
+  color: var(--ink);
   font-weight: 600;
 }
 
-.bd3-group ul {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--bg-surface);
-  list-style: none;
-}
-
-.bd3-group li + li {
+.bd-group + .bd-group {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
   border-top: 1px solid var(--line);
 }
 
-.v3 .bd3-card {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  gap: var(--s3);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r-card);
-  color: var(--ink);
-  text-decoration: none;
+.v3 .bd-group h2 {
+  padding: 0 var(--s3);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 32px;
 }
 
-.v3 .bd3-card:hover {
-  background: var(--bg-subtle);
-  color: var(--ink);
-}
-
-/* Selected is a full outline: weight, not a coloured bar down one side. */
-.v3 .bd3-card.selected {
-  background: var(--primary-tint);
-  box-shadow: inset 0 0 0 2px var(--primary);
-}
-
-.bd3-mark {
-  flex: none;
-  margin-top: 2px;
-  color: var(--ink-3);
-}
-
-.bd3-mark.danger {
-  color: var(--danger-mark);
-}
-
-.bd3-mark.warn {
-  color: #b45309; /* 5.0:1 on white: a mark, so 3:1 is asked (WCAG 1.4.11) */
-}
-
-.bd3-mark.ok {
+.bd-done {
+  margin-top: 3px;
   color: var(--ok-mark);
 }
 
-.bd3-card-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-/* The whole symptom: two reports on one line were told apart only by their cut-off ends. */
-.bd3-card-title {
-  font-weight: 600;
-  line-height: 22px;
-  text-wrap: pretty;
-}
-
-.bd3-card-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--s2);
-  margin-top: 2px;
-}
-
-.bd3-card-why {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.bd3-card-cost {
-  display: grid;
-  align-content: start;
-  justify-items: end;
-  white-space: nowrap;
-}
-
-.v3 .bd3-card-cost b {
-  font-size: 20px;
-  line-height: 24px;
-}
-
-.bd3-none,
-.bd3-count {
-  margin: 0;
-}
-
-/* ── the job ─────────────────────────────────────────────────────────── */
-.bd3-detail {
-  display: grid;
-  align-content: start;
-  gap: var(--s5);
-  padding: var(--s5) var(--s8) 48px;
-  background: var(--bg-surface);
-  min-width: 0;
-}
-
-.v3 .bd3-back {
-  display: none;
-}
-
-.bd3-dhead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s4);
-  max-width: 840px;
-}
-
-.bd3-dtitle {
-  display: grid;
-  gap: var(--s2);
-  min-width: 0;
-}
-
-.bd3-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-}
-
-.v3 .bd3-h {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s2);
-  font-family: var(--font-head);
-  font-size: 24px;
-  line-height: 32px;
-  text-wrap: balance;
-}
-
-.bd3-h .bd3-mark {
-  margin-top: 4px;
-}
-
-.bd3-place {
-  color: var(--ink-2);
-}
-
-/* The one thing to decide (ADR-157): the page's only raised block. */
-.bd3-ask {
-  display: grid;
-  gap: var(--s4);
-  max-width: 840px;
-  padding: var(--s5);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-card);
-  background: var(--bg-surface);
-}
-
-.bd3-ask-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--s4) var(--s8);
-}
-
-.bd3-ask-facts > div {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-}
-
-.bd3-ask-v {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 32px;
-}
-
-.v3 .bd3-ask-v b.mono {
-  font-size: 28px;
-  line-height: 32px;
-}
-
-.bd3-ask-v.none {
-  color: var(--ink-3);
-  font-weight: 400;
-}
-
-.bd3-person {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
-
-.bd3-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-}
-
-.bd3-acts form {
-  margin: 0;
-}
-
-.v3 .bd3-confirm {
-  min-height: 48px;
-  padding: 0 var(--s6);
-  font-size: 16px;
-}
-
-.v3 .bd3-acts .btn {
-  min-height: 48px;
-}
-
-.bd3-ask-until {
-  flex-basis: 100%;
-}
-
-.bd3-menu {
-  position: relative;
-}
-
-.bd3-menu > summary {
-  list-style: none;
-}
-
-.bd3-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.bd3-menu-panel {
-  position: absolute;
-  right: 0;
-  z-index: 20;
-  display: grid;
-  gap: var(--s2);
-  width: 280px;
-  margin-top: var(--s1);
+.bd-none {
   padding: var(--s3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--bg-surface);
-  box-shadow: var(--paper-shadow);
 }
 
-.bd3-menu-panel ul {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.bd-pager {
+  padding: var(--s2) var(--s3) 0;
 }
 
-.bd3-menu-panel .btn {
-  width: 100%;
-  justify-content: space-between;
+/* ── what stands behind it ───────────────────────────────────────────── */
+.bd-job {
+  gap: 0;
+  padding: var(--s3) var(--s6) var(--s5);
 }
 
-.bd3-body {
-  display: grid;
-  gap: var(--s6);
-  max-width: 840px;
-}
-
-.bd3-sec {
-  display: grid;
-  gap: var(--s2);
-}
-
-.bd3-facts {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-}
-
-.bd3-facts > div {
-  display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: var(--s4);
-}
-
-.bd3-facts dt {
-  color: var(--ink-3);
-  font-size: var(--text-label);
-}
-
-.bd3-facts dd {
-  margin: 0;
-}
-
-.bd3-none-yet {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s2);
-}
-
-.bd3-none-yet svg {
-  flex: none;
-  margin-top: 3px;
-  color: #b45309;
-}
-
-.bd3-cut {
-  color: var(--danger);
-}
-
-.bd3-more > summary {
-  min-height: var(--target-desk);
-  color: var(--primary);
-  line-height: var(--target-desk);
-  cursor: pointer;
-}
-
-.bd3-steps-body {
-  display: grid;
-  gap: var(--s3);
-  padding-top: var(--s2);
-}
-
-.v3 .bd3-history {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bd3-history li {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: var(--s4);
-}
-
-.bd3-when {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.bd3-form label {
-  display: grid;
-  gap: var(--s1);
-}
-
-.bd3-form .btn {
-  justify-self: start;
-}
-
-.bd3-ask > .bd3-form {
-  display: grid;
-  gap: var(--s2);
+.bd-job > * + * {
+  margin-top: var(--s4);
   padding-top: var(--s4);
   border-top: 1px solid var(--line);
 }
 
-.bd3-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.v3 .bd-job > .tk-strip {
+  width: 420px;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
 }
 
-.bd3-steps {
+.bd-job > .tk-strip + * {
+  border-top: 1px solid var(--line);
+}
+
+.bd-job .tk-strip text {
+  font-size: 9.5px;
+}
+
+.bd-job-h {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+
+.v3 .bd-job-h h2 {
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.v3 .bd-back {
+  display: none;
+}
+
+.v3 .bd-job h3 {
+  margin-bottom: var(--s1);
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.bd-job .sig-head h3 {
+  margin: 0;
+}
+
+.bd-facts {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.bd-facts > div,
+.bd-history li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.bd-facts dt {
+  color: var(--ink-3);
+  font-size: var(--text-label);
+}
+
+.bd-facts dd {
+  margin: 0;
+}
+
+.bd-missing,
+.bd-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.bd-missing svg,
+.bd-callout svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--danger-mark);
+}
+
+.bd-cut {
+  color: var(--danger);
+}
+
+.bd-more > summary {
+  width: fit-content;
+  min-height: var(--target-desk);
+  color: var(--ink-3);
+  line-height: var(--target-desk);
+  cursor: pointer;
+}
+
+.bd-more > summary:hover {
+  color: var(--ink);
+}
+
+.bd-steps-body {
+  display: grid;
+  gap: var(--s3);
+}
+
+.v3 .bd-history {
   display: grid;
   gap: var(--s2);
   margin: 0;
@@ -483,187 +213,119 @@
   list-style: none;
 }
 
-.bd3-steps li {
+.bd-when {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bd-steps {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd-steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   gap: var(--s3);
   align-items: baseline;
-  padding: var(--s3) var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
+  padding: var(--s3) 0;
+}
+
+.bd-steps li + li {
+  border-top: 1px solid var(--line);
 }
 
 /* Isolation keeps its red emphasis on every screen (PLAN rule 12). */
-.bd3-steps li.isolation {
-  border: 2px solid var(--danger);
+.bd-steps li.isolation {
+  margin-inline: calc(-1 * var(--s3));
+  padding-inline: var(--s3);
+  border-radius: var(--r-control);
   background: var(--danger-tint);
 }
 
-.bd3-n {
+.bd-n {
   color: var(--ink-3);
 }
 
-.bd3-page {
+.v3 .bd-page {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ink-3);
   font-size: var(--text-label);
   white-space: nowrap;
 }
 
-/* ── the shift's people ──────────────────────────────────────────────── */
-.bd3-crew {
-  display: grid;
-  gap: var(--s8);
-  align-content: start;
-  max-width: 960px;
-  padding: var(--s5) var(--s6) 48px;
+/* Two columns: the question stays beside what it asks about, and the list goes over both. */
+@media (max-width: 1279px) {
+  .bd {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+
+  .bd-list {
+    grid-row: 1 / span 2;
+  }
+
+  .bd-side {
+    position: static;
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .bd-job {
+    grid-column: 2;
+  }
 }
 
-.bd3-crew > section {
-  display: grid;
-  gap: var(--s2);
-}
-
-.v3 .bd3-crew-h {
-  font-family: var(--font-head);
-  font-size: 20px;
-  line-height: 28px;
-}
-
-.bd3-people {
-  display: grid;
-  margin: var(--s2) 0 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--bg-surface);
-  list-style: none;
-}
-
-.bd3-people li {
-  display: grid;
-  grid-template-columns: 32px 220px 104px minmax(0, 1fr);
-  gap: var(--s4);
-  align-items: center;
-  min-height: 64px;
-  padding: var(--s2) var(--s4);
-}
-
-.bd3-people li:has(> svg) {
-  grid-template-columns: 32px 340px minmax(0, 1fr);
-}
-
-.bd3-people li + li {
-  border-top: 1px solid var(--line);
-}
-
-.bd3-people li > .v3-pill {
-  justify-self: start;
-}
-
-.bd3-people-name,
-.bd3-people-job {
-  display: grid;
-  min-width: 0;
-}
-
-/* Below a desk: list first, the job as its own page (DESIGN-SYSTEM 4.4). */
-@media (max-width: 1023px) {
-  .bd3-split {
+/* The list first, and a job as its own page (DESIGN-SYSTEM 4.4). */
+@media (max-width: 899px) {
+  .bd {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .bd3-split.has-detail .bd3-list {
+  .bd > * {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .bd-list {
+    position: static;
+    max-height: none;
+  }
+
+  .bd:not(.picked) > :is(.bd-side, .bd-job),
+  .bd.picked > .bd-list {
     display: none;
   }
 
-  /* A job opened is the page: its list, the switch between views and the hint wait behind "กลับ". */
-  .bd3:has(.has-detail) > .v3-pagehead,
-  .bd3:has(.has-detail) > .guide {
-    display: none;
+  .bd.picked > .bd-side {
+    order: 1;
   }
 
-  /* No job picked: the list only, and nothing looks picked. */
-  .v3 .no-pick .bd3-card.selected {
-    background: transparent;
-    box-shadow: none;
+  .bd.picked > .bd-job {
+    order: 2;
   }
 
-  .bd3-split.no-pick .bd3-detail {
-    display: none;
-  }
-
-  .v3 .bd3-views a,
-  .v3 .bd3-pager,
-  .v3 .bd3-page {
-    min-height: var(--target-tablet);
-  }
-
-  .v3 .bd3-back {
+  .v3 .bd-back {
     display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    min-height: var(--target-tablet);
-    text-decoration: none;
+    align-self: center;
+    margin-left: -8px;
+    padding: 12px 8px;
   }
 
-  .bd3-list {
-    border-right: 0;
-    padding: var(--s2) var(--s4) var(--s6);
+  .v3 .bd-tabs a {
+    line-height: 48px;
   }
 
-  .bd3-detail,
-  .bd3-crew {
-    padding: var(--s2) var(--s4) var(--s8);
-  }
-}
-
-@media (max-width: 767px) {
-  .bd3-dhead .v3-photo {
-    display: none;
+  .bd-job {
+    padding: var(--s3) var(--s4) var(--s5);
   }
 
-  .bd3-ask {
-    padding: var(--s4);
-  }
-
-  /* The answer stays under the thumb while the reasons scroll. */
-  .bd3-acts form,
-  .bd3-acts .bd3-confirm {
-    width: 100%;
-  }
-
-  .v3 .bd3-acts .btn {
-    min-height: 56px;
-  }
-
-  .bd3-acts form .btn {
-    width: 100%;
-  }
-
-  .bd3-menu-panel {
-    right: auto;
-    left: 0;
-  }
-
-  .bd3-facts > div,
-  .bd3-history li {
+  .bd-facts > div,
+  .bd-history li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-
-  .bd3-people li,
-  .bd3-people li:has(> svg) {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-  }
-
-  .bd3-people-job {
-    grid-column: 2 / -1;
-  }
-
-  .v3 .guide {
-    padding-left: var(--s4);
-  }
-
-  .v3-pagehead {
-    padding: var(--s3) var(--s4);
   }
 }
