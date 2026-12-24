@@ -605,7 +605,11 @@
 
 /* The panel keeps its height from one question to the next, so the list under it stays where it was. */
 .ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) {
-  grid-template-rows: minmax(452px, auto) minmax(168px, 1fr);
+  grid-template-rows: auto minmax(168px, 1fr);
+}
+
+.ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) > .ctl-ask {
+  min-height: 452px;
 }
 
 .ctl-card > .ctl-head {
@@ -1104,6 +1108,10 @@
   background: var(--bg-subtle);
 }
 
+.ctl-unsent b {
+  white-space: nowrap;
+}
+
 .ctl-unsent.many {
   display: flex;
   flex-wrap: wrap;
@@ -1459,7 +1467,7 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
   .fp {
     width: 988px;
     max-width: none;
-    margin-bottom: calc(3 * 34px);
+    margin-bottom: calc(3 * 34px + 10px);
   }
 
   /* A band over each line for its name, so the name covers no machine's number. */
