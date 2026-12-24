@@ -78,6 +78,7 @@
 
 /* Nothing written yet is nothing to send. */
 .v3.phone .comment-form:has(textarea:invalid) .btn {
+  border-color: transparent;
   background: var(--bg-selected);
   color: var(--ink-3);
 }
@@ -388,7 +389,7 @@ html[data-offline] .v3.phone .seqn form :is(.ch, input) {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  padding-right: 16px;
+  padding-right: 8px;
   color: var(--ink-3);
   list-style: none;
   cursor: pointer;

@@ -5,11 +5,12 @@ import { DeskShell } from "@/app/ui/v3/desk";
 import { Avatar, EmptyState, FilterChips, PageHeader, StatePill } from "@/app/ui/v3/parts";
 import { plantTime } from "@/lib/display";
 import { technicians, type TechnicianView } from "@/lib/floor";
+import { API_PARALLEL, mapLimit } from "@/lib/limit";
 import { homeFor } from "@/lib/screens";
 import { requireAccount } from "@/lib/session";
 import { CREW_PILL, crewState, type CrewState } from "@/lib/v3/crew";
 import { statusPill } from "@/lib/v3/status";
-import { currentRound, finishedThisShift } from "@/lib/work";
+import { activeWork, currentRound, finishedThisShift, ticketAt, type LockOn, type Round } from "@/lib/work";
 import "../floor.css";
 
 const SHIFT: Readonly<Record<string, string>> = { morning: "กะเช้า", afternoon: "กะบ่าย", night: "กะดึก" };
@@ -32,6 +33,7 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
   }
   const { who, s } = await searchParams;
   const [crew, round, finished] = await Promise.all([technicians(), currentRound(), finishedThisShift()]);
+  const locks = (await mapLimit(await activeWork(), API_PARALLEL, async (one) => ((await ticketAt(one.ref))?.locks ?? []).map((lock) => ({ ...lock, machine: one.machine_id, what: one.reason })))).flat();
   const tz = round.timezone;
   const states = new Map(crew.map((one) => [one.user, crewState(one)] as const));
   const filter = (["working", "holding", "free", "off"] as const).find((one) => one === s) ?? null;
@@ -117,11 +119,66 @@ export default async function TechniciansPage({ searchParams }: { searchParams: 
               </section>
             )}
             <p className="label">{`แสดง ${shown.length} จาก ${crew.length} · เลือกชื่อเพื่อดูว่ากำลังทำอะไร`}</p>
+            <Load round={round} />
+            <Locks locks={locks} tz={tz} />
           </div>
           {selected && <Person one={selected} state={states.get(selected.user)!} tz={tz} done={finished.filter((f) => f.by_names.includes(selected.name))} close={href({ who: null })} />}
         </div>
       </div>
     </DeskShell>
+  );
+}
+
+/**
+ * The load the gate decides on, said with what it counts. "งานเบา 20%" stood
+ * beside "nobody is free" and read as a contradiction: one is minutes of the
+ * whole shift, the other is hands at this moment.
+ */
+function Load({ round }: { round: Pick<Round, "load_ratio" | "committed_minutes" | "capacity_minutes"> }) {
+  if (round.load_ratio === null) return null;
+  const hours = (minutes: number) => (minutes / 60).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return (
+    <p className="label">
+      {`งานที่เปิดอยู่ใช้เวลาราว ${hours(round.committed_minutes)} ชม. จากเวลาช่างทั้งกะ ${hours(round.capacity_minutes)} ชม. (${Math.round(round.load_ratio * 100)}%) นับงานที่กำลังซ่อม รอตัดสินใจ และพักไว้`}
+    </p>
+  );
+}
+
+/** Every lock on a machine right now, the machine first: a lock number alone reads like a machine number. */
+function Locks({ locks, tz }: { locks: (LockOn & { machine: string; what: string })[]; tz: string }) {
+  return (
+    <section className="v3-panel" aria-labelledby="locks-h">
+      <h2 id="locks-h" className="fl3-name">เครื่องที่ล็อกอยู่</h2>
+      {locks.length === 0 ? (
+        <p className="label">ไม่มีเครื่องที่ใส่กุญแจอยู่ตอนนี้</p>
+      ) : (
+        <table className="fl3-table">
+          <thead>
+            <tr>
+              <th scope="col">เครื่อง</th>
+              <th scope="col">จุดล็อก</th>
+              <th scope="col">กุญแจ</th>
+              <th scope="col">ของใคร</th>
+              <th scope="col">ใส่เมื่อ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {locks.map((lock) => (
+              <tr key={`${lock.work_order_ref}-${lock.point_id}-${lock.lock_no}`}>
+                <th scope="row">
+                  <Link href={`/board?tab=active&wo=${lock.work_order_ref}`}>{lock.machine}</Link>
+                  <span className="label fl3-sub">{lock.what}</span>
+                </th>
+                <td>{lock.point_id}</td>
+                <td className="mono">{lock.lock_no}</td>
+                <td>{lock.owner_name}</td>
+                <td className="mono">{plantTime(lock.applied_at, tz)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }
 

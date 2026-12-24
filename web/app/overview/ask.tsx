@@ -11,6 +11,8 @@ import type { Proposal, Ticket } from "@/lib/work";
 import type { ReactNode } from "react";
 
 export type Place = { machine: MachineMark; station: FloorStation; line: FloorLine };
+/** The lead's two screens. A press on one comes back to it. */
+export type Desk = "/overview" | "/board";
 export type Waiting = { one: Proposal; job: Ticket };
 
 const SAYS: Readonly<Record<MachineMark["state"], string>> = {
@@ -49,6 +51,7 @@ export function Ask({
   timezone,
   asking,
   asked,
+  desk,
   here,
 }: {
   place: Place;
@@ -64,6 +67,7 @@ export function Ask({
   ends: string | null;
   timezone: string;
   asking: boolean;
+  desk: Desk;
   /** Who is already put forward for something else, and for which machine. */
   asked: ReadonlyMap<string, string>;
   here: (change: { aside?: boolean }) => string;
@@ -74,7 +78,8 @@ export function Ask({
   const named = title === machine.machine_id;
   return (
     <section className="ctl-ask" aria-labelledby="ask-h">
-      {job && (
+      {/* On the board the job itself is beside this panel. */}
+      {job && desk === "/overview" && (
         <Link className="ctl-more ctl-open" href={`/board?wo=${encodeURIComponent(job.ref)}`}>
           {job.steps.length > 0 ? "ใบงานและขั้นตอน" : "ใบงาน"}
           <ArrowRight size={16} aria-hidden="true" />
@@ -99,9 +104,9 @@ export function Ask({
       {/* A forecast is said with its give-or-take wherever it is said (ADR-020). */}
       {job?.eta_text && <p className="label ctl-eta">{job.eta_text.replace(" น.", "\u00a0น.")}</p>}
       {proposal ? (
-        <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} ends={ends} timezone={timezone} asking={asking} asked={asked} here={here} />
+        <Decide one={proposal} job={job} machine={machine} station={station} people={people} now={now} ends={ends} timezone={timezone} asking={asking} asked={asked} desk={desk} here={here} />
       ) : (
-        job && <Under job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
+        job && <Under desk={desk} job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
       )}
       {!job && (
         <p>
@@ -115,7 +120,7 @@ export function Ask({
   );
 }
 
-function Decide({ one, job, machine, station, people, now, ends, timezone, asking, asked, here }: { one: Proposal; job: Ticket | null; machine: MachineMark; station: FloorStation; people: PersonOnShift[]; now: number; ends: string | null; timezone: string; asking: boolean; asked: ReadonlyMap<string, string>; here: (change: { aside?: boolean }) => string }) {
+function Decide({ one, job, machine, station, people, now, ends, timezone, asking, asked, desk, here }: { one: Proposal; job: Ticket | null; machine: MachineMark; station: FloorStation; people: PersonOnShift[]; now: number; ends: string | null; timezone: string; asking: boolean; asked: ReadonlyMap<string, string>; desk: Desk; here: (change: { aside?: boolean }) => string }) {
   const lost = cars(one);
   const bare = job?.steps.length === 0;
   const names = one.assignee_names.join(" และ ");
@@ -134,7 +139,15 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
       {bare && <Bare engineer={job?.engineer ?? null} />}
       {neighbour && (
         <Warn>
-          <span className="ctl-whole">{`${neighbour.who} รับ ${neighbour.machine} ในเซลล์นี้อยู่`}</span> <span className="ctl-whole">ตกลงเรื่องล็อกกันก่อน</span>
+          {neighbour.who ? (
+            <>
+              <span className="ctl-whole">{`${neighbour.who} รับ ${neighbour.machine} ในเซลล์นี้อยู่`}</span> <span className="ctl-whole">ตกลงเรื่องล็อกกันก่อน</span>
+            </>
+          ) : (
+            <>
+              <span className="ctl-whole">{`${neighbour.machine} ในเซลล์เดียวกันแจ้งเตือนอยู่`}</span> <span className="ctl-whole">จัดการเครื่องนั้นก่อนให้ใครเข้าเซลล์</span>
+            </>
+          )}
         </Warn>
       )}
     </>
@@ -170,7 +183,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
       {asking ? (
         <form method="post" action="/overview/reject" className="ctl-aside">
           <input type="hidden" name="ref" value={one.ref} />
-          <input type="hidden" name="back" value="/overview" />
+          <input type="hidden" name="back" value={desk} />
           {job?.safety_critical && (
             <Warn>
               <span className="ctl-whole">อุปกรณ์ความปลอดภัยยังมีปัญหาอยู่</span> <span className="ctl-whole">แจ้งคนหน้าเครื่องก่อนพักงานนี้</span>
@@ -190,7 +203,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
             <span className="sr-only">เหตุผลอื่น</span>
             <textarea className="input" name="reason" rows={2} placeholder="หรือพิมพ์เหตุผลเอง" />
           </label>
-          {!job?.safety_critical && <p className="label">พักได้จนจบกะ งานยังขึ้นที่หน้านี้ และเรียกกลับได้ทุกเมื่อ</p>}
+          <p className="label">{`พักไว้จนจบกะ${ends ? ` ${clock(Date.parse(ends), timezone)}` : ""} ระบบไม่เตือนก่อนนั้น งานยังอยู่ที่หน้านี้ เรียกกลับได้`}</p>
           <button type="submit" className="btn primary ctl-go">
             พักไว้ก่อน
           </button>
@@ -203,7 +216,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
       ) : (
         <>
           {pick ? (
-            <Pick one={one} machine={machine.machine_id} warned={warned} asked={asked} rows={[...one.assignees.map((user, index) => ({ user, name: one.assignee_names[index] ?? user, ...find(user) })), ...others].sort(soonFirst)} trades={trades} now={now} timezone={timezone} />
+            <Pick one={one} desk={desk} machine={machine.machine_id} warned={warned} asked={asked} aside={here({ aside: true })} rows={[...one.assignees.map((user, index) => ({ user, name: one.assignee_names[index] ?? user, ...find(user) })), ...others].sort(soonFirst)} trades={trades} now={now} timezone={timezone} />
           ) : (
           <>
           <div className="ctl-who">
@@ -225,7 +238,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               double press on one job does not send the next. */}
           <form key={one.ref} method="post" action="/overview/confirm">
             <input type="hidden" name="ref" value={one.ref} />
-            <input type="hidden" name="back" value="/overview" />
+            <input type="hidden" name="back" value={desk} />
             {/* Who and where, on the button itself: the last thing read before the press. */}
             <button type="submit" className="btn primary ctl-go">
               {/* Hands already on a job are not called off it: this one waits its turn behind. */}
@@ -235,15 +248,16 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
           </form>
           </>
           )}
+          {!pick && (
           <div className="ctl-else">
-            {!pick && spare && <Give ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ${spare.free ? "ที่ว่าง" : "แทน"}`} />}
-            {!pick && rest.length > 0 && (
+            {spare && <Give desk={desk} ref_={one.ref} user={spare.user} label={`ให้ ${spare.name} ${spare.free ? "ที่ว่าง" : "แทน"}`} />}
+            {rest.length > 0 && (
               <details className="ctl-menu">
                 <summary className="btn">{spare ? "คนอื่น" : "ให้คนอื่น"}</summary>
                 <div className="ctl-menu-panel" role="group" aria-label="ให้คนอื่นทำ">
                   <p className="label">{`${job?.required_skill_name ?? "ช่าง"}ในกะนี้`}</p>
                   {rest.map((person) => (
-                    <Give key={person.user} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง ไปได้เลย" : `ต่อจาก ${person.on} ${free(person, now, timezone)}`} trades={job?.required_skill_name ? undefined : trades(person.user)} />
+                    <Give key={person.user} desk={desk} ref_={one.ref} user={person.user} label={`ให้ ${person.name}`} note={person.free ? "ว่าง ไปได้เลย" : `ต่อจาก ${person.on} ${free(person, now, timezone)}`} trades={job?.required_skill_name ? undefined : trades(person.user)} />
                   ))}
                 </div>
               </details>
@@ -252,6 +266,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
               พักไว้ก่อน
             </Link>
           </div>
+          )}
         </>
       )}
     </>
@@ -269,9 +284,10 @@ const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.fi
 
 const picks = (one: Proposal, job: Ticket | null) => job !== null && !job.required_skill && one.assignees.length === 1;
 
-/** Somebody else sent to the same station: two people in one cell each need their own lock on it. */
+/** Somebody else sent to the same station, or an alarm standing in it: whoever goes in shares that cell. */
 function sameCell(machine: MachineMark, station: FloorStation): { machine: string; who: string } | null {
-  const other = station.machines.find((one) => one.machine_id !== machine.machine_id && one.at_it.length + one.sent_to.length > 0);
+  const others = station.machines.filter((one) => one.machine_id !== machine.machine_id);
+  const other = others.find((one) => one.at_it.length + one.sent_to.length > 0) ?? others.find((one) => one.state === "over_threshold");
   if (!other) return null;
   return { machine: other.machine_id, who: [...new Set([...other.at_it, ...other.sent_to])].join(" และ ") };
 }
@@ -299,11 +315,11 @@ function Warn({ children }: { children: ReactNode }) {
  * "this is the right person", which the system does not know, so the shift is
  * laid out with what each can do and when, and the lead says who.
  */
-function Pick({ one, machine, warned, asked, rows, trades, now, timezone }: { one: Proposal; machine: string; warned: ReactNode; asked: ReadonlyMap<string, string>; rows: (Hands & { user: string; name: string })[]; trades: (user: string) => string; now: number; timezone: string }) {
+function Pick({ one, desk, machine, warned, asked, aside, rows, trades, now, timezone }: { one: Proposal; desk: Desk; machine: string; warned: ReactNode; asked: ReadonlyMap<string, string>; aside: string; rows: (Hands & { user: string; name: string })[]; trades: (user: string) => string; now: number; timezone: string }) {
   return (
     <form key={one.ref} method="post" action="/overview/confirm" className="ctl-pick">
       <input type="hidden" name="ref" value={one.ref} />
-      <input type="hidden" name="back" value="/overview" />
+      <input type="hidden" name="back" value={desk} />
       <input type="hidden" name="proposed" value={one.assignees[0]} />
       <fieldset>
         <legend>ระบบไม่รู้ว่าต้องใช้ช่างสาขาไหน เลือกเอง</legend>
@@ -312,8 +328,6 @@ function Pick({ one, machine, warned, asked, rows, trades, now, timezone }: { on
             <input type="radio" name="assignee" value={person.user} required />
             <b>{person.name}</b>
             <span className="label">{person.free ? "ว่าง" : person.until <= now ? "เกินเวลา" : clock(soon(person.until), timezone)}</span>
-            {/* Sending them here takes them off the question above this one. */}
-            {asked.has(person.user) && <span className="ctl-asked">{`เสนอไว้ให้ ${asked.get(person.user)}`}</span>}
             <span className="label ctl-trades">
               {/* Shortest first, each kept whole: three trades fit two lines. */}
               {trades(person.user)
@@ -328,16 +342,21 @@ function Pick({ one, machine, warned, asked, rows, trades, now, timezone }: { on
         ))}
       </fieldset>
       {warned}
-      <PickGo machine={machine} names={Object.fromEntries(rows.map((person) => [person.user, person.name]))} />
+      <PickGo machine={machine} names={Object.fromEntries(rows.map((person) => [person.user, person.name]))} asked={Object.fromEntries(asked)}>
+        <Link className="btn" href={aside}>
+          พักไว้ก่อน
+        </Link>
+      </PickGo>
     </form>
   );
 }
 
 /** Undo a send while nobody has started it: the same question comes back (ADR-160). */
-export function TakeBack({ ref_ }: { ref_: string }) {
+export function TakeBack({ ref_, desk }: { ref_: string; desk: Desk }) {
   return (
     <form method="post" action="/overview/take-back">
       <input type="hidden" name="ref" value={ref_} />
+      <input type="hidden" name="back" value={desk} />
       <button type="submit" className="btn">
         เรียกงานกลับ
       </button>
@@ -345,12 +364,12 @@ export function TakeBack({ ref_ }: { ref_: string }) {
   );
 }
 
-function Give({ ref_, user, label, note, trades }: { ref_: string; user: string; label: string; note?: string; trades?: string }) {
+function Give({ ref_, desk, user, label, note, trades }: { ref_: string; desk: Desk; user: string; label: string; note?: string; trades?: string }) {
   return (
     <form method="post" action="/overview/confirm">
       <input type="hidden" name="ref" value={ref_} />
       <input type="hidden" name="assignee" value={user} />
-      <input type="hidden" name="back" value="/overview" />
+      <input type="hidden" name="back" value={desk} />
       <button type="submit" className="btn">
         <span>{label}</span>
         {note && <span className="label">{note}</span>}
@@ -361,7 +380,7 @@ function Give({ ref_, user, label, note, trades }: { ref_: string; user: string;
 }
 
 /** A job that asks the lead nothing now: who has it and how far, or why nobody does. */
-function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticket; machine: MachineMark; why: string | null; aside: boolean; people: PersonOnShift[]; now: number; timezone: string }) {
+function Under({ desk, job, machine, why, aside, people, now, timezone }: { desk: Desk; job: Ticket; machine: MachineMark; why: string | null; aside: boolean; people: PersonOnShift[]; now: number; timezone: string }) {
   if (job.status === "in_progress") {
     const stretch = people.flatMap((person) => person.stretches).find((one) => one.ref === job.ref && one.state === "now");
     const total = job.steps.length;
@@ -411,11 +430,11 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
         <span className="label">{job.status === "assigned" ? "รอช่างเริ่มงาน" : (why ?? "ระบบจะเสนอช่างให้ในรอบถัดไป")}</span>
       </p>
       {job.steps.length === 0 && <Bare engineer={job.engineer ?? null} />}
-      {job.status === "assigned" && <TakeBack ref_={job.ref} />}
+      {job.status === "assigned" && <TakeBack ref_={job.ref} desk={desk} />}
       {aside && (
         <form method="post" action="/overview/bring-back">
           <input type="hidden" name="ref" value={job.ref} />
-          <input type="hidden" name="back" value="/overview" />
+          <input type="hidden" name="back" value={desk} />
           <button type="submit" className="btn ctl-go">
             เรียกกลับมาให้ระบบเสนอช่าง
           </button>
@@ -430,7 +449,7 @@ function Under({ job, machine, why, aside, people, now, timezone }: { job: Ticke
  * a report has been known, and the earliest a forecast could arrive (the near
  * end of its give-or-take, ADR-020).
  */
-function howLong(job: Ticket, now: number, ends: string | null, timezone: string): string | null {
+export function howLong(job: Ticket, now: number, ends: string | null, timezone: string): string | null {
   if (job.finding_kind === "predicted") {
     const at = soonest(job);
     if (at === null) return null;

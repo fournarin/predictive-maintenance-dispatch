@@ -500,7 +500,6 @@ function HistoryList({ job, timezone }: { job: Ticket; timezone: string }) {
             {history.map((past) => (
               <details className="sheet" key={past.ref}>
                 <summary>
-                  <History size={24} aria-hidden />
                   <span className="t">
                     <Th>{past.title.replace(job.machine_id, "").trim()}</Th>
                     <small>{`${OUTCOME[past.outcome] ?? past.outcome} · ${plantDay(past.closed_at, timezone)}`}</small>

@@ -551,6 +551,10 @@
   background: var(--dry-said);
 }
 
+.ctl-key.late {
+  background: repeating-linear-gradient(-45deg, var(--line-strong) 0 1.5px, transparent 1.5px 5px);
+}
+
 .ctl-key.offered {
   border: 1.5px dashed var(--line-strong);
 }
@@ -598,18 +602,10 @@
 /* ── the question ────────────────────────────────────────────────────── */
 .ctl-side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s3);
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
-}
-
-/* The panel keeps its height from one question to the next, so the list under it stays where it was. */
-.ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) {
-  grid-template-rows: auto minmax(168px, 1fr);
-}
-
-.ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) > .ctl-ask {
-  min-height: 452px;
 }
 
 .ctl-card > .ctl-head {
@@ -797,10 +793,21 @@
 }
 
 .ctl-asked {
-  grid-column: 1 / -1;
-  font-size: var(--text-label);
   font-weight: 600;
-  line-height: 18px;
+}
+
+.ctl-pick-go {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+}
+
+.v3 .ctl-pick-go > .btn:not(.primary) {
+  min-height: 52px;
+  padding: 0 var(--s3);
+  border-color: var(--line);
+  background: var(--bg-subtle);
+  font-weight: 500;
 }
 
 /* Not ready until somebody is named, or a reason given. */
@@ -1330,6 +1337,17 @@ html[data-theme="dark"] :is(.ctl-floor, .ctl-card, .ctl-ask, .ctl-next) {
 }
 
 /* The question stays beside the floor while the page scrolls; a long list scrolls in its own card. */
+@media (min-width: 1280px) {
+  /* The panel keeps its height from one question to the next, so the list under it stays where it was. */
+  .ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) {
+    grid-template-rows: max-content minmax(168px, 1fr);
+  }
+
+  .ctl-side:has(.ctl-ask form:is([action$="confirm"], [action$="reject"])) > .ctl-ask {
+    min-height: 452px;
+  }
+}
+
 @media (min-width: 1280px) and (min-height: 760px) {
   .ctl-side {
     position: sticky;

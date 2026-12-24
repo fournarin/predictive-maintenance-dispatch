@@ -1,16 +1,15 @@
-import { CalendarClock, CircleCheck, MessageSquareText, OctagonAlert, TriangleAlert } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 
-import { EmptyState, StatePill } from "@/app/ui/v3/parts";
+import { howLong } from "@/app/overview/ask";
 import { OUTCOME } from "@/lib/display";
-import { dueLabel, type BoardTab, type Kind } from "@/lib/v3/board";
-import { priorityPill } from "@/lib/v3/status";
+import type { BoardTab, Kind } from "@/lib/v3/board";
 import type { Ticket } from "@/lib/work";
 
 import { cars } from "./parts";
 import { machineOf, people, titleOf, type Href, type Row } from "./rows";
 
-export const GROUP: Readonly<Record<Kind, string>> = {
+const GROUP: Readonly<Record<Kind, string>> = {
   proposal: "รอคุณตัดสินใจ",
   unassigned: "รอช่างว่าง",
   held: "ระบบกันไว้ก่อน",
@@ -20,109 +19,89 @@ export const GROUP: Readonly<Record<Kind, string>> = {
 };
 
 /**
- * What kind of trouble a job is, as a shape before a colour (ISA-101, REQ-G-04):
- * over its limit, heading for it, somebody's report, or planned work.
+ * What kind of trouble a job is, as the floor draws it (ISA-101, REQ-G-04): over
+ * its limit, heading for it, or in somebody's words. Work on a schedule has none.
  */
-export function KindMark({ job, size = 20 }: { job: Ticket | null; size?: number }) {
-  if (!job) return null;
-  if (job.finding_kind === "predicted") return <TriangleAlert className="bd3-mark warn" size={size} role="img" aria-label="คาดการณ์" />;
-  if (job.finding_kind === "detected") return <OctagonAlert className="bd3-mark danger" size={size} role="img" aria-label="เกินเกณฑ์แล้ว" />;
-  if (job.origin === "scheduled") return <CalendarClock className="bd3-mark" size={size} role="img" aria-label="งานตามรอบ" />;
-  return <MessageSquareText className="bd3-mark" size={size} role="img" aria-label="มีคนแจ้ง" />;
-}
+const kindOf = (job: Ticket | null) => (job?.finding_kind === "predicted" ? "predicted" : job?.finding_kind === "detected" ? "over_threshold" : job?.origin === "scheduled" ? "planned" : "reported");
 
-/** The list on the left: one line of what, one of where, and what waiting costs. */
+/** The piles, in the order the lead answers them: what is wrong, where and since when, and what a stop would cost. */
 export function List({
   rows,
   tab,
-  waiting,
   totals,
   filtered,
   selected,
   href,
   now,
+  ends,
+  timezone,
 }: {
   rows: Row[];
   tab: BoardTab;
-  /** Proposals waiting in all, whatever page or filter is showing. */
-  waiting: number;
   /** Each pile's length across pages, for its heading. */
   totals: Partial<Record<Kind, number>>;
   /** A filter is hiding rows this tab has. */
   filtered: boolean;
   selected: string | undefined;
   href: Href;
-  now: Date;
+  now: number;
+  ends: string | null;
+  timezone: string;
 }) {
   if (rows.length === 0) {
     return (
-      <EmptyState>
+      <p className="label bd-none">
         {filtered
-          ? "ไม่มีงานที่ตรงกับตัวกรองนี้ ลองกด \u201cทั้งหมด\u201d"
+          ? "ไม่มีงานที่ตรงกับตัวกรองนี้"
           : tab === "todo"
-            ? "ไม่มีงานรอคุณตัดสินใจ ระบบเสนองานใหม่ทุก 5 นาที เมื่อมีงานจะขึ้นที่นี่"
+            ? "ไม่มีงานรอคุณตัดสินใจ งานใหม่จะขึ้นที่นี่เอง"
             : tab === "active"
               ? "ไม่มีงานที่กำลังซ่อมอยู่ตอนนี้"
               : "ยังไม่มีงานที่ปิดในกะนี้"}
-      </EmptyState>
+      </p>
     );
   }
   const groups: Kind[] = tab === "todo" ? ["proposal", "unassigned", "held", "aside"] : tab === "active" ? ["active"] : ["finished"];
-  return (
-    <div className="bd3-groups">
-      {tab === "todo" && waiting === 0 && <p className="label bd3-none">ไม่มีงานรอคุณตัดสินใจ</p>}
-      {groups.map((kind) => {
-        const mine = rows.filter((row) => row.kind === kind);
-        if (mine.length === 0) return null;
-        return (
-          <section key={kind} aria-label={GROUP[kind]} className="bd3-group">
-            <h2 className="bd3-group-h">
-              {GROUP[kind]} <span className="mono">{totals[kind] ?? mine.length}</span>
-            </h2>
-            <ul>
-              {mine.map((row) => (
-                <li key={`${row.kind}-${row.ref}`}>
-                  <Card row={row} selected={row.ref === selected} href={href} now={now} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
+  const present = groups.filter((kind) => rows.some((row) => row.kind === kind));
+  return present.map((kind) => (
+    <section key={kind} aria-label={GROUP[kind]} className="bd-group">
+      {/* A tab with one pile has said its name already. */}
+      <h2 className={tab === "todo" && (present.length > 1 || kind !== "proposal") ? undefined : "sr-only"}>{`${GROUP[kind]} ${totals[kind] ?? ""}`}</h2>
+      <ol className="ctl-queue">
+        {rows
+          .filter((row) => row.kind === kind)
+          .map((row) => (
+            <li key={`${row.kind}-${row.ref}`}>
+              <Item row={row} selected={row.ref === selected} href={href} now={now} ends={ends} timezone={timezone} />
+            </li>
+          ))}
+      </ol>
+    </section>
+  ));
 }
 
-function Card({ row, selected, href, now }: { row: Row; selected: boolean; href: Href; now: Date }) {
-  const job = row.job;
+function Item({ row, selected, href, now, ends, timezone }: { row: Row; selected: boolean; href: Href; now: number; ends: string | null; timezone: string }) {
+  const { job } = row;
   const lost = row.proposal ? cars(row.proposal) : null;
-  const names = people(row);
-  const due = job && row.kind !== "finished" ? dueLabel(job, now) : null;
+  const names = people(row).join(" และ ");
+  const says = row.finished
+    ? [OUTCOME[row.finished.outcome] ?? row.finished.outcome, row.finished.closed_when, names]
+    : row.kind === "active"
+      ? [names, progress(job)]
+      : row.why
+        ? [row.why]
+        : [job && howLong(job, now, ends, timezone)];
   return (
-    <Link href={href({ wo: row.ref, pane: null, do: null })} className={selected ? "bd3-card selected" : "bd3-card"} aria-current={selected ? "true" : undefined}>
-      {row.kind === "finished" ? <CircleCheck className="bd3-mark ok" size={20} aria-hidden="true" /> : <KindMark job={job} />}
-      <span className="bd3-card-main">
-        <span className="bd3-card-title">{titleOf(row)}</span>
-        <span className="label">
-          {job?.station_name && `${job.station_name} · `}
-          <span className="mono">{machineOf(row)}</span>
-        </span>
-        <span className="bd3-card-foot">
-          {job && row.kind !== "finished" && <StatePill value={priorityPill(job)} />}
-          {due && <span className="label">{due}</span>}
-          {row.kind === "active" && (
-            <span className="label">{[names.join(", "), progress(job)].filter(Boolean).join(" · ")}</span>
-          )}
-          {row.finished && (
-            <span className="label">{`${OUTCOME[row.finished.outcome] ?? row.finished.outcome} · ${row.finished.closed_when} · ${names.join(", ")}`}</span>
-          )}
-        </span>
-        {row.why && <span className="label bd3-card-why">{row.why}</span>}
+    <Link href={href({ wo: row.ref, do: null })} aria-current={selected ? "true" : undefined}>
+      {row.finished ? <CircleCheck className="bd-done" size={16} aria-hidden="true" /> : <span className={`ctl-dot ${kindOf(job)}`} aria-hidden="true" />}
+      <span className="ctl-queue-t">
+        {titleOf(row)}
+        <span className="label">{[machineOf(row), ...says].filter(Boolean).join(" · ")}</span>
       </span>
       {lost !== null && lost > 0 && (
-        <span className="bd3-card-cost">
-          <b className="mono">{lost}</b>
-          <span className="label">คัน ถ้ารอ</span>
+        <span className="ctl-queue-n">
+          <b>{lost}</b>
+          <span className="label">คัน</span>
         </span>
       )}
     </Link>
