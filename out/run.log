@@ -1,42 +1,12 @@
-ok 01-light 200 /overview?m=MC-208  height 932
-02-dark eval: "dark"
-ok 02-dark 200 /overview?m=MC-208  height 932
-ok 03-forecast 200 /overview?m=MC-207  height 932
-ok 06-trade-unknown 200 /overview?m=MC-106  height 932
-ok 06b-picked 200 /overview?m=MC-106  height 932
-ok 06c-1280-trade-unknown 200 /overview?m=MC-106  height 865
-04-under-repair-dark eval: "dark"
-ok 04-under-repair-dark 200 /overview?m=MC-305  height 932
-ok 05-normal-machine 200 /overview?m=MC-101  height 932
-ok 07-set-aside 200 /overview?do=aside  height 932
-ok 08-give-to-someone 200 /overview?m=MC-208  height 932
-ok 09-1280x720 200 /overview?m=MC-208  height 914
-ok 10-1024-tablet 200 /overview?m=MC-208  height 1376
-ok 11-1920 200 /overview?m=MC-208  height 1080
-ok 12-phone 200 /overview?m=MC-208  height 2400
-ok 18-unsent-machine 200 /overview?m=MC-303  height 932
-ok p01-job 200 /work  height 2244
-ok p02-job-full 200 /work  height 2244
-ok p03-step-lock 200 /work/WO-000394/steps?step=2  height 1337
-ok p04-step-lock-full 200 /work/WO-000394/steps?step=2  height 1337
-ok p05-step-normal 200 /work/WO-000394/steps?step=1  height 1003
-ok p06-step-ahead 200 /work/WO-000394/steps?step=5  height 1231
-p07-job-dark eval: "dark"
-ok p07-job-dark 200 /work  height 2244
-p08-step-dark eval: "dark"
-ok p08-step-dark 200 /work/WO-000394/steps?step=2  height 1337
-ok p09-small 200 /work  height 2170
-ok p10-small-step 200 /work/WO-000394/steps?step=2  height 1368
-ok p11-all-steps 200 /work?tab=steps  height 1345
-ok p12-history 200 /work?tab=history  height 844
-ok p13-talk 200 /work?tab=talk  height 844
-ok p14-close 200 /work/WO-000394/close?reached=1  height 1566
-ok p15-handover 200 /work/WO-000394/handover?reached=2  height 1069
-ok p16-manual 200 /work/WO-000394/manual?doc=ca1a406f2a2e73d80b6b122ee20b786434180659cc353bc9f694fefc2551231c&page=2&step=2  height 997
-ok p17-offline 200 /work/WO-000394/steps?step=2  height 1337
-ok p18-after-off 200 /work/WO-000394/steps?step=2  height 1567
-ok p19-other-job 200 /work  height 2357
-ok p20-other-step 200 /work/WO-000393/steps  height 1311
-ok p21-nothing 200 /work  height 844
-ok 17-after-confirm 200 /overview?confirmed=WO-000398  height 932
-ok p22-new-job 200 /work  height 1941
+ok b1-light 200 /board  height 1253
+b2-dark eval: "dark"
+ok b2-dark 200 /board  height 1253
+ok b3-active 200 /board?tab=active  height 1352
+ok b4-done 200 /board?tab=done  height 900
+ok b5-steps 200 /board?tab=active&pane=playbook  height 2063
+ok b6-1280 200 /board  height 1301
+ok b7-1024 200 /board  height 1708
+ok b8-1920 200 /board  height 1178
+ok b9-phone 200 /board  height 916
+ok b10-phone-job 200 /board?wo=WO-000394  height 2123
+ok b11-tech 200 /technicians  height 1221
