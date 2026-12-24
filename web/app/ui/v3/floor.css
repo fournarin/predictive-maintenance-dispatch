@@ -216,11 +216,15 @@
   font-weight: 600;
 }
 
+.fp .fp-who {
+  fill: var(--ink-2);
+}
+
 .fp-m.on .fp-tag {
   fill: var(--ink);
 }
 
-.fp-m.on .fp-id {
+.fp-m.on :is(.fp-id, .fp-who) {
   fill: var(--bg-surface);
 }
 

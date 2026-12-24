@@ -40,8 +40,10 @@ from pdm.contracts import (
     Severity,
     ShiftDefinition,
     ShiftId,
+    SkillId,
     Station,
     StationId,
+    SymptomCode,
 )
 from pdm.contracts.wording import Wording
 from pdm.platform.config.schema import (
@@ -171,6 +173,12 @@ class Config:
     def components_of(self, model: MachineModel) -> tuple[ComponentLabel, ...]:
         return self.rules.components.get(model, ())
 
+    def trades(self) -> dict[SymptomCode, SkillId]:
+        """The trade each symptom goes to until a playbook names one (ADR-162)."""
+        return {
+            rule.symptom_code: rule.skill for rule in self.rules.rules if rule.skill is not None
+        }
+
     def wording(self) -> Wording:
         """The plant's clock and names, for every sentence a screen shows (ADR-093)."""
         titles: dict[str, str] = {}
@@ -257,6 +265,24 @@ def _cross_file_problems(plant: PlantConfig, rules: RulesConfig, policy: PolicyC
                 f"rule {rule.rule_id} watches component {rule.component!r}, which is not "
                 f"declared for {rule.machine_model}. Declared: {sorted(allowed) or 'none'} "
                 f"(invariant 7, ADR-016)"
+            )
+
+    # A rule may name the trade its symptom goes to (ADR-162): one the plant has,
+    # and one answer per symptom, because an order carries the symptom and not the rule.
+    sent: dict[SymptomCode, SkillId] = {}
+    for rule in rules.rules:
+        if rule.skill is None:
+            continue
+        if rule.skill not in plant.skills:
+            problems.append(
+                f"rule {rule.rule_id} names skill {rule.skill!r}, which {PLANT_FILE} does not "
+                f"declare (invariant 13, ADR-162)"
+            )
+        first = sent.setdefault(rule.symptom_code, rule.skill)
+        if first != rule.skill:
+            problems.append(
+                f"rule {rule.rule_id} sends {rule.symptom_code} to {rule.skill}, and another "
+                f"rule sends it to {first} (ADR-162)"
             )
 
     rule_ids = Counter(rule.rule_id for rule in rules.rules)

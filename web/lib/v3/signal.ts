@@ -37,8 +37,11 @@ export function frame(trend: Trend, span: number, offset = 0): View {
   const low = Math.min(trend.threshold, ...values);
   const high = Math.max(trend.threshold, ...values);
   const pad = (high - low || Math.abs(high) || 1) * 0.12;
+  // Room on the readings' own side of the limit, so a quiet machine's line is not drawn along the frame.
+  const under = trend.comparison === "below" ? pad : 2.5 * pad;
+  const over = trend.comparison === "below" ? 2.5 * pad : pad;
   const x = (t: number) => ((t - from) / (to - from || 1)) * 1000;
-  const y = (v: number) => 100 - ((v - (low - pad)) / (high - low + 2 * pad)) * 100;
+  const y = (v: number) => 100 - ((v - (low - under)) / (high - low + under + over)) * 100;
   let band: View["band"] = null;
   if (eta !== null && eta - give < to) {
     const left = Math.max(end, eta - give);

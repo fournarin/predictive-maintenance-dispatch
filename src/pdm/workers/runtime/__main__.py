@@ -252,6 +252,7 @@ def main() -> None:
             clock,
             fallback_minutes={str(k): v for k, v in fallback.items()},
             wording=config.wording(),
+            trades=config.trades(),
         ),
         config=config,
         clock=clock,

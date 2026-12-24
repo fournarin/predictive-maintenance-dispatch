@@ -71,6 +71,9 @@ rules:
     for_seconds: 0
     severity: critical
     safety_critical: true
+    # A switch in the door circuit. No approved playbook says who goes, so the
+    # plant does (ADR-162).
+    skill: electrical
 
   # The case ADR-009 requires phase 1 to prove: a line-level signal that cannot
   # say which part is at fault. component "unknown" means layer 2 serves a

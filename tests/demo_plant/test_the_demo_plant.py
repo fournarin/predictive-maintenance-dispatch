@@ -6,7 +6,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
+import yaml
 
 from fixtures.corpus.pages import MANUALS
 from fixtures.demo_plant.days import STAGED
@@ -23,10 +23,18 @@ NOW = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
 
 
 class TestTheSettingsAreTheShippedOnes:
-    @pytest.mark.parametrize("name", ["rules.yaml", "policy.yaml"])
-    def test_only_the_floor_differs(self, name: str) -> None:
+    def test_only_the_floor_differs(self) -> None:
         """So a screen showing the demo is showing what an installation would do."""
-        assert (DEMO / name).read_bytes() == (SHIPPED / name).read_bytes()
+        assert (DEMO / "policy.yaml").read_bytes() == (SHIPPED / "policy.yaml").read_bytes()
+
+    def test_its_rules_are_the_shipped_ones_with_who_goes(self) -> None:
+        """Which trade goes to a signal is each plant's own to say (ADR-162)."""
+        demo, shipped = (
+            yaml.safe_load((one / "rules.yaml").read_text(encoding="utf-8"))
+            for one in (DEMO, SHIPPED)
+        )
+        assert [rule.pop("skill", None) for rule in demo["rules"]].count("electrical") == 1
+        assert demo == shipped
 
     def test_nothing_that_measures_reads_it(self) -> None:
         """Every figure in docs/results/ comes from the small plant and its scenario."""

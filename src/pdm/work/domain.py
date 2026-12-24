@@ -27,6 +27,7 @@ from pdm.contracts import (
     PMTask,
     PMTaskRef,
     Severity,
+    SkillId,
     SymptomCode,
     UserId,
     WorkOrder,
@@ -208,6 +209,7 @@ def from_finding(
     playbook_warning: str | None = None,
     machine_model: str,
     fallback_minutes: dict[str, dict[Severity, int]],
+    trade: SkillId | None = None,
     wording: Wording = _PLAIN,
 ) -> WorkOrder:
     """A condition order: something crossed a threshold, or is about to.
@@ -236,7 +238,7 @@ def from_finding(
         snapshot_approved_at=playbook.approved_at if playbook else None,
         playbook_warning=playbook_warning,
         estimated_minutes=minutes,
-        required_skill=playbook.required_skill if playbook else None,
+        required_skill=playbook.required_skill if playbook else trade,
         required_technicians=playbook.required_technicians if playbook else 1,
         estimate_is_fallback=is_fallback,
         reason=reason_for(finding, wording),
