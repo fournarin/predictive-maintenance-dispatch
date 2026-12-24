@@ -29,6 +29,9 @@ export function frame(trend: Trend, span: number, offset = 0, clock: number | nu
   const end = clock !== null && clock > read && clock - read < HOUR ? clock : read;
   const from = end - span;
   const points = all.filter((one) => one.t >= from);
+  // What a switch said before the chart begins is what it says where the chart begins.
+  const before = trend.unit === "bool" ? all.findLast((one) => one.t < from) : undefined;
+  if (before && points.length > 0 && points[0]!.t > from) points.unshift({ t: from, v: before.v });
   const eta = trend.eta_on_chart ? Date.parse(trend.eta_on_chart) : null;
   const give = (trend.eta_confidence_minutes ?? 0) * MIN;
   // Not past the forecast's own middle by more than its give-or-take, nor by
