@@ -127,7 +127,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
   const find = (user: string) => hands(people.find((person) => person.user === user), now);
   const crew = one.assignees.map((user, index) => ({ name: one.assignee_names[index] ?? user, ...find(user) }));
   const busy = crew.filter((person) => !person.free);
-  const trades = (user: string) => people.find((person) => person.user === user)?.skills.join(" · ") ?? "";
+  const trades = (user: string) => people.find((person) => person.user === user)?.skills.join(", ") ?? "";
   // Whoever is free first comes first: that is what this list is opened to find. Nobody knows when a late one is.
   const unknown = (person: Hands) => !person.free && person.until <= now;
   const soonFirst = (a: Hands, b: Hands) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until;
@@ -332,10 +332,10 @@ function Pick({ one, desk, machine, warned, asked, aside, rows, trades, now, tim
               {/* Shortest first, each kept whole: three trades fit two lines. */}
               {trades(person.user)
                 .replaceAll("ช่าง", "")
-                .split(" · ")
+                .split(", ")
                 .sort((a, b) => a.length - b.length)
                 .map((trade, index, all) => (
-                  <span key={trade} className="ctl-whole">{`${trade}${index < all.length - 1 ? " ·" : ""}`}</span>
+                  <span key={trade} className="ctl-whole">{`${trade}${index < all.length - 1 ? "," : ""}`}</span>
                 ))}
             </span>
           </label>
