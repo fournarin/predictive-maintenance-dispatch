@@ -67,6 +67,7 @@ export function Ask({
   const now = Date.parse(at);
   const title = job ? what(job) : (machine.title ?? machine.machine_id);
   const named = title === machine.machine_id;
+  const byLead = proposal !== null && !asking && picks(proposal, job);
   return (
     <section className="ctl-ask" aria-labelledby="ask-h">
       <p className={`ctl-kind ${machine.state}`}>
@@ -92,7 +93,7 @@ export function Ask({
       ) : (
         job && <Under job={job} machine={machine} why={why} aside={aside} people={people} now={now} timezone={timezone} />
       )}
-      <p className="ctl-foot">
+      <p className="ctl-foot" hidden={byLead}>
         {job ? (
           <Link className="ctl-more" href={`/board?wo=${encodeURIComponent(job.ref)}`}>
             {job.steps.length > 0 ? "ดูใบงานและขั้นตอน" : "ดูใบงาน"}
@@ -121,7 +122,7 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
   const unknown = (person: Hands) => !person.free && person.until <= now;
   const soonFirst = (a: Hands, b: Hands) => Number(b.free) - Number(a.free) || Number(unknown(a)) - Number(unknown(b)) || a.until - b.until;
   // Nothing names a trade for this job, so nobody is put forward as right for it (ADR-162).
-  const pick = job !== null && !job.required_skill && one.assignees.length === 1;
+  const pick = picks(one, job);
   const neighbour = sameCell(machine, station);
   const others = one.others
     .map((person) => ({ ...person, ...find(person.user) }))
@@ -239,6 +240,12 @@ function Decide({ one, job, machine, station, people, now, ends, timezone, askin
             <Link className="btn" href={here({ aside: true })}>
               พักไว้ก่อน
             </Link>
+            {/* The list of people has taken the room under it: the way to the job stands beside. */}
+            {pick && (
+              <Link className="btn" href={`/board?wo=${encodeURIComponent(one.ref)}`}>
+                ดูใบงาน
+              </Link>
+            )}
           </div>
         </>
       )}
@@ -254,6 +261,8 @@ function whyNot({ bare, busy, late }: { bare: boolean; busy: boolean; late: bool
 /** The earliest a forecast could arrive: the near end of its give-or-take (ADR-020). */
 const soonest = (job: Ticket) => (job.eta ? Date.parse(job.eta) - (job.eta_confidence_minutes ?? 0) * 60_000 : null);
 const afterShift = (job: Ticket, ends: string | null) => ends !== null && job.finding_kind === "predicted" && (soonest(job) ?? 0) > Date.parse(ends);
+
+const picks = (one: Proposal, job: Ticket | null) => job !== null && !job.required_skill && one.assignees.length === 1;
 
 /** Somebody else sent to the same station: two people in one cell each need their own lock on it. */
 function sameCell(machine: MachineMark, station: FloorStation): { machine: string; who: string } | null {

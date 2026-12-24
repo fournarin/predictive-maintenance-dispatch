@@ -980,7 +980,11 @@
   gap: var(--s1);
 }
 
-.ctl-foot {
+.ctl-foot[hidden] {
+  display: none;
+}
+
+.ctl-foot:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
