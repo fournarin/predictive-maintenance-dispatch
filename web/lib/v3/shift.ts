@@ -65,9 +65,12 @@ export function ticks(start: number, end: number, origin = start): number[] {
   return out;
 }
 
+/** To the next five minutes: an estimate said to the minute moves every time the page is read. */
+export const soon = (ms: number) => Math.ceil(ms / (5 * MINUTE)) * 5 * MINUTE;
+
 /** When somebody's hands are free, said as an estimate; past it, the estimate was wrong and no new one is made up. */
 export function freeAt(until: number, now: number, timezone: string): string {
-  return until <= now ? "เกินเวลาที่ประเมินไว้" : `ว่างราว ${clock(until, timezone)}`;
+  return until <= now ? "เกินเวลาที่ประเมินไว้" : `ว่างราว ${clock(soon(until), timezone)}`;
 }
 
 export function clock(ms: number, timezone: string): string {

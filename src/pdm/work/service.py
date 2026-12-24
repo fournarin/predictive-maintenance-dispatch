@@ -12,7 +12,7 @@ pure function of its inputs (invariant 10).
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -32,6 +32,7 @@ from pdm.contracts import (
     PMTask,
     PMTaskRef,
     Severity,
+    SkillId,
     StepKind,
     SymptomCode,
     UserId,
@@ -157,8 +158,11 @@ class WorkOrders:
         fallback_minutes: dict[str, dict[Severity, int]],
         wording: Wording | None = None,
         restore_checks: Sequence[str] = (),
+        trades: Mapping[SymptomCode, SkillId] | None = None,
     ) -> None:
         self.clock = clock
+        # Who goes to a symptom with no approved playbook, as the plant's rules say (ADR-162).
+        self.trades = dict(trades or {})
         # EHS's checks before a restore step's locks come off (policy.yaml safety, ADR-136).
         self.restore_checks = tuple(restore_checks)
         # The plant's clock and names for every reason this writes (ADR-093).
@@ -213,6 +217,7 @@ class WorkOrders:
             playbook=playbook,
             machine_model=machine_model,
             fallback_minutes=self.fallback_minutes,
+            trade=self.trades.get(finding.symptom_code),
             wording=self.wording,
         )
         return Issued(repo.issue(conn, order, now=self.clock.now()), order)

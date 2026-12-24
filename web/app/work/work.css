@@ -121,7 +121,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 0 4px;
+  margin: 16px 0 4px;
   font-weight: 600;
 }
 
@@ -166,6 +166,7 @@
 
 .tk-kit > div {
   display: grid;
+  align-items: baseline;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   line-height: 1.5;
@@ -181,6 +182,7 @@
 
 .tk-reads > div {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
@@ -354,6 +356,8 @@ html[data-offline] .v3.phone .seqn form :is(.ch, input) {
 }
 
 .v3.phone .seqn form .ch {
+  min-height: 72px;
+  border-width: 2px;
   border-color: var(--ink);
   background: var(--bg-surface);
   font-weight: 600;
@@ -371,12 +375,37 @@ html[data-offline] .v3.phone .seqn form :is(.ch, input) {
   margin-top: 0;
 }
 
-.v3.phone .tk-source .en {
-  margin-top: 12px;
+/* The manual's own words, a tap away: the Thai above is what the engineer approved. */
+.v3.phone .tk-orig > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding-right: 12px;
+  color: var(--ink-3);
+  list-style: none;
+  cursor: pointer;
 }
 
-.v3.phone .tk-source .lbl {
-  display: block;
+.tk-orig > summary::-webkit-details-marker {
+  display: none;
+}
+
+.v3.phone .tk-orig[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.v3.phone .tk-source {
+  padding-bottom: 8px;
+}
+
+/* The bar a page ends on, on the page's own ground: a line says where it lies over what scrolls. */
+.v3.phone .submit.sticky.hand {
+  margin-inline: -16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-surface);
 }
 
 @media (min-width: 900px) {
