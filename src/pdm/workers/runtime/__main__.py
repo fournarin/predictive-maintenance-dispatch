@@ -29,6 +29,9 @@ import os
 import socket
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
+
+from psycopg_pool import ConnectionPool
 
 from pdm.contracts import MachineModel, Severity
 from pdm.dispatch.service import DispatchRounds
@@ -38,11 +41,13 @@ from pdm.platform.config.loader import Config
 from pdm.platform.db import make_pool
 from pdm.platform.jobs import ClassTiming, JobClass, JobKind, JobQueue
 from pdm.signals import LINE_A_TWELVE_HOURS, Feed, ReplaySource, SyntheticSource
+from pdm.signals.demo import BACKLOG, SAMPLE, DemoPlantFeed, Serviced
 from pdm.sinks import Deliveries
 from pdm.sinks.registry import build as build_sink
-from pdm.triggers import Triggers
+from pdm.triggers import Triggers, history
 from pdm.work import WorkOrders
 from pdm.workers.loop import Worker
+from pdm.workers.runtime.demo import last_serviced
 from pdm.workers.runtime.handlers import (
     TriggerLoop,
     dispatch_handler,
@@ -81,7 +86,9 @@ def build_clock() -> Clock:
     return SystemClock() if speed == 1.0 else ScaledClock(speed)
 
 
-def build_feed(clock: Clock) -> Feed | None:
+def build_feed(
+    clock: Clock, pool: ConnectionPool[Any] | None = None
+) -> Feed | DemoPlantFeed | None:
     """The signal source this process reads, or None if it was not asked for.
 
     Three sources are in ADR-002 and two exist. `live` is named here so that an
@@ -98,6 +105,10 @@ def build_feed(clock: Clock) -> Feed | None:
         )
     if source == "replay":
         return _replay_feed(clock)
+    if source == "synthetic" and os.environ.get("SIGNAL_SCENARIO", "").strip() == "demo-plant":
+        if pool is None:
+            raise ValueError("the demo plant reads its closed jobs, so it needs a database")
+        return _demo_plant_feed(clock, pool)
     if source != "synthetic":
         raise ValueError(f"SIGNAL_SOURCE must be 'synthetic', 'replay' or unset, not {source!r}")
 
@@ -130,6 +141,33 @@ def build_feed(clock: Clock) -> Feed | None:
         decision_origin=clock.now(),
         head_start=head_start,
     )
+
+
+def _demo_plant_feed(clock: Clock, pool: ConnectionPool[Any]) -> DemoPlantFeed:
+    """The demo plant's living floor (ADR-156), on real time only.
+
+    The floor reads when its jobs were closed, which are real moments, so a clock
+    running at 60x would wear a machine out in minutes and repair it hours ago.
+    """
+    if getattr(clock, "speed", 1.0) != 1.0:
+        raise ValueError("SIGNAL_SCENARIO=demo-plant runs at plant speed; set SIGNAL_SPEED=1")
+    log.warning(
+        "SYNTHETIC SIGNALS: the demo plant. Every reading and every work order this "
+        "process issues is about a machine that does not exist."
+    )
+
+    def serviced() -> Serviced:
+        with pool.connection() as conn:
+            return last_serviced(conn)
+
+    # Carry on from the newest reading the seed or the last process kept. Starting
+    # further back would hand the trend windows an earlier time and empty them.
+    start = clock.now() - BACKLOG
+    with pool.connection() as conn:
+        newest = history.newest(conn)
+    if newest is not None and newest >= start:
+        start = newest + SAMPLE
+    return DemoPlantFeed(serviced=serviced, start=start)
 
 
 def _replay_feed(clock: Clock) -> Feed:
@@ -217,7 +255,7 @@ def main() -> None:
         ),
         config=config,
         clock=clock,
-        feed=build_feed(clock),
+        feed=build_feed(clock, pool),
         # Rows on the authoring queue, which worker-authoring claims (ADR-121).
         drafts=JobQueue(
             job_class=JobClass.AUTHORING,

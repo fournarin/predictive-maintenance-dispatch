@@ -120,6 +120,9 @@ class LineConfig(BaseModel):
     model_config = _STRICT
 
     line_id: LineId
+    # What the floor calls the line ("ตัวถังหลัก"), for the screens. A label,
+    # never a key, like a station's name (ADR-156).
+    name: str | None = Field(default=None, min_length=1)
     takt_seconds: float = Field(gt=0)
     stations: tuple[StationConfig, ...]
 

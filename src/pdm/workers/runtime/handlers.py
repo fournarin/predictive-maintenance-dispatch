@@ -30,6 +30,7 @@ from pdm.platform.config.loader import Config
 from pdm.platform.jobs import Job, JobKind, JobQueue
 from pdm.playbooks import asking
 from pdm.signals import Feed
+from pdm.signals.demo import DemoPlantFeed
 from pdm.sinks import Deliveries
 from pdm.sinks import describe as describe_deliveries
 from pdm.triggers import Observation, Raised, Triggers, history
@@ -96,7 +97,7 @@ class TriggerLoop:
         orders: WorkOrders,
         config: Config,
         clock: Clock,
-        feed: Feed | None = None,
+        feed: Feed | DemoPlantFeed | None = None,
         drafts: JobQueue | None = None,
     ) -> None:
         self.triggers = triggers

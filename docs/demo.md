@@ -15,14 +15,14 @@ uv run python scripts/rehearse.py --fresh
 
 That is `scripts/rehearse.py` (ADR-067): it destroys this stack's volumes, brings
 all seven containers up, seeds the accounts and the manuals, runs the
-`web/check-*.py` screen checks in the order the seeding allows, seeds again over
-what those checks truncated, **seeds the demo roster**, starts `worker-runtime`
-and then waits for the first round to place work.
+`web/check-*.py` screen checks in the order the seeding allows, and then replaces
+the small world those checks left with the **demo plant** (ADR-156) and starts
+`worker-runtime` on it.
 
-That last wait is the difference between a stack whose screens answer and a stack
+That last step is the difference between a stack whose screens answer and a stack
 with something on them. The checks each seed their own world and truncate it
 again, so passing them proves the screens work and says nothing about what a
-person will see; the wait ends when `scripts/demo_ready.py` finds work waiting
+person will see; the run ends when `scripts/demo_ready.py` finds work waiting
 for the shift lead, and fails naming the link that is missing if it never
 arrives.
 
@@ -35,24 +35,27 @@ mid-pull stops answering and has to be restarted.
 It ends with one line per check saying `ok` or `FAIL`, and the output of each
 check above them.
 
-**What it leaves behind**, measured on a run of 2026-08-26 that took 4m16s from
-`down -v` to the last line (the first build on a machine that has never built
-this is nearer twenty minutes, most of it downloading):
+**What it leaves behind**, whatever time of day it is run:
 
 | | |
 |---|---|
-| accounts | 6 - the four demo people, plus the two extra technicians the roster invents |
-| technicians rostered | 3 (tech-1 to tech-3), on every shift of the next day |
-| manuals | 2, **19 chunks indexed** |
-| approved playbooks | **1 - SYM-047 on the M-710iC** |
-| work orders | 2, with **2 proposals waiting for the shift lead** |
+| floor | 3 lines, 20 stations, 40 machines (`fixtures/plants/demo-body-shop/`) |
+| people | 17: a shift lead, an engineer, 3 operators, 12 technicians on three shifts |
+| manuals | 2, both synthetic, 19 chunks indexed |
+| approved procedures | 4, each step a sentence of the page it cites |
+| work orders | about 390 over three weeks, nearly all closed |
+| open now | 3 jobs under way, 4 proposals waiting for the shift lead, 1 set aside |
 
-That single playbook is not seeded: `web/check-the-content-path.py` drafts and
-approves it while proving ADR-003 works, and leaves it there. Two consequences
-worth knowing before the room fills. A ticket for an M-710iC cooling-fan fault
-**will** carry steps and page numbers, which is the best thing on any of these
-screens - and `SYM-047` will no longer be on the gaps panel, so step 3 below
-should ask for a draft of something else.
+The jobs under way are at three different places on purpose: one technician is
+about to lock a breaker, one is measuring a belt, one is regreasing an axis. The
+proposals are led by an open safety interlock on the roof station, which has no
+approved steps because neither manual describes that fault; its ticket says so.
+
+None of it was typed in. `scripts/seed_demo_plant.py` runs three weeks through the
+system's own services on a moving clock and stops at the present, so the floor is
+mid-shift whenever it is seeded, and `worker-runtime` carries on from there: a
+sensor whose job is closed goes back to normal a minute later. It is **not** the
+plant the measurements were made on; that is still `config/`.
 
 Without `--fresh` it reuses whatever volumes are already there, which is faster
 and proves less. The report says which of the two happened.
@@ -71,15 +74,15 @@ nothing to lose.
 
 ## The people
 
-`scripts/seed_demo.py --demo-passwords` prints these, and they are in the
-repository on purpose. They are for a demo on a machine that has nothing to
+`scripts/seed_demo_plant.py` prints these, and they are in the repository on
+purpose. They are for a demo on a machine that has nothing to
 lose, and they are not secrets.
 
-**The flag is not optional and the default is different.** Without it the seeder
+**A plant machine is seeded by the other script.** `scripts/seed_demo.py`
 generates a password per account and prints it once, because the api and web
 ports are published and an account whose password is on GitHub can confirm work
-orders from anywhere on the network it is installed on. `rehearse.py` passes the
-flag; a plant machine should not.
+orders from anywhere on the network it is installed on. The demo plant's seed
+refuses a database that already has an account in it.
 
 | Sign in as | Password | Role | Offered |
 |---|---|---|---|
@@ -89,6 +92,10 @@ flag; a plant machine should not.
 | `eng-1` | `demo-engineer` | ปราณี, engineer | ภาพรวม · เครื่องจักร · ช่าง, and under วิศวกร: ตรวจขั้นตอน · ยังไม่มีขั้นตอน · ข้อเสนอปรับค่า · บันทึกจากช่าง |
 | `sup-1` | `demo-supervisor` | อนันต์, supervisor | ภาพรวม · ใบงาน · เครื่องจักร · ช่าง · แจ้งซ่อม |
 | `op-1` | `demo-operator` | มาลี, operator | แจ้งซ่อม |
+
+`tech-1` to `tech-4` are on the shift that is running when the demo is seeded;
+`tech-5` to `tech-12` are the next two shifts, with passwords in the same pattern,
+and `op-2` and `op-3` are `demo-operator-2` and `demo-operator-3`.
 
 The desk roles get these as a sidebar on the left, which can be collapsed and
 remembers that per browser; Ctrl+K (⌘K on a Mac) searches routes and machine IDs.
@@ -140,10 +147,10 @@ The web app is at **http://localhost:3000**, the API at
    the embedding model was chosen for (ADR-029, ADR-035), and it is the case the
    plant will actually use.
 
-   After a rehearsal `SYM-047` is already approved, so ask for `SYM-014`
-   ("มอเตอร์สายพานร้อนเกิน 85 องศา ต้องตรวจอะไรบ้าง") or `SYM-021`
-   ("กระแสแกน 1 เกิน 12.5 แอมป์ ทำอย่างไร"). Keep the figure in the question: it
-   is what the drafter uses to choose the page (ADR-089).
+   The four faults with a manual page behind them are already approved, and one
+   draft is waiting in the queue (the monthly cabinet filter). To ask for a fresh
+   one, keep the figure in the question: it is what the drafter uses to choose the
+   page (ADR-089).
 
    Then **ตรวจขั้นตอน** (`/review`): each drafted step as a card, marked found or
    not found on the page it cites, beside that page in the manual viewer with
@@ -189,9 +196,10 @@ The web app is at **http://localhost:3000**, the API at
 
 Say these rather than letting somebody find them.
 
-- **The review queue starts empty, and fills as tickets arrive.** `seed_demo.py`
-  queues each manual for indexing as it stores it, so retrieval has something to
-  find. A draft is written the first time a ticket is issued for a symptom with
+- **The four approved procedures were not drafted in front of anybody.** The seed
+  files them as an engineer would have approved them, each step a sentence of the
+  page it cites, so the demo does not open on a floor without steps. Drafting
+  itself is step 3 above. A draft is written the first time a ticket is issued for a symptom with
   no approved steps on that machine model, with the rule's own title as the
   question (ADR-121), or when an engineer asks for one from the gaps panel in
   step 3. It asks once per symptom and model, and never again by itself after a
@@ -208,11 +216,10 @@ Say these rather than letting somebody find them.
   the image at build time (ADR-079), so a machine with no route to the internet
   indexes a manual rather than failing at the first one with a TLS error that
   says nothing about a model.
-- **The demo's technicians are invented.** `seed_demo.py` creates no roster,
-  because it is the script an operator reruns on the plant's machine;
-  `seed_demo_roster.py` adds three technicians (สมชาย, วิชัย, พิมพ์ชนก) on every
-  shift of the next day (ADR-078, ADR-094). On a plant install the roster comes
-  from the plant's file (ADR-091).
+- **The demo's people and its three weeks are invented** (ADR-156). The roster runs
+  for two weeks after the seed; a demo left up longer than that has nobody on
+  shift, and is seeded again. On a plant install the roster comes from the plant's
+  file (ADR-091).
 - **Every work order in this demo is about a machine that is not there.**
   `SIGNAL_SOURCE=synthetic` in `.env.example`, and `worker-runtime` says so in a
   warning at boot. On screen a synthetic ticket is indistinguishable from a real

@@ -188,6 +188,23 @@ def live_refs(conn: Connection[Any]) -> set[FindingRef]:
         return {FindingRef(str(row[0])) for row in cur.fetchall()}
 
 
+def rule_of_each(
+    conn: Connection[Any], refs: Collection[FindingRef]
+) -> dict[FindingRef, tuple[MachineId, RuleId]]:
+    """`rules_behind`, keyed by the Finding, for a caller that knows something per Finding."""
+    if not refs:
+        return {}
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT finding_ref, machine_id, rule_id FROM finding WHERE finding_ref = ANY(%s)",
+            (list(refs),),
+        )
+        return {
+            FindingRef(str(ref)): (MachineId(machine), RuleId(rule))
+            for ref, machine, rule in cur.fetchall()
+        }
+
+
 def rules_behind(
     conn: Connection[Any], refs: Collection[FindingRef]
 ) -> list[tuple[MachineId, RuleId]]:

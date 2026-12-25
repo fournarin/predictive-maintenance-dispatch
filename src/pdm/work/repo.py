@@ -591,6 +591,26 @@ def finished_finding_refs(conn: Connection[Any], refs: Collection[FindingRef]) -
         return {FindingRef(str(row[0])) for row in cur.fetchall()}
 
 
+def repaired_findings(conn: Connection[Any]) -> dict[FindingRef, datetime]:
+    """When the machine was put right, for each Finding whose job says it was.
+
+    A job closed as not fixed is left out: the part is as worn as it was. A false
+    alarm is kept, because the technician looked and the reading was fine. Read
+    only by the demo plant's feed, which brings a sensor back to normal when its
+    job closes (ADR-156); layer 1 never asks.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT finding_ref, max(closed_at) FROM work_order
+             WHERE finding_ref IS NOT NULL AND closed_at IS NOT NULL
+               AND outcome IS DISTINCT FROM 'not_fixed'
+             GROUP BY finding_ref
+            """
+        )
+        return {FindingRef(str(ref)): at for ref, at in cur.fetchall()}
+
+
 def follow_forecast(
     conn: Connection[Any],
     finding_ref: FindingRef,

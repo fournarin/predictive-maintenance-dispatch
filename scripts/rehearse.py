@@ -28,6 +28,7 @@ still runs on every push; this covers the one seam those gates cannot reach.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -79,10 +80,16 @@ START_TIMEOUT_SECONDS = 180
 # rehearsal that has to be repeatable.
 SEED = ["python", "scripts/seed_demo.py", "--demo-passwords"]
 
-# Run after the checks, never before: every check after the first truncates
-# `account` and `technician` on its way through, so a roster seeded earlier is a
-# roster the next check deletes (ADR-078).
-ROSTER = ["python", "scripts/seed_demo_roster.py"]
+# What is left up for a person to open (ADR-156): the demo plant, three lines and
+# three weeks of work, into a database of its own making. The checks above run on
+# the shipped `config/`, which is what an installation starts from.
+DEMO_PLANT = "fixtures/plants/demo-body-shop"
+DEMO_SEED = ["python", "scripts/seed_demo_plant.py"]
+DEMO_ENV = {
+    "PLANT_CONFIG_DIR": f"./{DEMO_PLANT}",
+    "SIGNAL_SCENARIO": "demo-plant",
+    "SIGNAL_SPEED": "1",
+}
 
 # The other claim. The checks prove the screens answer; this proves there is
 # something on them (`scripts/demo_ready.py`).
@@ -101,7 +108,7 @@ READY_POLL_SECONDS = 15
 # `check-sign-in.py` signs in as the accounts `seed_demo.py` creates, so it has
 # to run while they exist. The other three each TRUNCATE `account` and seed a
 # world of their own, which destroys those accounts - so they run after it, and
-# the demo world is seeded again at the end.
+# the demo plant is seeded in its place at the end.
 CHECKS = (
     "web/check-sign-in.py",
     "web/check-the-technicians-screen.py",
@@ -134,14 +141,24 @@ def say(message: str) -> None:
     print(f"\n\033[1m{message}\033[0m", flush=True)
 
 
-def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def compose(
+    *args: str, check: bool = True, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     """One compose command, its output going straight to the terminal.
 
     Not captured: a build that is slow is a build somebody should be able to
     watch, and a pull that is waiting on the network looks identical to a hang
     when its output is swallowed.
     """
-    return subprocess.run([*COMPOSE, *args], cwd=REPO, text=True, check=check)
+    return subprocess.run(
+        [*COMPOSE, *args],
+        cwd=REPO,
+        text=True,
+        check=check,
+        # The environment wins over `--env-file`, so this is how one service is
+        # started on another plant without editing a file.
+        env=None if env is None else {**os.environ, **env},
+    )
 
 
 def wait_until_ready() -> Result:
@@ -158,16 +175,41 @@ def wait_until_ready() -> Result:
     to fix before showing this to anybody.
     """
     deadline = time.monotonic() + READY_TIMEOUT_SECONDS
-    attempt = in_the_stack(READY)
+    attempt = in_the_stack(READY, config=DEMO_PLANT)
     while not attempt.ok and time.monotonic() < deadline:
         remaining = int(deadline - time.monotonic())
         print(f"  not yet; {remaining}s left before this is a failure", flush=True)
         time.sleep(READY_POLL_SECONDS)
-        attempt = in_the_stack(READY)
+        attempt = in_the_stack(READY, config=DEMO_PLANT)
     return Result(name="the demo has something to show", ok=attempt.ok, output=attempt.output)
 
 
-def in_the_stack(command: list[str]) -> Result:
+def leave_the_demo_plant_up() -> Result:
+    """Swap the small checking world for the demo plant, and start its floor.
+
+    The database is dropped rather than truncated: the seed refuses one that
+    already holds an account, which is what keeps it off a plant's own. This is
+    the rehearsal's project and volume, never an installation's (ADR-101).
+    """
+    # Quoted for the shell inside the container, which is where these are set.
+    # FORCE, because the two services left up hold pooled connections to it.
+    drop = (
+        'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 '
+        '-c "DROP DATABASE IF EXISTS \\"$POSTGRES_DB\\" WITH (FORCE)" '
+        '-c "CREATE DATABASE \\"$POSTGRES_DB\\""'
+    )
+    compose("stop", "api", "worker-authoring")
+    compose("exec", "-T", "postgres", "sh", "-c", drop)
+    compose("run", "--rm", "--no-deps", "migrate")
+    seeded = in_the_stack(DEMO_SEED, config=DEMO_PLANT)
+    if seeded.ok:
+        compose("up", "-d", "--no-deps", "api", "worker-authoring", "worker-runtime", env=DEMO_ENV)
+        if not wait_for(API_HEALTH, "the API"):
+            return Result(name="the demo plant is up", ok=False, output=seeded.output)
+    return Result(name="the demo plant is up", ok=seeded.ok, output=seeded.output)
+
+
+def in_the_stack(command: list[str], *, config: str | None = None) -> Result:
     """Run one command in the rehearsal container, on the app network.
 
     Captured, because the caller decides what to do with a failure: one check
@@ -175,7 +217,12 @@ def in_the_stack(command: list[str]) -> Result:
     output (`--exit-code-from` would not give us that).
     """
     done = subprocess.run(
-        [*COMPOSE, "run", "--rm", "--no-deps", "rehearsal", *command],
+        [
+            *COMPOSE,
+            *("run", "--rm", "--no-deps"),
+            *(() if config is None else ("-e", f"CONFIG_DIR={config}")),
+            *("rehearsal", *command),
+        ],
         cwd=REPO,
         text=True,
         capture_output=True,
@@ -273,44 +320,21 @@ def main() -> int:
         print(result.output or "  (no output)")
         results.append(result)
 
-    # Every screen check after the first truncated `account` on its way through.
-    # Without this, a rehearsal that reported nothing but passes would leave
-    # behind a stack nobody can sign in to - the opposite of what it is for.
-    say("Seeding the demo world again, over what the checks truncated")
-    reseeded = in_the_stack(SEED)
-    if not reseeded.ok:
-        print(reseeded.output)
-        results.append(Result(name="the demo world survives the checks", ok=False, output=""))
-
-    # The roster the checks do not leave behind, and `seed_demo.py` will not
-    # write: three technicians who do not exist, so that the round has somebody
-    # to place work on and the demo can show layers 3 and 4 at all (ADR-078).
-    say("Seeding the demo roster: three technicians who do not exist")
-    rostered = in_the_stack(ROSTER)
-    print(rostered.output or "  (no output)")
-    if not rostered.ok:
-        results.append(Result(name="the demo has a roster", ok=False, output=""))
-
     if args.down:
         say("Stopping the stack")
         compose("down", check=False)
     else:
-        say("Starting worker-runtime, which the checks needed stopped")
-        compose("up", "-d", "--no-deps", "worker-runtime", check=False)
-
-        if rostered.ok:
-            say("Waiting for the first round to place work, so the demo has something on it")
+        # The checks each truncated `account` on the way through and left a world
+        # nobody can sign in to. What a person opens is the demo plant.
+        say("Seeding the demo plant: three lines and three weeks of work, about a minute")
+        demo = leave_the_demo_plant_up()
+        print(demo.output or "  (no output)")
+        results.append(demo)
+        if demo.ok:
+            say("Making sure the shift lead has something waiting")
             ready = wait_until_ready()
             print(ready.output or "  (no output)")
             results.append(ready)
-        else:
-            # Without a roster there is nobody to place work on, so the wait
-            # below could only ever time out. It spent eleven minutes doing
-            # exactly that on 2026-09-20, after the roster had already failed
-            # and said so, which reads as the stack being slow rather than as
-            # the seed being broken.
-            say("Skipping the wait for placed work: the roster failed, so there is nobody")
-            print("  to place it on. The roster failure above is the thing to read.")
 
     say("What the rehearsal found")
     # Said before the results rather than after. A warm run reuses a database
