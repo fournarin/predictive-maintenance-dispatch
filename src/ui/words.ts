@@ -1,0 +1,96 @@
+import type { FaultKind, Pause } from "../engine/plant";
+
+export type Lang = "en" | "th";
+
+export const clock = (t: number) => {
+  const m = ((Math.round(t) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+
+const en = {
+  shift: ["Morning shift", "Afternoon shift", "Night shift"],
+  part: { bearing: (a: number) => `the axis ${a} bearing`, motor: (a: number) => `the axis ${a} motor`, grease: (a: number) => `the axis ${a} gearbox` },
+  doing: { bearing: "is starting to shake", motor: "is running hot", grease: "is running stiff" },
+  measure: { bearing: "Vibration", motor: "Motor temperature", grease: "Motor current" },
+  pause: { handover: "Handover", break: "Break", meal: "Meal" } satisfies Record<Pause["why"], string>,
+  span: (m: number) => (m < 1 ? "now" : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ""}`),
+  cars: (n: number) => (Math.round(n) === 0 ? "no cars" : Math.round(n) === 1 ? "1 car" : `${Math.round(n)} cars`),
+  willStop: (r: string, t: string) => `${r} will stop around ${t}`,
+  because: (part: string, doing: string) => `${part[0]!.toUpperCase()}${part.slice(1)} ${doing}.`,
+  early: (t: string) => `It could go as early as ${t}.`,
+  send: (who: string, t: string) => `Send ${who} at ${t}`,
+  costs: (n: string) => `Going costs ${n}.`,
+  costsNothing: "Going costs nothing.",
+  alone: (n: string) => `Leaving it costs ${n}.`,
+  inPause: { handover: "It fits the handover.", break: "It fits the break.", meal: "It fits the meal break." } as Record<Pause["why"], string>,
+  sameStop: (r: string) => `The line is already standing still for ${r} then.`,
+  sendAll: (n: number) => `Send everyone as planned (${n})`,
+  others: "Next in line",
+  onTheWay: (who: string, t: string) => `${who}, ${t}`,
+  allPlanned: "Everyone is on their way",
+  nextVisit: (who: string, r: string, t: string) => `${who} starts on ${r} at ${t}.`,
+  calm: "Nothing is wearing out",
+  calmMore: "All sixteen robots are reading normal.",
+  tripped: (r: string) => `${r} has stopped the line`,
+  trippedMore: (who: string, t: string) => `${who} is on it. Running again around ${t}.`,
+  repairing: (who: string, r: string) => `${who} is working on ${r}`,
+  repairingMore: (t: string) => `Back at ${t}.`,
+  nobody: "If nobody goes",
+  withPlan: "With this plan",
+  lostSoFar: "Lost so far",
+  back: "The whole line",
+  limit: "Stops here",
+  now: "Now",
+  undo: "Call back",
+  who: "Who else could go",
+  minutes: (m: number) => `${m} min`,
+  faster: "Run ahead",
+  normal: "Real time",
+  chance: (p: number) => (p < 0.01 ? "under 1% chance it stops first" : `${Math.round(p * 100)}% chance it stops first`),
+};
+
+const th: typeof en = {
+  shift: ["กะเช้า", "กะบ่าย", "กะดึก"],
+  part: { bearing: (a) => `ตลับลูกปืนแกน ${a}`, motor: (a) => `มอเตอร์แกน ${a}`, grease: (a) => `ชุดเกียร์แกน ${a}` },
+  doing: { bearing: "สั่นแรงขึ้นเรื่อยๆ", motor: "ร้อนขึ้นเรื่อยๆ", grease: "ฝืดขึ้นเรื่อยๆ" },
+  measure: { bearing: "แรงสั่น", motor: "อุณหภูมิมอเตอร์", grease: "กระแสมอเตอร์" },
+  pause: { handover: "ส่งกะ", break: "พัก", meal: "พักกินข้าว" },
+  span: (m) => (m < 1 ? "ตอนนี้" : m < 60 ? `${Math.round(m)} นาที` : `${Math.floor(m / 60)} ชม.${Math.round(m % 60) ? ` ${Math.round(m % 60)} นาที` : ""}`),
+  cars: (n) => `${Math.round(n)} คัน`,
+  willStop: (r, t) => `${r} จะหยุดราว ${t}`,
+  because: (part, doing) => `${part} ${doing}`,
+  early: (t) => `อาจหยุดเร็วสุด ${t}`,
+  send: (who, t) => `ส่ง${who}ไปตอน ${t}`,
+  costs: (n) => `ไปซ่อมเสียรถ ${n}`,
+  costsNothing: "ไปซ่อมไม่เสียรถเพิ่มเลย",
+  alone: (n) => `ปล่อยไว้เสีย ${n}`,
+  inPause: { handover: "ซ่อมทันช่วงส่งกะ", break: "ซ่อมทันช่วงพัก", meal: "ซ่อมทันช่วงพักกินข้าว" },
+  sameStop: (r) => `สายหยุดซ่อม ${r} ช่วงนั้นอยู่แล้ว`,
+  sendAll: (n) => `ส่งทุกคนตามแผน (${n})`,
+  others: "ตัวถัดไป",
+  onTheWay: (who, t) => `${who} ${t}`,
+  allPlanned: "ส่งช่างครบทุกตัวแล้ว",
+  nextVisit: (who, r, t) => `${who}เริ่มซ่อม ${r} ตอน ${t}`,
+  calm: "ยังไม่มีตัวไหนสึก",
+  calmMore: "หุ่นยนต์ทั้ง 16 ตัวค่าปกติ",
+  tripped: (r) => `${r} หยุด สายการผลิตหยุดตาม`,
+  trippedMore: (who, t) => `${who}กำลังซ่อม น่าจะเดินต่อได้ราว ${t}`,
+  repairing: (who, r) => `${who}กำลังซ่อม ${r}`,
+  repairingMore: (t) => `เสร็จ ${t}`,
+  nobody: "ถ้าไม่มีใครไป",
+  withPlan: "ถ้าทำตามแผนนี้",
+  lostSoFar: "เสียไปแล้ว",
+  back: "ดูทั้งสาย",
+  limit: "ถึงตรงนี้จะหยุด",
+  now: "ตอนนี้",
+  undo: "เรียกกลับ",
+  who: "คนอื่นที่ไปได้",
+  minutes: (m) => `${m} นาที`,
+  faster: "เร่งเวลา",
+  normal: "เวลาจริง",
+  chance: (p) => (p < 0.01 ? "โอกาสหยุดก่อนไปถึงไม่ถึง 1%" : `โอกาสหยุดก่อนไปถึง ${Math.round(p * 100)}%`),
+};
+
+export const WORDS: Record<Lang, typeof en> = { en, th };
+export type Words = typeof en;
+export const partOf = (w: Words, kind: FaultKind, axis: number) => w.part[kind](axis);
