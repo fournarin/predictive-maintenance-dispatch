@@ -303,6 +303,28 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 
 .flat .behind { background: radial-gradient(120% 90% at 75% 30%, #15181f, var(--hall) 70%); }
 
+/* A low window: a laptop with its bars, or half a screen. */
+@media (min-width: 760px) and (max-height: 720px) {
+  .story, .is-operator .story { top: 88px; width: 380px; }
+  main.near .story { top: 78px; }
+  .story h2 { font-size: 34px; }
+  .story p { font-size: 15px; margin-top: 10px; }
+  .act { margin-top: 18px; }
+  .go { height: 42px; font-size: 16px; }
+  .story .why, .story .also { font-size: 14px; margin-top: 10px; }
+  .quiet { margin-top: 10px; font-size: 14px; }
+  .back { margin-bottom: 12px; }
+  .others { margin-top: 16px; }
+  .others button { padding: 7px 0; }
+  .where { margin-top: 20px; }
+  .is-operator .story, .is-tech .story { max-height: calc(100vh - 100px); }
+}
+@media (min-width: 760px) and (max-width: 1100px) {
+  header { gap: 18px; }
+  header .roles { margin-left: 8px; gap: 16px; }
+  header .time span { display: none; }
+}
+
 /* A phone: the picture stays at the top and the words move over it. */
 @media (max-width: 759px) {
   header { padding: 18px 20px; gap: 14px; font-size: 14px; background: linear-gradient(0deg, transparent, rgb(5 6 8 / 0.85) 60%); }

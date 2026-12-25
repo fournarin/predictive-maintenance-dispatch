@@ -146,7 +146,8 @@ export function App() {
   // ── room on the page ──
   const risk = role === "lead" ? (w.risks.find((r) => r.machine === machine) ?? null) : null;
   const chart = role === "manager" ? Math.round(Math.min(260, height * 0.3)) : role === "lead" && machine >= 0 && !job ? (phone ? 260 : Math.round(Math.min(330, height * 0.38))) : 0;
-  const rows = rowsOf(w, mode, phone);
+  const most = phone ? 4 : height < 720 ? 3 : 5;
+  const rows = rowsOf(w, mode, most);
   const strip = role === "lead" && machine < 0 && !job && !meeting ? TOP + rows * ROW + BELOW : 0;
   const picture = Math.round(height * (meeting ? 0.5 : job || duty || role === "operator" ? 0.3 : 0.4));
 
@@ -236,7 +237,7 @@ export function App() {
               {role === "manager" ? (
                 <Output w={w} width={width} height={chart} t={t} />
               ) : machine < 0 ? (
-                <Timeline world={w} width={width} mode={mode} line={line} lang={lang} words={t} onPick={(m) => setView({ on: "machine", id: m })} onMove={(_, v) => shift.send([v])} />
+                <Timeline world={w} width={width} most={most} mode={mode} line={line} lang={lang} words={t} onPick={(m) => setView({ on: "machine", id: m })} onMove={(_, v) => shift.send([v])} />
               ) : risk ? (
                 <Reading world={w} risk={risk} series={seriesOf(all.find((x) => x.id === risk.id)!, w.now)} width={width} height={chart} words={t} onPlace={(v) => shift.send([v])} />
               ) : (

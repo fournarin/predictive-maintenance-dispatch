@@ -31,6 +31,8 @@ export type Mode = "machine" | "person";
 type Props = {
   world: World;
   width: number;
+  /** The most rows there is room for. */
+  most: number;
   mode: Mode;
   /** The line that is looked at, or -1: the others step back. */
   line: number;
@@ -45,10 +47,10 @@ export const ROW = 32;
 export const TOP = 30;
 export const BELOW = 24;
 /** Rows the timeline shows, so that the page knows how much room it takes. */
-export const rowsOf = (w: World, mode: Mode, phone: boolean) => (mode === "person" ? CREW.length : Math.max(3, Math.min(phone ? 4 : 5, w.risks.length + w.down.length)));
+export const rowsOf = (w: World, mode: Mode, most: number) => (mode === "person" ? CREW.length : Math.max(3, Math.min(most, w.risks.length + w.down.length)));
 
 /** The next ten hours: when the plant rests, when each machine is likely to stop, and who gets there first. */
-export function Timeline({ world, width, mode, line, lang, words, onPick, onMove }: Props) {
+export function Timeline({ world, width, most, mode, line, lang, words, onPick, onMove }: Props) {
   const { now, risks } = world;
   const phone = width < 760;
   const pad = pads(width);
@@ -56,7 +58,7 @@ export function Timeline({ world, width, mode, line, lang, words, onPick, onMove
   const to = now + (phone ? 420 : SPAN);
   const x = (t: number) => pad.l + ((t - from) / (to - from)) * (width - pad.l - pad.r);
   const back = (px: number) => from + ((px - pad.l) / (width - pad.l - pad.r)) * (to - from);
-  const count = rowsOf(world, mode, phone);
+  const count = rowsOf(world, mode, most);
   const height = TOP + count * ROW + BELOW;
   const rests = pauses(from, to);
   const svg = useRef<SVGSVGElement>(null);

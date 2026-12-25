@@ -46,7 +46,7 @@ export function Output({ w, width, height, t }: { w: World; width: number; heigh
   const last = o.at(-1)!;
   const apart = Math.max(0, 34 - (y(last.nobody) - y(last.planned)));
   const ticks: number[] = [];
-  for (let h = Math.ceil((from + 5) / 60) * 60; h <= to; h += phone ? 120 : 60) ticks.push(h);
+  for (let h = Math.ceil((from + 5) / 60) * 60; h <= to; h += width < 1100 ? 120 : 60) ticks.push(h);
   return (
     <svg className="timeline output" width={width} height={height} role="img" aria-label={`${t.man.chart}: ${t.man.plan} ${last.planned}, ${t.man.nobody} ${last.nobody}`}>
       {pauses(from, to).map((p) => (
