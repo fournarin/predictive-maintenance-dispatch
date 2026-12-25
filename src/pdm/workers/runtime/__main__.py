@@ -183,6 +183,7 @@ def build_triggers(config: Config, clock: Clock) -> Triggers:
         model_of=config.model_of,
         trend_window=timedelta(minutes=policy.trend.window_minutes),
         trend_min_samples=policy.trend.min_samples,
+        trend_min_span=timedelta(minutes=policy.trend.min_span_minutes),
         trend_eta_error=[
             (band.ahead_below_hours, band.fraction) for band in policy.trend.eta_error
         ],

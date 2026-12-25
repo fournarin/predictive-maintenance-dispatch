@@ -99,6 +99,14 @@ triggers:
     # without waiting for the plant.
     window_minutes: 120
     min_samples: 10
+    # How long the readings must span before a trend is believed (ADR-155).
+    # Provenance: docs/results/false-forecasts.md, produced by
+    # scripts/measure_false_forecasts.py. With no minimum, a healthy channel was
+    # forecast to fail after 25-62% of starts; at 90 minutes, after none on three
+    # channels and 10% on the noisiest. Three quarters of the window above, so a
+    # stream with gaps still qualifies. The window is refilled from the stored
+    # readings at a restart, so this delay is paid once, by a new sensor.
+    min_span_minutes: 90
     # Predictions further out than this are not reported. Accuracy falls with
     # horizon, which is why ADR-020 requires error to be reported per horizon
     # rather than as one number that hides it.
@@ -106,15 +114,15 @@ triggers:
     # The "give or take" a ticket prints (ADR-106): the wider of the slope's
     # interval and this fraction of the lead time. Provenance: the 80th
     # percentile of |error| / lead time on synthetic seeds 0-9, per horizon band;
-    # held-out seeds covered 74-81% (docs/results/eta-calibration.md, produced by
+    # held-out seeds covered 67-85% (docs/results/eta-calibration.md, produced by
     # scripts/calibrate_eta.py). A property of the synthetic curves, not of the
     # plant: recalibrate from the plant's closed forecasts.
     eta_error:
       - {ahead_below_hours: 1, fraction: 0.384}
-      - {ahead_below_hours: 3, fraction: 0.32}
-      - {ahead_below_hours: 6, fraction: 0.243}
-      - {ahead_below_hours: 12, fraction: 0.542}
-      - {ahead_below_hours: 8760, fraction: 0.667}
+      - {ahead_below_hours: 3, fraction: 0.318}
+      - {ahead_below_hours: 6, fraction: 0.156}
+      - {ahead_below_hours: 12, fraction: 0.568}
+      - {ahead_below_hours: 8760, fraction: 0.669}
 
   # What the machine page draws (ADR-152). Provenance: recorded decision, both.
   # keep_hours matches trend.max_horizon_hours, so the chart shows as much of the

@@ -7,18 +7,18 @@ Scenario `line-a-twelve-hours`. Fractions learned on seeds 0-9, coverage measure
 | horizon | fraction of lead time | held-out n | slope interval covers | calibrated interval covers | median printed ± before | after |
 |---|---:|---:|---:|---:|---:|---:|
 | 0-1h | 0.384 | 1710 | 19% | **85%** | 1.0 min | 12.5 min |
-| 1-3h | 0.320 | 3412 | 31% | **83%** | 3.6 min | 38.2 min |
-| 3-6h | 0.243 | 5161 | 41% | **80%** | 10.2 min | 67.7 min |
-| 6-12h | 0.542 | 2482 | 39% | **76%** | 38.9 min | 239.6 min |
-| 12h+ | 0.667 | 1207 | 2% | **77%** | 98.0 min | 626.5 min |
+| 1-3h | 0.318 | 3395 | 32% | **83%** | 3.6 min | 37.9 min |
+| 3-6h | 0.156 | 4692 | 41% | **81%** | 9.3 min | 42.2 min |
+| 6-12h | 0.568 | 1325 | 5% | **67%** | 31.5 min | 279.0 min |
+| 12h+ | 0.669 | 1158 | 0% | **78%** | 95.5 min | 632.1 min |
 
 For `config/policy.yaml`, under `triggers.trend`:
 
 ```yaml
     eta_error:
       - {ahead_below_hours: 1, fraction: 0.384}
-      - {ahead_below_hours: 3, fraction: 0.32}
-      - {ahead_below_hours: 6, fraction: 0.243}
-      - {ahead_below_hours: 12, fraction: 0.542}
-      - {ahead_below_hours: 8760, fraction: 0.667}
+      - {ahead_below_hours: 3, fraction: 0.318}
+      - {ahead_below_hours: 6, fraction: 0.156}
+      - {ahead_below_hours: 12, fraction: 0.568}
+      - {ahead_below_hours: 8760, fraction: 0.669}
 ```

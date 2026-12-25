@@ -354,6 +354,7 @@ def forecast(
     cooldown: timedelta = timedelta(minutes=30),
     horizon: timedelta,
     min_samples: int,
+    min_span: timedelta = timedelta(0),
     eta_error: Sequence[tuple[float, float]] = (),
 ) -> list[Decision]:
     """What the trend says is coming, for the rules watching this signal.
@@ -387,6 +388,7 @@ def forecast(
             now=signal.timestamp,
             horizon=horizon,
             min_samples=min_samples,
+            min_span=min_span,
         )
         if found is None:
             continue

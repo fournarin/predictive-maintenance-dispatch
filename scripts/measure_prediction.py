@@ -121,6 +121,7 @@ def measure(scenario: Scenario, seed: int) -> Measured:
                 now=signal.timestamp,
                 horizon=horizon,
                 min_samples=policy.min_samples,
+                min_span=timedelta(minutes=policy.min_span_minutes),
             )
             if found is None:
                 continue

@@ -65,7 +65,8 @@ Every figure is produced by a script in this repository on synthetic data.
 
 | What | Result | Details |
 |---|---|---|
-| ETA accuracy | MAE 5.4 min within 1 h, 15.2 at 1-3 h (baseline 13.5 / 41.4) | [prediction-baseline](docs/prediction-baseline.md) |
+| ETA accuracy | MAE 5.4 min within 1 h, 13.9 at 1-3 h (baseline 13.5 / 28.6) | [prediction-baseline](docs/prediction-baseline.md) |
+| False forecasts after a start | 0% of starts on three channels, 10% on the noisiest (was 25-62%) | [false-forecasts](docs/results/false-forecasts.md) |
 | Dispatch policies | four policies, Holm-corrected; with three technicians all within ~3% of the oracle; with one, CP-SAT loses significantly less than greedy | [results](docs/results/README.md) · [why](docs/results/diagnosis.md) |
 | Drafting, held-out set | 12/12 EN, 10/12 TH; unknown symptoms return "not found" | [rag-evaluation](docs/results/rag-evaluation.md) |
 | Drafting, five real manuals | 30/54 (56%), 2 unsafe drafts (4%), measured as shipped | [realdocs2](docs/results/realdocs2.md) |

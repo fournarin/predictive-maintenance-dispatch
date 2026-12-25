@@ -14,13 +14,16 @@ open, and that forecast would be a fabrication with a confidence interval on it.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from pdm.contracts import MachineId
+from pdm.platform.config import load_config
 from pdm.signals import LINE_A_TWELVE_HOURS, SyntheticSource
-from pdm.triggers.trend import Window, crossing, describe, fit, without_spikes
+from pdm.triggers.trend import Crossing, Window, crossing, describe, fit, without_spikes
 
 NOW = datetime(2026, 3, 3, 8, 0, tzinfo=UTC)
 MOTOR = MachineId("MC-001")
@@ -617,3 +620,40 @@ class TestAForecastCarriesItsReading:
         assert finding.evidence["metric_name"] == "motor_temp_c"
         assert finding.evidence["threshold"] == 85.0
         assert finding.evidence["slope_per_hour"] == pytest.approx(2.0)
+
+
+class TestATrendNeedsAStretchOfReadings:
+    """ADR-155: ten readings a minute apart are nine minutes of noise."""
+
+    # A healthy fan at 1500 rpm whose first ten readings happen to fall.
+    FALLING = (1507, 1505, 1506, 1501, 1503, 1498, 1497, 1499, 1493, 1494)
+
+    def _readings(self, values: Sequence[float]) -> list[tuple[datetime, float]]:
+        start = datetime(2026, 3, 3, 6, 0, tzinfo=UTC)
+        return [(start + timedelta(minutes=n), float(v)) for n, v in enumerate(values)]
+
+    def _crossing(self, values: Sequence[float], *, min_span: timedelta) -> Crossing | None:
+        readings = self._readings(values)
+        return crossing(
+            readings,
+            threshold=1200.0,
+            comparison="below",
+            now=readings[-1][0],
+            horizon=timedelta(hours=24),
+            min_samples=10,
+            min_span=min_span,
+        )
+
+    def test_nine_minutes_of_noise_was_a_forecast(self) -> None:
+        assert self._crossing(self.FALLING, min_span=timedelta(0)) is not None
+
+    def test_it_is_not_one_with_a_minimum_span(self) -> None:
+        assert self._crossing(self.FALLING, min_span=timedelta(minutes=90)) is None
+
+    def test_a_real_drift_over_the_span_still_is(self) -> None:
+        drift = [1500 - 0.7 * n for n in range(91)]
+        assert self._crossing(drift, min_span=timedelta(minutes=90)) is not None
+
+    def test_the_shipped_policy_asks_for_one(self) -> None:
+        trend = load_config(Path("config")).policy.triggers.trend
+        assert 0 < trend.min_span_minutes <= trend.window_minutes

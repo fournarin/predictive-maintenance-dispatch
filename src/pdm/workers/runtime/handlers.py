@@ -112,6 +112,7 @@ class TriggerLoop:
         # is housekeeping the queue needs whether or not new data arrives
         # (ADR-044 §5).
         self.feed = feed
+        self._remembers = False
         self.machines = frozenset(
             machine_id for station in config.stations.values() for machine_id in station.machine_ids
         )
@@ -135,6 +136,10 @@ class TriggerLoop:
         anything: expiry only touches open and acknowledged records. Two open
         tickets for one fault, for ever, which is what ADR-023 §7 exists to stop.
         """
+        if not self._remembers:
+            # Once a process, on the first tick's own connection (ADR-155).
+            self.triggers.remember(conn)
+            self._remembers = True
         signals, unknown = self._due()
         resolved = self._settle(conn)
         issued: list[str] = []
