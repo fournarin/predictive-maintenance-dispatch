@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { Forecast } from "../engine/forecast";
-import { CREW, FAULTS, PREPARE, pauses, robotName } from "../engine/plant";
+import { CREW, FAULTS, PREPARE, pauses, machineName } from "../engine/plant";
 import { curve, tech, type Visit } from "../engine/plan";
 import type { Risk, World } from "../engine/world";
 import { clock, type Lang, type Words } from "./words";
@@ -30,7 +30,7 @@ type Props = {
   watching: number;
   lang: Lang;
   words: Words;
-  onPick: (robot: number) => void;
+  onPick: (machine: number) => void;
   onMove: (r: Risk, v: Visit) => void;
 };
 
@@ -86,9 +86,9 @@ export function Timeline({ world, width, watching, lang, words, onPick, onMove }
         const v = r.visit ?? r.advice;
         const start = drag?.id === r.id ? drag.start : v?.start;
         return (
-          <g key={r.id} className={`row${watching === r.robot ? " on" : watching >= 0 ? " off" : ""}`}>
-            <rect className="hit" x={0} y={y - ROW + 6} width={width} height={ROW} onClick={() => onPick(r.robot)} />
-            <text className="name" x={22} y={y - 4}>{robotName(r.robot)}</text>
+          <g key={r.id} className={`row${watching === r.machine ? " on" : watching >= 0 ? " off" : ""}`}>
+            <rect className="hit" x={0} y={y - ROW + 6} width={width} height={ROW} onClick={() => onPick(r.machine)} />
+            <text className="name" x={22} y={y - 4}>{machineName(r.machine)}</text>
             <line x1={PAD_L} x2={width - PAD_R} y1={y} y2={y} />
             <path d={hills[i]} transform={`translate(0 ${y})`} fill="url(#ember)" />
             {v && start !== undefined && start < to && (
@@ -110,7 +110,7 @@ export function Timeline({ world, width, watching, lang, words, onPick, onMove }
                     const all = free(r, v.who);
                     const near = all.reduce<(typeof all)[number] | null>((a, b) => (!a || Math.abs(b.start - drag.start) < Math.abs(a.start - drag.start) ? b : a), null);
                     if (near) onMove(r, near);
-                  } else onPick(r.robot);
+                  } else onPick(r.machine);
                   setDrag(null);
                 }}
               >

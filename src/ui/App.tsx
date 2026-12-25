@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { renderSVG } from "uqr";
 import { quantile } from "../engine/forecast";
-import { CREW, FAULTS, pauses, robotName, shiftOf } from "../engine/plant";
+import { CREW, FAULTS, pauses, machineName, shiftOf } from "../engine/plant";
 import { bestVisit, tech, type Choice, type Visit } from "../engine/plan";
 import { calmSeries, seriesOf, wears, type Risk, type World } from "../engine/world";
 import type { RobotLook } from "../scene/LineScene";
@@ -37,7 +37,7 @@ export function App() {
   const job = useMemo(() => jobIn(hash), [hash]);
   const all = wears(shift.log.opened, w.now);
   const jobWear = job && all.find((x) => x.id === job.id);
-  const watching = jobWear ? jobWear.robot : picked;
+  const watching = jobWear ? jobWear.machine : picked;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -64,18 +64,18 @@ export function App() {
 
   const looks = useMemo<RobotLook[]>(
     () => w.heat.map((heat, i) => {
-      const r = w.risks.find((x) => x.robot === i);
-      return { heat: heat < 0.06 ? 0 : Math.min(1, 0.12 + heat * 0.95), axis: r?.axis ?? all.find((x) => x.robot === i && x.from <= w.now)?.axis ?? 2, stopped: w.down.some((d) => d.robot === i) };
+      const r = w.risks.find((x) => x.machine === i);
+      return { heat: heat < 0.06 ? 0 : Math.min(1, 0.12 + heat * 0.95), axis: r?.axis ?? all.find((x) => x.machine === i && x.from <= w.now)?.axis ?? 2, stopped: w.down.some((d) => d.machine === i) };
     }),
     [w],
   );
 
-  const risk = w.risks.find((r) => r.robot === watching) ?? null;
+  const risk = w.risks.find((r) => r.machine === watching) ?? null;
   const open = w.risks.filter((r) => !r.visit);
   const near = watching >= 0;
   const meeting = !met && !job && !near;
   const chart = near && !job ? (phone ? 250 : Math.round(Math.min(320, height * 0.36))) : 0;
-  const labels = meeting ? [] : w.risks.slice(0, phone ? 3 : 5).map((r, i) => ({ robot: r.robot, name: robotName(r.robot), note: t.span(quantile(r.forecast, 0.5) - w.now), hot: i === 0 }));
+  const labels = meeting ? [] : w.risks.slice(0, phone ? 3 : 5).map((r, i) => ({ machine: r.machine, name: machineName(r.machine), note: t.span(quantile(r.forecast, 0.5) - w.now), hot: i === 0 }));
   const rows = Math.max(3, Math.min(5, w.risks.length));
   const picture = Math.round(height * (job ? 0.34 : 0.4));
 
@@ -99,7 +99,7 @@ export function App() {
           <Stage
             looks={looks}
             watching={watching}
-            lead={w.risks[0]?.robot ?? 5}
+            lead={w.risks[0]?.machine ?? 5}
             inset={{ left: phone ? 0 : meeting ? 380 : 420, bottom: phone ? 30 : job ? 0 : chart || 52 + rows * 30, top: phone ? 52 : 62 }}
             labels={labels}
             lineStopped={w.down.length > 0}
@@ -123,7 +123,7 @@ export function App() {
               </>
             ) : (
               <>
-                <Story w={w} risk={near ? risk : (open[0] ?? null)} robot={watching} lang={lang} t={t} link={(v) => linkTo(v, shift.log.opened, shift.ahead())} onSend={agree} onUndo={shift.recallVisit} />
+                <Story w={w} risk={near ? risk : (open[0] ?? null)} machine={watching} lang={lang} t={t} link={(v) => linkTo(v, shift.log.opened, shift.ahead())} onSend={agree} onUndo={shift.recallVisit} />
                 {!near && open.length > 1 && <button className="quiet" onClick={() => shift.send(open.flatMap((r) => (r.advice ? [r.advice] : [])))}>{t.sendAll(open.length)}</button>}
               </>
             )}
@@ -146,7 +146,7 @@ export function App() {
                 risk ? (
                   <Reading world={w} risk={risk} series={seriesOf(all.find((x) => x.id === risk.id)!, w.now)} width={width} height={chart} words={t} onPlace={(v) => agree(risk, v)} />
                 ) : (
-                  <Quiet w={w} robot={watching} wear={all.find((x) => x.robot === watching && x.from <= w.now && !w.stops.some((s) => s.id === x.id))} width={width} height={chart} t={t} />
+                  <Quiet w={w} machine={watching} wear={all.find((x) => x.machine === watching && x.from <= w.now && !w.stops.some((s) => s.id === x.id))} width={width} height={chart} t={t} />
                 )
               ) : (
                 <Timeline world={w} width={width} watching={watching} lang={lang} words={t} onPick={setWatching} onMove={agree} />
@@ -170,7 +170,7 @@ export function App() {
       </header>
       {menu && phone && <div className="menu">{nav}</div>}
       {page && <div className="sheetpage"><Suspense>{page === "proof" ? <Proof lang={lang} t={t} /> : <Own lang={lang} t={t} />}</Suspense></div>}
-      <p className="hear" aria-live="polite">{risk || open[0] ? t.willStop(robotName((risk ?? open[0]!).robot), clock(quantile((risk ?? open[0]!).forecast, 0.5))) : ""}</p>
+      <p className="hear" aria-live="polite">{risk || open[0] ? t.willStop(machineName((risk ?? open[0]!).machine), clock(quantile((risk ?? open[0]!).forecast, 0.5))) : ""}</p>
     </main>
   );
 }
@@ -178,11 +178,11 @@ export function App() {
 const Arrow = () => <svg width="7" height="12" viewBox="0 0 7 12" aria-hidden><path d="M6 1 1 6l5 5" /></svg>;
 
 /** A robot nobody has to worry about, or not yet. */
-function Quiet({ w, robot, wear, width, height, t }: { w: World; robot: number; wear?: ReturnType<typeof wears>[number]; width: number; height: number; t: Words }) {
-  if (w.down.some((d) => d.robot === robot)) return null;
+function Quiet({ w, machine, wear, width, height, t }: { w: World; machine: number; wear?: ReturnType<typeof wears>[number]; width: number; height: number; t: Words }) {
+  if (w.down.some((d) => d.machine === machine)) return null;
   const kind = wear?.kind ?? "bearing";
   const f = FAULTS[kind];
-  const s = wear ? seriesOf(wear, w.now) : calmSeries(robot, kind, w.now);
+  const s = wear ? seriesOf(wear, w.now) : calmSeries(machine, kind, w.now);
   const ticks = [];
   for (let h = Math.ceil((w.now - 230) / 60) * 60; h < w.now + 110; h += 60) ticks.push({ at: h, text: clock(h) });
   return <Trace t={s.t} y={s.y} limit={f.limit} unit={f.unit} digits={f.digits} now={w.now} from={w.now - 240} to={w.now + 120} forecast={null} width={width} height={height} ticks={ticks} words={{ limit: t.limit.toLowerCase() }} />;
@@ -202,23 +202,23 @@ function Hand({ href, who, t }: { href: string; who: string; t: Words }) {
   );
 }
 
-function Story({ w, risk, robot, lang, t, link, onSend, onUndo }: { w: World; risk: Risk | null; robot: number; lang: Lang; t: Words; link: (v: Visit) => string; onSend: (r: Risk, v: Choice) => void; onUndo: (id: string) => void }) {
+function Story({ w, risk, machine, lang, t, link, onSend, onUndo }: { w: World; risk: Risk | null; machine: number; lang: Lang; t: Words; link: (v: Visit) => string; onSend: (r: Risk, v: Choice) => void; onUndo: (id: string) => void }) {
   const near = robot >= 0;
-  const down = w.down.find((d) => (near ? d.robot === robot : d.tripped));
+  const down = w.down.find((d) => (near ? d.machine === machine : d.tripped));
   if (down) {
     const who = tech(down.who).name[lang];
     return (
       <>
-        <h2>{down.tripped ? t.tripped(robotName(down.robot)) : t.repairing(who, robotName(down.robot))}</h2>
+        <h2>{down.tripped ? t.tripped(machineName(down.machine)) : t.repairing(who, machineName(down.machine))}</h2>
         <p>{down.tripped ? t.trippedMore(who, clock(down.to)) : t.repairingMore(clock(down.to))}</p>
       </>
     );
   }
   if (!risk) {
     const next = [...w.risks].filter((r) => r.visit).sort((a, b) => a.visit!.start - b.visit!.start)[0];
-    if (near) return <><h2>{robotName(robot)}</h2><p>{w.heat[robot]! > 0.06 ? t.watchOut : t.calmOne}</p></>;
+    if (near) return <><h2>{machineName(machine)}</h2><p>{w.heat[machine]! > 0.06 ? t.watchOut : t.calmOne}</p></>;
     return next ? (
-      <><h2>{t.allPlanned}</h2><p>{t.nextVisit(tech(next.visit!.who).name[lang], robotName(next.robot), clock(next.visit!.start))}</p></>
+      <><h2>{t.allPlanned}</h2><p>{t.nextVisit(tech(next.visit!.who).name[lang], machineName(next.machine), clock(next.visit!.start))}</p></>
     ) : (
       <><h2>{t.calm}</h2><p>{t.calmMore}</p></>
     );
@@ -229,7 +229,7 @@ function Story({ w, risk, robot, lang, t, link, onSend, onUndo }: { w: World; ri
   const beside = v && w.risks.find((o) => o.id !== risk.id && [o.visit ?? o.advice].some((x) => x && x.start < v.start + v.minutes && x.start + x.minutes > v.start));
   return (
     <>
-      <h2>{t.willStop(robotName(risk.robot), clock(quantile(risk.forecast, 0.5)))}</h2>
+      <h2>{t.willStop(machineName(risk.machine), clock(quantile(risk.forecast, 0.5)))}</h2>
       <p>
         {t.because(t.part[risk.kind](risk.axis), t.doing[risk.kind])} {t.early(clock(quantile(risk.forecast, 0.1)))}
       </p>
@@ -244,7 +244,7 @@ function Story({ w, risk, robot, lang, t, link, onSend, onUndo }: { w: World; ri
           <div className="act">
             <button className="go" onClick={() => onSend(risk, risk.advice!)}>{t.send(tech(risk.advice.who).name[lang], clock(risk.advice.start))}</button>
             <p className="why">
-              {rest ? `${t.inPause[rest.why]} ` : beside ? `${t.sameStop(robotName(beside.robot))} ` : ""}{cost < 0.5 ? t.costsNothing : t.costs(t.cars(cost))} {t.alone(t.cars(risk.alone))}
+              {rest ? `${t.inPause[rest.why]} ` : beside ? `${t.sameStop(machineName(beside.machine))} ` : ""}{cost < 0.5 ? t.costsNothing : t.costs(t.cars(cost))} {t.alone(t.cars(risk.alone))}
             </p>
           </div>
         )

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FAULTS, repairMinutes, robotName, PREPARE } from "../engine/plant";
+import { FAULTS, repairMinutes, machineName, PREPARE } from "../engine/plant";
 import { tech } from "../engine/plan";
 import { level, type Wear } from "../engine/wear";
 import type { Job } from "./job";
@@ -13,9 +13,9 @@ export function Sheet({ job, wear, now, lang, t }: { job: Job; wear: Wear; now: 
   const [reading, setReading] = useState("");
   useEffect(() => localStorage.setItem(key, String(step)), [step]);
   const f = FAULTS[wear.kind];
-  const robot = robotName(wear.robot);
+  const machine = machineName(wear.machine);
   const proc = PROCEDURES[lang][wear.kind];
-  const steps = proc.steps(robot, wear.axis);
+  const steps = proc.steps(machine, wear.axis);
   const who = tech(job.who);
   const show = (v: number) => `${v.toFixed(f.digits)} ${f.unit}`;
   const goodBelow = f.normal[1] + f.noise * 3;
@@ -25,7 +25,7 @@ export function Sheet({ job, wear, now, lang, t }: { job: Job; wear: Wear; now: 
   if (step < 0)
     return (
       <div className="sheet">
-        <p className="who">{t.j.go(who.name[lang], robot)}</p>
+        <p className="who">{t.j.go(who.name[lang], machine)}</p>
         <h2>{clock(job.start - PREPARE)}</h2>
         <p>{now < job.start ? t.j.stops(clock(job.start)) : t.j.late(clock(job.start))} {t.j.how(repairMinutes(wear.kind, who))}</p>
         <p>{t.part[wear.kind](wear.axis)[0]!.toUpperCase() + t.part[wear.kind](wear.axis).slice(1)} {t.doing[wear.kind]}{lang === "th" ? "" : "."} {t.j.why(t.reads[wear.kind], show(Math.min(f.limit, level(wear, Math.min(now, job.start)))), show(f.limit))}</p>
@@ -48,11 +48,11 @@ export function Sheet({ job, wear, now, lang, t }: { job: Job; wear: Wear; now: 
         </>
       ) : (
         <>
-          <p className="who">{robot}, {t.axis(wear.axis)}</p>
+          <p className="who">{machine}, {t.axis(wear.axis)}</p>
           <h2>{t.j.read}</h2>
           <label className="gauge"><input inputMode="decimal" autoFocus value={reading} onChange={(e) => setReading(e.target.value)} aria-label={t.j.read} /><span>{f.unit}</span></label>
           <p>{t.j.under(show(goodBelow))}</p>
-          {read && <div role="status" className={value < goodBelow ? "good" : "bad"}><strong>{value < goodBelow ? t.j.good : t.j.bad}</strong><p>{value < goodBelow ? t.j.goodMore(robot) : t.j.badMore}</p></div>}
+          {read && <div role="status" className={value < goodBelow ? "good" : "bad"}><strong>{value < goodBelow ? t.j.good : t.j.bad}</strong><p>{value < goodBelow ? t.j.goodMore(machine) : t.j.badMore}</p></div>}
         </>
       )}
       <button className="quiet" onClick={() => setStep(step - 1)}>{t.j.back}</button>

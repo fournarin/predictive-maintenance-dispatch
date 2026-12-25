@@ -78,7 +78,7 @@ export function useShift() {
     setSpeed,
     /** Minutes the shift has been run ahead of the wall clock. */
     ahead: () => clock.current.ahead,
-    send: (vs: Visit[]) => setSaved((s) => ({ ...s, visits: [...s.visits.filter((v) => !vs.some((x) => x.id === v.id)), ...vs.map(({ id, robot, kind, who, start, minutes }) => ({ id, robot, kind, who, start, minutes }))] })),
+    send: (vs: Visit[]) => setSaved((s) => ({ ...s, visits: [...s.visits.filter((v) => !vs.some((x) => x.id === v.id)), ...vs.map(({ id, machine, kind, who, start, minutes }) => ({ id, machine, kind, who, start, minutes }))] })),
     recallVisit: (id: string) => setSaved((s) => ({ ...s, visits: s.visits.filter((v) => v.id !== id) })),
     restart: () => {
       clock.current = { ahead: 0, last: wall() };

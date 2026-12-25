@@ -1,10 +1,10 @@
-import { FAULTS, ROBOTS, type FaultKind } from "./plant.ts";
+import { FAULTS, MACHINES, type FaultKind } from "./plant.ts";
 import { mix, rng } from "./rng.ts";
 
 /** One part wearing out: what is really happening, which the forecaster never sees. */
 export type Wear = {
   id: string;
-  robot: number;
+  machine: number;
   axis: number;
   kind: FaultKind;
   from: number;
@@ -25,13 +25,13 @@ export type Wear = {
  */
 export const SUDDEN = 0.2;
 
-export function newWear(seed: number, robot: number, from: number, sudden = SUDDEN): Wear {
+export function newWear(seed: number, machine: number, from: number, sudden = SUDDEN): Wear {
   const r = rng(seed);
   const kind = r.pick(["bearing", "bearing", "motor", "grease"] as const);
   const f = FAULTS[kind];
   return {
-    id: `${robot}-${Math.round(from)}`,
-    robot,
+    id: `${machine}-${Math.round(from)}`,
+    machine,
     kind,
     from,
     axis: r.pick(f.axes),
@@ -83,7 +83,7 @@ export function wearBetween(plant: number, from: number, to: number, perDay = 13
     if (r.next() > (perDay * slot) / 1440) continue;
     const at = s * slot + r.between(0, slot);
     if (at < from || at >= to) continue;
-    out.push(newWear(mix(plant, s, 5), Math.floor(r.next() * ROBOTS), at, sudden));
+    out.push(newWear(mix(plant, s, 5), Math.floor(r.next() * MACHINES), at, sudden));
   }
   return out;
 }

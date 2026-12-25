@@ -16,7 +16,7 @@ const boxOf = (a: Ask, s: Spot): Box => {
 };
 
 /** `asks` in order of importance. A label that fits nowhere gets null and stays out of the picture. */
-export function arrange(asks: Ask[], crowd: { robot: number; x: number; y: number }[], room: Box): Map<number, Spot | null> {
+export function arrange(asks: Ask[], crowd: { machine: number; x: number; y: number }[], room: Box): Map<number, Spot | null> {
   const out = new Map<number, Spot | null>();
   const taken: Box[] = [];
   for (const a of asks) {

@@ -1,7 +1,7 @@
 /** What is planning worth? The same plant, run by five different rules. `npm run bench:plan` */
 import { forecast, isWarning } from "../src/engine/forecast.ts";
-import { CREW, FAULTS, PREPARE, RESPOND, pauses, repairMinutes } from "../src/engine/plant.ts";
-import { lost, plan, type Need, type Visit } from "../src/engine/plan.ts";
+import { CREW, FAULTS, PLANT, PREPARE, RESPOND, inOneShift, pauses, repairMinutes } from "../src/engine/plant.ts";
+import { lost, plan, type Halt, type Need, type Visit } from "../src/engine/plan.ts";
 import { reading, tripsAt, wearBetween, type Wear } from "../src/engine/wear.ts";
 
 const DAYS = Number(process.argv[2] ?? 30);
@@ -13,7 +13,7 @@ type Rule = (typeof RULES)[number];
 /** One day under one rule: running minutes the line stood still, and how many robots tripped. */
 function day(all: Wear[], rule: Rule, end: number) {
   const visits: Visit[] = [];
-  const stops: [number, number][] = [];
+  const stops: Halt[] = [];
   const done = new Set<string>();
   const busyUntil = new Map(CREW.map((c) => [c.id, -Infinity]));
   const seen = new Map<string, { t: number[]; y: number[] }>();
@@ -23,7 +23,7 @@ function day(all: Wear[], rule: Rule, end: number) {
     // Started visits are finished business.
     for (const v of visits) if (!done.has(v.id) && v.start <= now) {
       const w = all.find((x) => x.id === v.id)!;
-      if (tripsAt(w) > v.start) (done.add(v.id), stops.push([v.start, v.start + v.minutes]), busyUntil.set(v.who, v.start + v.minutes));
+      if (tripsAt(w) > v.start) (done.add(v.id), stops.push([v.start, v.start + v.minutes, PLANT[v.machine]!.line]), busyUntil.set(v.who, v.start + v.minutes));
     }
     const worn = all.filter((w) => w.from <= now && !done.has(w.id));
     for (const w of worn) {
@@ -32,7 +32,7 @@ function day(all: Wear[], rule: Rule, end: number) {
         const mine = visits.findIndex((v) => v.id === w.id);
         if (mine >= 0) visits.splice(mine, 1);
         const who = CREW.map((c) => ({ c, end: Math.max(at + RESPOND, busyUntil.get(c.id)!) + repairMinutes(w.kind, c, true) })).sort((a, b) => a.end - b.end)[0]!;
-        stops.push([at, who.end]);
+        stops.push([at, who.end, PLANT[w.machine]!.line]);
         busyUntil.set(who.c.id, who.end);
         done.add(w.id);
         trips++;
@@ -41,7 +41,8 @@ function day(all: Wear[], rule: Rule, end: number) {
       }
     }
     if (rule === "wait") continue;
-    const open = all.filter((w) => w.from - 240 <= now && w.from <= now && !done.has(w.id));
+    // Knowing the future means every breakdown of the next ten hours, worn yet or not.
+    const open = all.filter((w) => (rule === "perfect" ? tripsAt(w) - 600 <= now : w.from <= now) && tripsAt(w) > now && !done.has(w.id));
     const needs: Need[] = [];
     for (const w of open) {
       if (rule !== "plan" && visits.some((v) => v.id === w.id)) continue;
@@ -57,15 +58,15 @@ function day(all: Wear[], rule: Rule, end: number) {
         const mark = w.normal + 0.85 * (limit - w.normal);
         high.set(w.id, s.y.slice(-3).every((v) => v > mark) ? 1 : 0);
         if (!high.get(w.id)) continue;
-        needs.push({ id: w.id, robot: w.robot, kind: w.kind, forecast: null! });
+        needs.push({ id: w.id, machine: w.machine, kind: w.kind, forecast: null! });
       } else if (rule === "perfect") {
-        needs.push({ id: w.id, robot: w.robot, kind: w.kind, forecast: { now: 0, sure: 1, draws: Array(240).fill(tripsAt(w)), at: () => [0, 0, 0] } });
+        needs.push({ id: w.id, machine: w.machine, kind: w.kind, forecast: { now: 0, sure: 1, draws: Array(240).fill(tripsAt(w)), at: () => [0, 0, 0] } });
       } else {
         const f = forecast(s, limit, now);
-        if (isWarning(f, now)) needs.push({ id: w.id, robot: w.robot, kind: w.kind, forecast: f });
+        if (isWarning(f, now)) needs.push({ id: w.id, machine: w.machine, kind: w.kind, forecast: f });
       }
     }
-    const fixed = [...busyUntil].filter(([, t]) => t > now).map(([who, t]) => ({ id: `busy-${who}`, robot: -1, kind: "motor" as const, who, start: now, minutes: t - now }));
+    const fixed = [...busyUntil].filter(([, t]) => t > now).map(([who, t]) => ({ id: `busy-${who}`, machine: 0, kind: "motor" as const, who, start: now, minutes: t - now }));
     if (rule === "plan" || rule === "perfect") {
       // Agreed again at every look; a visit is only final once the person has set off.
       const gone = visits.filter((v) => !done.has(v.id) && v.start - PREPARE <= now);
@@ -76,9 +77,11 @@ function day(all: Wear[], rule: Rule, end: number) {
         const c = CREW.map((c) => {
           const taken = Math.max(now, busyUntil.get(c.id)!, ...visits.filter((v) => v.who === c.id && !done.has(v.id)).map((v) => v.start + v.minutes));
           const minutes = repairMinutes(n.kind, c);
-          return { who: c.id, start: taken + PREPARE, minutes };
+          let start = Math.ceil(taken + PREPARE);
+          while (!inOneShift(start, minutes)) start++;
+          return { who: c.id, start, minutes };
         }).sort((a, b) => a.start + a.minutes - b.start - b.minutes)[0]!;
-        visits.push({ id: n.id, robot: n.robot, kind: n.kind, ...c });
+        visits.push({ id: n.id, machine: n.machine, kind: n.kind, ...c });
       }
   }
   return { cars: lost(stops, pauses(-600, end + 2400)), trips };
@@ -89,8 +92,8 @@ let parts = 0;
 for (let d = 0; d < DAYS; d++) {
   const taken = new Map<number, number>();
   const all = wearBetween(SEED * 1000 + d, 0, 1440, 13, SUDDEN).filter((w) => {
-    if ((taken.get(w.robot) ?? -1) > w.from) return false;
-    taken.set(w.robot, tripsAt(w) + 200);
+    if ((taken.get(w.machine) ?? -1) > w.from) return false;
+    taken.set(w.machine, tripsAt(w) + 200);
     return true;
   });
   parts += all.length;

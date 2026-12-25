@@ -9,12 +9,12 @@ type Props = {
   inset: { left: number; bottom: number; top: number };
   /** The robot to stay with on a small screen. */
   lead: number;
-  labels: { robot: number; name: string; note: string; hot: boolean }[];
+  labels: { machine: number; name: string; note: string; hot: boolean }[];
   lineStopped: boolean;
   /** Nobody can see the hall, so nothing is drawn. */
   hidden: boolean;
   onFail: () => void;
-  onPick: (robot: number) => void;
+  onPick: (machine: number) => void;
   onReady: () => void;
 };
 
@@ -58,12 +58,12 @@ export function Stage({ looks, watching, inset, lead, labels, lineStopped, hidde
     /** Labels follow their robot every frame and look for a better place a few times a second. */
     const label = (now: number) => {
       const { labels, inset, watching } = told.current;
-      const at = new Map(labels.map((l) => [l.robot, s.locate(l.robot, 0.35)]));
+      const at = new Map(labels.map((l) => [l.machine, s.locate(l.machine, 0.35)]));
       if (now - arranged > 400 && watching < 0) {
         arranged = now;
         const asks = labels.flatMap((l) => {
-          const p = at.get(l.robot), tag = tags.current.get(l.robot);
-          return p && tag ? [{ id: l.robot, ...p, w: (tag.firstElementChild as HTMLElement).offsetWidth, was: spots.get(l.robot) ?? undefined }] : [];
+          const p = at.get(l.machine), tag = tags.current.get(l.machine);
+          return p && tag ? [{ id: l.machine, ...p, w: (tag.firstElementChild as HTMLElement).offsetWidth, was: spots.get(l.machine) ?? undefined }] : [];
         });
         const room = { l: inset.left ? inset.left + 24 : 12, r: el.clientWidth - 12, t: inset.top, b: el.clientHeight - inset.bottom };
         for (const [id, spot] of arrange(asks, s.crowd(), room)) spots.set(id, spot);
@@ -127,10 +127,10 @@ export function Stage({ looks, watching, inset, lead, labels, lineStopped, hidde
       />
       {labels.map((l) => (
         <button
-          key={l.robot}
+          key={l.machine}
           className={`tag${l.hot ? " hot" : ""}${watching >= 0 || hidden ? " away" : ""}`}
-          ref={(el) => void (el ? tags.current.set(l.robot, el) : tags.current.delete(l.robot))}
-          onClick={() => onPick(l.robot)}
+          ref={(el) => void (el ? tags.current.set(l.machine, el) : tags.current.delete(l.machine))}
+          onClick={() => onPick(l.machine)}
           tabIndex={watching >= 0 ? -1 : 0}
         >
           <span>

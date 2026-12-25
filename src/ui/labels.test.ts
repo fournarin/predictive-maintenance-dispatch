@@ -15,7 +15,7 @@ test("labels on neighbouring robots do not cover each other", () => {
 
 test("a label turns round at the right edge and stays away from an arm", () => {
   expect(arrange([{ id: 1, x: 950, y: 300, w: 140 }], [], room).get(1)!.flip).toBe(true);
-  expect(arrange([{ id: 1, x: 400, y: 300, w: 140 }], [{ robot: 2, x: 460, y: 255 }], room).get(1)).not.toEqual({ flip: false, lift: 34 });
+  expect(arrange([{ id: 1, x: 400, y: 300, w: 140 }], [{ machine: 2, x: 460, y: 255 }], room).get(1)).not.toEqual({ flip: false, lift: 34 });
 });
 
 test("a robot out of the picture gets no label", () => {

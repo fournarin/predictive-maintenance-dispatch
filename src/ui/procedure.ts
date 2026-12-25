@@ -3,7 +3,7 @@ import type { Lang } from "./words";
 
 /** What a technician takes along and does, for the three repairs on this made-up line. */
 type Step = { do: string; why?: string };
-type Procedure = { take: string[]; steps: (robot: string, axis: number) => Step[] };
+type Procedure = { take: string[]; steps: (machine: string, axis: number) => Step[] };
 
 // On axes 2 and 3 the motor is also what holds the arm up.
 const falls = (axis: number) => axis === 2 || axis === 3;
