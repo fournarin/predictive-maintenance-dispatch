@@ -10,6 +10,10 @@ export type Choice = Visit & { cost: number; chance: number };
 const STEP = 5;
 export const AHEAD = 600;
 const LOOKS = 48;
+/** Cars a breakdown is worth on top of the ones it loses: nobody has their tools laid out. */
+const SURPRISE = 6;
+/** Cars a new plan has to save before it replaces the one already on the screen. */
+const STEADY = 3;
 
 export const tech = (id: string) => CREW.find((c) => c.id === id)!;
 
@@ -96,12 +100,15 @@ export const bestVisit = (n: Need, now: number, others: Visit[], crew: Technicia
 /**
  * Who goes where and when, for everything that needs somebody at once.
  * Robots are placed one at a time in several orders, then each visit is moved
- * for as long as a move saves something.
+ * for as long as a move saves something. The advice given a minute ago
+ * (`before`) stands unless a new one is clearly better: people act on it.
  */
-export function plan(needs: Need[], now: number, fixed: Visit[], crew: Technician[] = CREW): Choice[] {
+export function plan(needs: Need[], now: number, fixed: Visit[], crew: Technician[] = CREW, before: Visit[] = []): Choice[] {
   if (!needs.length) return [];
   const urgent = [...needs].sort((a, b) => a.forecast.draws[60]! - b.forecast.draws[60]!);
   const orders = needs.length < 2 ? [urgent] : [urgent, [...urgent].reverse(), ...urgent.slice(1).map((n) => [n, ...urgent.filter((x) => x !== n)])];
+  // Between two plans that lose the same, the one less likely to be overtaken by a breakdown.
+  const score = (set: Choice[]) => total(set, needs, now, fixed) + SURPRISE * set.reduce((s, v) => s + v.chance, 0);
   let best: Choice[] = [];
   let bestCost = Infinity;
   for (const order of orders.slice(0, 6)) {
@@ -120,9 +127,18 @@ export function plan(needs: Need[], now: number, fixed: Visit[], crew: Technicia
         if (c) set = [...rest, c];
       }
     }
-    const cost = total(set, needs, now, fixed);
+    const cost = score(set);
     if (cost < bestCost - 1e-6) (best = set), (bestCost = cost);
   }
+  const kept: Choice[] = [];
+  for (const n of urgent) {
+    const was = before.find((v) => v.id === n.id);
+    const rest = [...fixed, ...kept, ...before.filter((v) => v.id !== n.id && needs.some((x) => x.id === v.id) && !kept.some((k) => k.id === v.id))];
+    const again = was ? curve(n, tech(was.who), now, rest).find((c) => c.start === was.start) : bestVisit(n, now, rest, crew);
+    if (!again) return best.sort((a, b) => a.start - b.start);
+    kept.push(again);
+  }
+  if (before.length && score(kept) < bestCost + STEADY) best = kept;
   return best.sort((a, b) => a.start - b.start);
 }
 

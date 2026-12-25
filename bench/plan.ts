@@ -69,7 +69,7 @@ function day(all: Wear[], rule: Rule, end: number) {
     if (rule === "plan" || rule === "perfect") {
       // Agreed again at every look; a visit is only final once the person has set off.
       const gone = visits.filter((v) => !done.has(v.id) && v.start - PREPARE <= now);
-      const next = plan(needs.filter((n) => !gone.some((v) => v.id === n.id)), now, [...fixed, ...gone]);
+      const next = plan(needs.filter((n) => !gone.some((v) => v.id === n.id)), now, [...fixed, ...gone], CREW, rule === "plan" ? visits.filter((v) => !done.has(v.id) && v.start - PREPARE > now) : []);
       visits.splice(0, visits.length, ...visits.filter((v) => done.has(v.id)), ...gone, ...next);
     } else
       for (const n of needs) {

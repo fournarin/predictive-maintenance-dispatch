@@ -1,99 +1,208 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { renderSVG } from "uqr";
 import { quantile } from "../engine/forecast";
-import { CREW, pauses, robotName, shiftOf } from "../engine/plant";
+import { CREW, FAULTS, pauses, robotName, shiftOf } from "../engine/plant";
 import { bestVisit, tech, type Choice, type Visit } from "../engine/plan";
-import { calmSeries, seriesOf, wears, type Risk } from "../engine/world";
+import { calmSeries, seriesOf, wears, type Risk, type World } from "../engine/world";
 import type { RobotLook } from "../scene/LineScene";
+import { jobIn, linkTo } from "./job";
+import { PROOF } from "./proofWords";
+import { Sheet } from "./Sheet";
+import { useWindow } from "./size";
 import { Stage } from "./Stage";
 import { Reading, Timeline } from "./Timeline";
+import { Trace } from "./Trace";
 import { useShift } from "./useShift";
-import { clock, WORDS, type Lang } from "./words";
+import { clock, WORDS, type Lang, type Words } from "./words";
 
-const useSize = () => {
-  const [s, set] = useState({ w: innerWidth, h: innerHeight });
-  useEffect(() => {
-    const f = () => set({ w: innerWidth, h: innerHeight });
-    addEventListener("resize", f);
-    return () => removeEventListener("resize", f);
-  }, []);
-  return s;
-};
+const Proof = lazy(() => import("./Proof").then((m) => ({ default: m.Proof })));
+const Own = lazy(() => import("./Own").then((m) => ({ default: m.Own })));
 
 const firstLang = (): Lang => (localStorage.getItem("lang") as Lang | null) ?? (navigator.language.startsWith("th") ? "th" : "en");
 
 export function App() {
   const shift = useShift();
   const { world: w } = shift;
-  const { w: width, h: height } = useSize();
+  const { w: width, h: height } = useWindow();
   const [lang, setLang] = useState<Lang>(firstLang);
-  const [watching, setWatching] = useState(-1);
+  const [picked, setWatching] = useState(-1);
   const [ready, setReady] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const [hash, setHash] = useState(location.hash);
+  const [menu, setMenu] = useState(false);
+  const [met, setMet] = useState(() => localStorage.getItem("standstill-met") === "yes" || new URLSearchParams(location.search).has("met"));
   const t = WORDS[lang];
   const phone = width < 760;
+  const page = hash === "#proof" ? "proof" : hash === "#own" ? "own" : null;
+  const job = useMemo(() => jobIn(hash), [hash]);
+  const all = wears(shift.log.opened, w.now);
+  const jobWear = job && all.find((x) => x.id === job.id);
+  const watching = jobWear ? jobWear.robot : picked;
 
   useEffect(() => {
     document.documentElement.lang = lang;
     localStorage.setItem("lang", lang);
   }, [lang]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setWatching(-1);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (location.hash === "#proof" || location.hash === "#own") location.hash = "";
+      setWatching(-1);
+      setMenu(false);
+    };
+    const turn = () => {
+      // A job link opened in a tab that already runs a shift belongs to another shift.
+      if (jobIn(location.hash)) location.reload();
+      setHash(location.hash);
+      setMenu(false);
+      scrollTo(0, 0);
+    };
     addEventListener("keydown", esc);
-    return () => removeEventListener("keydown", esc);
+    addEventListener("hashchange", turn);
+    return () => (removeEventListener("keydown", esc), removeEventListener("hashchange", turn));
   }, []);
 
   const looks = useMemo<RobotLook[]>(
     () => w.heat.map((heat, i) => {
       const r = w.risks.find((x) => x.robot === i);
-      return { heat: heat < 0.06 ? 0 : Math.min(1, 0.12 + heat * 0.95), axis: r?.axis ?? wears(shift.log.opened, w.now).find((x) => x.robot === i && x.from <= w.now)?.axis ?? 2, stopped: w.down.some((d) => d.robot === i) };
+      return { heat: heat < 0.06 ? 0 : Math.min(1, 0.12 + heat * 0.95), axis: r?.axis ?? all.find((x) => x.robot === i && x.from <= w.now)?.axis ?? 2, stopped: w.down.some((d) => d.robot === i) };
     }),
     [w],
   );
 
   const risk = w.risks.find((r) => r.robot === watching) ?? null;
   const open = w.risks.filter((r) => !r.visit);
-  const low = phone ? 0 : watching >= 0 ? Math.round(Math.min(320, height * 0.36)) : 0;
-  const footer = watching >= 0 && risk ? low : 0;
-  const labels = w.risks.slice(0, 5).map((r, i) => ({ robot: r.robot, name: robotName(r.robot), note: t.span(quantile(r.forecast, 0.5) - w.now), hot: i === 0 }));
+  const near = watching >= 0;
+  const meeting = !met && !job && !near;
+  const chart = near && !job ? (phone ? 250 : Math.round(Math.min(320, height * 0.36))) : 0;
+  const labels = meeting ? [] : w.risks.slice(0, phone ? 3 : 5).map((r, i) => ({ robot: r.robot, name: robotName(r.robot), note: t.span(quantile(r.forecast, 0.5) - w.now), hot: i === 0 }));
+  const rows = Math.max(3, Math.min(5, w.risks.length));
+  const picture = Math.round(height * (job ? 0.34 : 0.4));
 
   const agree = (r: Risk, v: Visit | Choice) => shift.send([{ ...v, id: r.id }]);
+  const begin = () => (localStorage.setItem("standstill-met", "yes"), setMet(true));
+  const running = shift.speed > 1;
+  const nav = (
+    <>
+      <button onClick={() => (shift.setSpeed(running ? 1 : 480), setMenu(false))} aria-pressed={running}>{running ? t.normal : t.faster}</button>
+      {(shift.log.visits.length > 0 || w.stops.length > 0 || shift.ahead() > 5) && <button onClick={() => (shift.restart(), setWatching(-1), setMenu(false))}>{t.over}</button>}
+      <a href="#proof">{t.proof}</a>
+      <a href="#own">{t.own}</a>
+      <button onClick={() => setLang(lang === "en" ? "th" : "en")} lang={lang === "en" ? "th" : "en"}>{lang === "en" ? "ไทย" : "English"}</button>
+    </>
+  );
 
   return (
-    <main className={`${ready ? "ready" : ""}${watching >= 0 ? " near" : ""}`} lang={lang}>
-      <Stage looks={looks} watching={watching} inset={{ left: phone ? 0 : 420, bottom: phone ? height * 0.52 : footer || 190 }} labels={labels} lineStopped={w.down.length > 0} onPick={(i) => setWatching(i)} onReady={() => setReady(true)} />
-      <div className="shade" />
+    <main className={`${ready ? "ready" : ""}${near ? " near" : ""}${meeting ? " meeting" : ""}${job ? " job" : ""}${flat ? " flat" : ""}${running ? " running" : ""}`} style={{ "--picture": `${picture}px` } as React.CSSProperties} lang={lang}>
+      <div className="behind" inert={!!page}>
+        {!flat && (
+          <Stage
+            looks={looks}
+            watching={watching}
+            lead={w.risks[0]?.robot ?? 5}
+            inset={{ left: phone ? 0 : meeting ? 380 : 420, bottom: phone ? 30 : job ? 0 : chart || 52 + rows * 30, top: phone ? 52 : 62 }}
+            labels={labels}
+            lineStopped={w.down.length > 0}
+            hidden={!!page}
+            onFail={() => (setFlat(true), setReady(true))}
+            onPick={(i) => !job && !meeting && setWatching(i)}
+            onReady={() => setReady(true)}
+          />
+        )}
+        <div className="shade" />
+        <div className="over">
+          <section className="story" key={near ? `r${watching}` : meeting ? "meet" : "line"}>
+            {near && !job && <button className="back" onClick={() => setWatching(-1)}><Arrow />{t.back}</button>}
+            {job ? (
+              jobWear ? <Sheet job={job} wear={jobWear} now={w.now} lang={lang} t={t} /> : <h2>{t.gone}</h2>
+            ) : meeting ? (
+              <>
+                <h2>{t.meet.map((x) => <span key={x}>{x} </span>)}</h2>
+                <p>{t.meetMore}</p>
+                <div className="act"><button className="go" onClick={begin}>{t.begin}</button></div>
+              </>
+            ) : (
+              <>
+                <Story w={w} risk={near ? risk : (open[0] ?? null)} robot={watching} lang={lang} t={t} link={(v) => linkTo(v, shift.log.opened, shift.ahead())} onSend={agree} onUndo={shift.recallVisit} />
+                {!near && open.length > 1 && <button className="quiet" onClick={() => shift.send(open.flatMap((r) => (r.advice ? [r.advice] : [])))}>{t.sendAll(open.length)}</button>}
+              </>
+            )}
+          </section>
+          {!job && !meeting && !near && (
+            <section className="ledger" style={{ "--rows": rows } as React.CSSProperties}>
+              {flat && <p>{t.noScene}</p>}
+              {w.risks.length > 0 && (
+                <dl>
+                  <div><dt>{t.withPlan}</dt><dd>{t.cars(w.ahead.planned)}</dd></div>
+                  <div><dt>{t.nobody}</dt><dd>{t.cars(w.ahead.nobody)}</dd></div>
+                </dl>
+              )}
+              {w.carsUnplanned + w.cars > 0 && <p className="so">{t.so(t.cars(w.cars), t.cars(w.carsUnplanned))}</p>}
+            </section>
+          )}
+          {!job && !meeting && (
+            <footer>
+              {near ? (
+                risk ? (
+                  <Reading world={w} risk={risk} series={seriesOf(all.find((x) => x.id === risk.id)!, w.now)} width={width} height={chart} words={t} onPlace={(v) => agree(risk, v)} />
+                ) : (
+                  <Quiet w={w} robot={watching} wear={all.find((x) => x.robot === watching && x.from <= w.now && !w.stops.some((s) => s.id === x.id))} width={width} height={chart} t={t} />
+                )
+              ) : (
+                <Timeline world={w} width={width} watching={watching} lang={lang} words={t} onPick={setWatching} onMove={agree} />
+              )}
+            </footer>
+          )}
+        </div>
+      </div>
       <header>
-        <h1>Standstill</h1>
-        <p className="time"><b>{clock(w.now)}</b> {t.shift[shiftOf(w.now)]}</p>
-        <nav>
-          <button onClick={() => shift.setSpeed(shift.speed === 1 ? 240 : 1)} aria-pressed={shift.speed > 1}>{shift.speed === 1 ? t.faster : t.normal}</button>
-          <button onClick={() => setLang(lang === "en" ? "th" : "en")}>{lang === "en" ? "ไทย" : "English"}</button>
-        </nav>
+        <h1><a href="#" onClick={() => setWatching(-1)}>Standstill</a></h1>
+        <p className="time"><b>{clock(w.now)}</b> <span>{t.shift[shiftOf(w.now)]}</span></p>
+        {page ? (
+          <nav><a href="#">{t.close}</a></nav>
+        ) : job ? (
+          <nav><button onClick={() => setLang(lang === "en" ? "th" : "en")}>{lang === "en" ? "ไทย" : "English"}</button></nav>
+        ) : phone ? (
+          <nav><button aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? t.close : t.menu}</button></nav>
+        ) : (
+          <nav>{nav}</nav>
+        )}
       </header>
-      <section className="story" key={watching >= 0 ? `r${watching}` : "line"} aria-live="polite">
-        {watching >= 0 && <button className="back" onClick={() => setWatching(-1)}><svg width="7" height="12" viewBox="0 0 7 12"><path d="M6 1 1 6l5 5" /></svg>{t.back}</button>}
-        <Story w={w} risk={watching >= 0 ? risk : (open[0] ?? null)} robot={watching} lang={lang} t={t} onSend={agree} onUndo={shift.recallVisit} />
-        {watching < 0 && open.length > 1 && (
-          <button className="quiet" onClick={() => shift.send(open.flatMap((r) => (r.advice ? [r.advice] : [])))}>{t.sendAll(open.length)}</button>
-        )}
-        {watching < 0 && w.risks.length > 0 && (
-          <dl className="ledger">
-            <div><dt>{t.withPlan}</dt><dd>{t.cars(w.ahead.planned)}</dd></div>
-            <div><dt>{t.nobody}</dt><dd>{t.cars(w.ahead.nobody)}</dd></div>
-          </dl>
-        )}
-      </section>
-      <footer>
-        {watching >= 0 && risk ? (
-          <Reading world={w} risk={risk} series={seriesOf(wears(shift.log.opened, w.now).find((x) => x.id === risk.id)!, w.now)} width={width} height={phone ? 260 : low} words={t} onPlace={(v) => agree(risk, v)} />
-        ) : watching < 0 ? (
-          <Timeline world={w} width={width} watching={watching} lang={lang} words={t} onPick={setWatching} onMove={agree} />
-        ) : null}
-      </footer>
+      {menu && phone && <div className="menu">{nav}</div>}
+      {page && <div className="sheetpage"><Suspense>{page === "proof" ? <Proof lang={lang} t={t} /> : <Own lang={lang} t={t} />}</Suspense></div>}
+      <p className="hear" aria-live="polite">{risk || open[0] ? t.willStop(robotName((risk ?? open[0]!).robot), clock(quantile((risk ?? open[0]!).forecast, 0.5))) : ""}</p>
     </main>
   );
 }
 
-function Story({ w, risk, robot, lang, t, onSend, onUndo }: { w: ReturnType<typeof useShift>["world"]; risk: Risk | null; robot: number; lang: Lang; t: (typeof WORDS)["en"]; onSend: (r: Risk, v: Choice) => void; onUndo: (id: string) => void }) {
+const Arrow = () => <svg width="7" height="12" viewBox="0 0 7 12" aria-hidden><path d="M6 1 1 6l5 5" /></svg>;
+
+/** A robot nobody has to worry about, or not yet. */
+function Quiet({ w, robot, wear, width, height, t }: { w: World; robot: number; wear?: ReturnType<typeof wears>[number]; width: number; height: number; t: Words }) {
+  if (w.down.some((d) => d.robot === robot)) return null;
+  const kind = wear?.kind ?? "bearing";
+  const f = FAULTS[kind];
+  const s = wear ? seriesOf(wear, w.now) : calmSeries(robot, kind, w.now);
+  const ticks = [];
+  for (let h = Math.ceil((w.now - 230) / 60) * 60; h < w.now + 110; h += 60) ticks.push({ at: h, text: clock(h) });
+  return <Trace t={s.t} y={s.y} limit={f.limit} unit={f.unit} digits={f.digits} now={w.now} from={w.now - 240} to={w.now + 120} forecast={null} width={width} height={height} ticks={ticks} words={{ limit: t.limit.toLowerCase() }} />;
+}
+
+/** The way to hand the job over: a link for this screen, a code for the technician's phone. */
+function Hand({ href, who, t }: { href: string; who: string; t: Words }) {
+  const code = useMemo(() => renderSVG(href, { border: 1, whiteColor: "transparent", blackColor: "#0a0b0d" }), [href]);
+  return (
+    <div className="hand">
+      <a className="code" href={href} target="_blank" rel="noopener" aria-label={t.scan(who)} dangerouslySetInnerHTML={{ __html: code }} />
+      <div>
+        <a className="quiet" href={href} target="_blank" rel="noopener">{t.sheet}</a>
+        <p>{t.scan(who)}</p>
+      </div>
+    </div>
+  );
+}
+
+function Story({ w, risk, robot, lang, t, link, onSend, onUndo }: { w: World; risk: Risk | null; robot: number; lang: Lang; t: Words; link: (v: Visit) => string; onSend: (r: Risk, v: Choice) => void; onUndo: (id: string) => void }) {
   const near = robot >= 0;
   const down = w.down.find((d) => (near ? d.robot === robot : d.tripped));
   if (down) {
@@ -107,7 +216,7 @@ function Story({ w, risk, robot, lang, t, onSend, onUndo }: { w: ReturnType<type
   }
   if (!risk) {
     const next = [...w.risks].filter((r) => r.visit).sort((a, b) => a.visit!.start - b.visit!.start)[0];
-    if (near) return <><h2>{robotName(robot)}</h2><p>{t.calm}</p></>;
+    if (near) return <><h2>{robotName(robot)}</h2><p>{w.heat[robot]! > 0.06 ? t.watchOut : t.calmOne}</p></>;
     return next ? (
       <><h2>{t.allPlanned}</h2><p>{t.nextVisit(tech(next.visit!.who).name[lang], robotName(next.robot), clock(next.visit!.start))}</p></>
     ) : (
@@ -127,6 +236,7 @@ function Story({ w, risk, robot, lang, t, onSend, onUndo }: { w: ReturnType<type
       {risk.visit ? (
         <div className="act">
           <span className="sent">{t.onTheWay(tech(risk.visit.who).name[lang], clock(risk.visit.start))}</span>
+          {near && risk.visit.start > w.now && <Hand href={link(risk.visit)} who={tech(risk.visit.who).name[lang]} t={t} />}
           <button className="quiet" onClick={() => onUndo(risk.id)}>{t.undo}</button>
         </div>
       ) : (
@@ -144,7 +254,7 @@ function Story({ w, risk, robot, lang, t, onSend, onUndo }: { w: ReturnType<type
   );
 }
 
-function Others({ w, risk, lang, t, onSend }: { w: ReturnType<typeof useShift>["world"]; risk: Risk; lang: Lang; t: (typeof WORDS)["en"]; onSend: (r: Risk, v: Choice) => void }) {
+function Others({ w, risk, lang, t, onSend }: { w: World; risk: Risk; lang: Lang; t: Words; onSend: (r: Risk, v: Choice) => void }) {
   const rest = w.risks.flatMap((o) => (o.id !== risk.id && (o.visit ?? o.advice) ? [(o.visit ?? o.advice)!] : []));
   const list = CREW.filter((c) => c.id !== risk.advice?.who).flatMap((c) => bestVisit(risk, w.now, rest, [c]) ?? []);
   return (
@@ -158,4 +268,3 @@ function Others({ w, risk, lang, t, onSend }: { w: ReturnType<typeof useShift>["
     </div>
   );
 }
-void calmSeries;

@@ -129,7 +129,7 @@ export function calmSeries(robot: number, kind: FaultKind, now: number, back = W
   return seriesOf(w, now, back);
 }
 
-export function world(log: Log, now: number): World {
+export function world(log: Log, now: number, before: Visit[] = []): World {
   const all = wears(log.opened, now);
   const stops = history(all, log.visits, now);
   const settled = new Set(stops.map((s) => s.id));
@@ -149,7 +149,7 @@ export function world(log: Log, now: number): World {
 
   const fixed: Visit[] = [...log.visits.filter((v) => v.start + v.minutes > now && !stops.some((s) => s.id === v.id && s.tripped)), ...down.filter((s) => s.tripped).map((s) => ({ id: `down-${s.id}`, robot: s.robot, kind: s.kind, who: s.who, start: Math.floor(now), minutes: s.to - Math.floor(now) }))];
   const needs: Need[] = risks.filter((r) => !r.visit);
-  const advice = plan(needs, now, fixed);
+  const advice = plan(needs, now, fixed, CREW, before);
   for (const r of risks) r.advice = advice.find((a) => a.id === r.id) ?? null;
   const idleAhead = pauses(now - 60, now + 1000);
   for (const r of risks) r.alone = costOfWaiting(r, idleAhead);

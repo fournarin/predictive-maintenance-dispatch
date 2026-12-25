@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { Forecast } from "../engine/forecast";
-import { CREW, FAULTS, PREPARE, pauses, repairMinutes, robotName } from "../engine/plant";
+import { CREW, FAULTS, PREPARE, pauses, robotName } from "../engine/plant";
 import { curve, tech, type Visit } from "../engine/plan";
 import type { Risk, World } from "../engine/world";
 import { clock, type Lang, type Words } from "./words";
@@ -114,6 +114,7 @@ export function Timeline({ world, width, watching, lang, words, onPick, onMove }
                   setDrag(null);
                 }}
               >
+                <rect className="grip" x={-8} y={-7} width={Math.max(4, x(start + v.minutes) - x(start)) + 16} height={30} />
                 <rect width={Math.max(4, x(start + v.minutes) - x(start))} height={16} rx={4} />
                 <text x={Math.max(4, x(start + v.minutes) - x(start)) + 7} y={12}>{tech(v.who).name[lang]}{drag?.id === r.id ? ` ${clock(drag.start)}` : ""}</text>
               </g>
@@ -170,6 +171,17 @@ export function Reading({ world, risk, series, width, height, words, onPlace }: 
       height={height}
       onPointerMove={(e) => setHover(e.clientX - e.currentTarget.getBoundingClientRect().left)}
       onPointerLeave={() => setHover(null)}
+      tabIndex={0}
+      role="slider"
+      aria-label={words.costLabel}
+      aria-valuenow={Math.round((shown ?? v)?.start ?? now)}
+      aria-valuetext={shown ? `${clock(shown.start)}, ${words.cars(shown.cost)}` : v ? clock(v.start) : ""}
+      onBlur={() => setHover(null)}
+      onKeyDown={(e) => {
+        const step = { ArrowLeft: -5, ArrowRight: 5, PageDown: -30, PageUp: 30 }[e.key];
+        if (step) (e.preventDefault(), setHover(x((shown ?? v)!.start + step)));
+        if (e.key === "Enter" && shown && !(risk.visit && risk.visit.start <= now)) onPlace(shown);
+      }}
       onClick={() => shown && !(risk.visit && risk.visit.start <= now) && onPlace(shown)}
     >
       <defs>
@@ -182,6 +194,7 @@ export function Reading({ world, risk, series, width, height, words, onPlace }: 
           {<text x={x(p.from)} y={14}>{words.pause[p.why]}</text>}
         </g>
       ))}
+      <text className="note" x={Math.max(20, x(from))} y={top + 2}>{words.reads[risk.kind]}</text>
       <line className="limit" x1={x(now)} x2={width - PAD_R} y1={y(f.limit)} y2={y(f.limit)} />
       <text className="limit" x={width - PAD_R} y={y(f.limit) - 7} textAnchor="end">{f.limit} {f.unit} · {words.limit}</text>
       <g clipPath="url(#plot)">
@@ -191,6 +204,7 @@ export function Reading({ world, risk, series, width, height, words, onPlace }: 
         <circle cx={x(now)} cy={y(risk.forecast.now)} r={4} fill="#fff" />
       </g>
       <text className="value" x={x(now) - 10} y={y(risk.forecast.now) - 12} textAnchor="end">{risk.forecast.now.toFixed(f.digits)} {f.unit}</text>
+      <text className="note" x={x(now) + 10} y={height - costH - 32}>{words.costLabel}</text>
       <path className="cost" d={line} />
       {v && (
         <g className={`visit${risk.visit ? " agreed" : ""}`} transform={`translate(${x(v.start)} ${height - 40})`}>
@@ -209,4 +223,3 @@ export function Reading({ world, risk, series, width, height, words, onPlace }: 
     </svg>
   );
 }
-void repairMinutes;

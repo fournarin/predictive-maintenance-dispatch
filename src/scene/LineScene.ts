@@ -13,7 +13,11 @@ import { FLOOR_SHADER, GRADE_SHADER } from "./shaders";
 export const STATIONS = 4;
 export const PER_STATION = 4;
 export const ROBOTS = STATIONS * PER_STATION;
+// One stray pixel a thousand times brighter than its neighbours turns into a glowing blot. NaN fails the test and goes black.
+THREE.ShaderChunk.opaque_fragment += "\ngl_FragColor.rgb = vec3(gl_FragColor.r > 0. ? min(gl_FragColor.r, 5.) : 0., gl_FragColor.g > 0. ? min(gl_FragColor.g, 5.) : 0., gl_FragColor.b > 0. ? min(gl_FragColor.b, 5.) : 0.);\n";
 const PITCH = 6.4;
+/** Height of the picture on a phone, as a share of the window the views were framed for. */
+const STRIP = 0.45;
 const RIDE = 0.56; // height of the car's wheel line above the floor
 const PLINTH = 0.48;
 /** Seconds a car stands at a station, and the part of that spent moving to the next. */
@@ -75,6 +79,8 @@ export class LineScene {
   private hits: THREE.Mesh[] = [];
   private floor: Reflector;
   private watching = -1;
+  private lead = -1;
+  private arrived = false;
   private travel = 1;
   private from: Eye = newEye();
   private to: Eye = newEye();
@@ -314,30 +320,50 @@ export class LineScene {
     this.looks = looks;
   }
 
+  /** The robot to keep in view when the window is too small for the line. */
+  follow(robot: number) {
+    if (robot === this.lead) return;
+    const first = this.lead < 0;
+    this.lead = robot;
+    if (this.watching < 0 && this.size.w < 760) this.look(-1, first);
+  }
+
   /** Turns the camera to one robot, or back to the whole line with -1. */
   look(robot: number, atOnce = false) {
     this.watching = robot;
+    this.arrived = false;
     if (atOnce) this.travel = 1;
     else (this.travel = 0), this.from.pos.copy(this.eye.pos), this.from.at.copy(this.eye.at), (this.from.fov = this.eye.fov);
   }
 
   /** Where the camera wants to be. The line keeps its whole length in view whatever the shape of the window. */
   private wanted(out: Eye) {
+    this.frame(out);
+    // On a phone the picture is a strip, so the same view goes through a longer lens.
+    if (this.size.w < 760) out.fov *= STRIP;
+  }
+
+  private frame(out: Eye) {
     const free = Math.max(0.4, (this.size.w - this.inset.left) / Math.max(1, this.size.h - this.inset.bottom));
     if (this.watching < 0) {
       const back = clamp(1.86 / free, 0.92, 2.4);
       out.at.set(0.9, 0, 1.0);
       out.pos.set(-13.5, -25.5, 10.2).multiplyScalar(back).add(out.at);
       out.fov = 24;
-      // A tall window looks along the line instead of across it.
-      if (free < 1.1) out.pos.set(-25, -11.5, 11).multiplyScalar(clamp(0.95 / free, 0.85, 1.35)).add(out.at);
+      // A phone cannot hold the whole line, so it stands closer, by the robot that matters.
+      if (this.size.w < 760) {
+        const p = place(Math.max(0, this.lead));
+        out.at.set(clamp(p.x - 1.2, -8, 8), p.y * 0.3, 1.75);
+        out.pos.set(-19, -36, 15).multiplyScalar(clamp(1.15 / free, 0.8, 1.5)).add(out.at);
+      }
       return;
     }
     const p = place(this.watching);
     const arm = this.arms[this.watching];
     const joint = arm ? new THREE.Vector3().setFromMatrixPosition(arm.joints[AXIS_LINK[this.looks[this.watching]!.axis - 1]!]) : new THREE.Vector3(p.x, p.y, 1.4);
     // Follow the joint loosely: the arm works, the camera should not twitch with it.
-    this.focus.lerp(joint, this.travel < 0.02 ? 1 : 0.02);
+    this.focus.lerp(joint, this.arrived ? 0.02 : 1);
+    this.arrived = true;
     out.at.copy(this.focus).lerp(new THREE.Vector3(p.x, p.y, 1.5), 0.45);
     const back = clamp(1.5 / free, 0.95, 1.7);
     out.pos.set(p.x - 3.1 * back, p.y + p.side * 5.4 * back, 2.7);
@@ -400,6 +426,17 @@ export class LineScene {
     ray.setFromCamera(new THREE.Vector2((x / this.size.w) * 2 - 1, 1 - (y / this.size.h) * 2), this.camera);
     const hit = ray.intersectObjects(this.hits, false)[0];
     return hit ? (hit.object.userData.robot as number) : -1;
+  }
+
+  /** Where the arms are on the page, as points to keep words away from. */
+  crowd(): { robot: number; x: number; y: number }[] {
+    const v = new THREE.Vector3();
+    return this.arms.flatMap((arm, robot) =>
+      LINKS.flatMap((l) => {
+        v.setFromMatrixPosition(arm.joints[l]).project(this.camera);
+        return v.z < 1 ? [{ robot, x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h }] : [];
+      }),
+    );
   }
 
   /** Where a robot's worn axis is on the page, in CSS pixels. */

@@ -1,0 +1,249 @@
+{
+ "bearings": {
+  "limit": 1.6,
+  "bearings": [
+   {
+    "name": "1-1",
+    "at": 455.5,
+    "warned": 211.5,
+    "error": 38.2
+   },
+   {
+    "name": "1-2",
+    "at": 138,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "1-3",
+    "at": 290,
+    "warned": 58,
+    "error": 28.6
+   },
+   {
+    "name": "1-4",
+    "at": 181.5,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "1-5",
+    "at": 408,
+    "warned": 4,
+    "error": 8.3
+   },
+   {
+    "name": "1-6",
+    "at": 403.5,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "1-7",
+    "at": 368.5,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "2-1",
+    "at": 148.5,
+    "warned": 108.5,
+    "error": 94.1
+   },
+   {
+    "name": "2-2",
+    "at": 72,
+    "warned": 32,
+    "error": 9.3
+   },
+   {
+    "name": "2-3",
+    "at": 46.5,
+    "warned": 2.5,
+    "error": 0.7
+   },
+   {
+    "name": "2-4",
+    "at": null,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "2-5",
+    "at": null,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "2-6",
+    "at": 115,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "2-7",
+    "at": null,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "3-1",
+    "at": 83,
+    "warned": 0,
+    "error": null
+   },
+   {
+    "name": "3-2",
+    "at": 270.5,
+    "warned": 28.5,
+    "error": 84.8
+   },
+   {
+    "name": "3-3",
+    "at": 70.5,
+    "warned": 16.5,
+    "error": 6.2
+   }
+  ]
+ },
+ "forecast": {
+  "parts": 400,
+  "seed": 2027,
+  "horizon": [
+   {
+    "from": 0,
+    "to": 60,
+    "n": 2400,
+    "meanAbs": 3.8,
+    "median": 2.9,
+    "p90": 8.5,
+    "bias": -1.4,
+    "inside80": 0.74,
+    "straightLine": 45.4,
+    "twoPoints": 22.5
+   },
+   {
+    "from": 60,
+    "to": 180,
+    "n": 4683,
+    "meanAbs": 17.7,
+    "median": 9.8,
+    "p90": 43.9,
+    "bias": -8.8,
+    "inside80": 0.764,
+    "straightLine": 136.1,
+    "twoPoints": 144.7
+   },
+   {
+    "from": 180,
+    "to": 360,
+    "n": 4492,
+    "meanAbs": 68.3,
+    "median": 43.4,
+    "p90": 168.9,
+    "bias": -35.5,
+    "inside80": 0.761,
+    "straightLine": 345.7,
+    "twoPoints": 369
+   }
+  ],
+  "firstWarning": {
+   "median": 309.5560081489384,
+   "p10": 172.41686598863453,
+   "never": 0
+  },
+  "healthy": {
+   "looks": 16000,
+   "falseAlarms": 0
+  }
+ },
+ "plan": [
+  {
+   "sudden": 0,
+   "days": 60,
+   "parts": 615,
+   "rules": {
+    "wait": {
+     "perDay": 637,
+     "trips": 615
+    },
+    "alarm": {
+     "perDay": 363,
+     "trips": 167
+    },
+    "warning": {
+     "perDay": 246,
+     "trips": 0
+    },
+    "plan": {
+     "perDay": 140,
+     "trips": 0
+    },
+    "perfect": {
+     "perDay": 49,
+     "trips": 7
+    }
+   },
+   "daysPlanBeatsWarning": 60,
+   "daysPlanLoses": 0
+  },
+  {
+   "sudden": 0.2,
+   "days": 60,
+   "parts": 633,
+   "rules": {
+    "wait": {
+     "perDay": 666,
+     "trips": 633
+    },
+    "alarm": {
+     "perDay": 428,
+     "trips": 251
+    },
+    "warning": {
+     "perDay": 323,
+     "trips": 93
+    },
+    "plan": {
+     "perDay": 238,
+     "trips": 96
+    },
+    "perfect": {
+     "perDay": 128,
+     "trips": 60
+    }
+   },
+   "daysPlanBeatsWarning": 60,
+   "daysPlanLoses": 0
+  },
+  {
+   "sudden": 0.5,
+   "days": 60,
+   "parts": 668,
+   "rules": {
+    "wait": {
+     "perDay": 685,
+     "trips": 668
+    },
+    "alarm": {
+     "perDay": 558,
+     "trips": 435
+    },
+    "warning": {
+     "perDay": 474,
+     "trips": 308
+    },
+    "plan": {
+     "perDay": 436,
+     "trips": 315
+    },
+    "perfect": {
+     "perDay": 302,
+     "trips": 196
+    }
+   },
+   "daysPlanBeatsWarning": 55,
+   "daysPlanLoses": 3
+  }
+ ]
+}
