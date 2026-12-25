@@ -87,11 +87,11 @@ export function furnish(scene: THREE.Scene, wash: Wash) {
   const arch: THREE.Matrix4[] = [], stand: THREE.Matrix4[] = [], glow: THREE.Matrix4[] = [], side: THREE.Matrix4[] = [];
   for (const x of [-12.8, -9.6, 6.4, 9.6, 12.8, 21.6, 27.2]) {
     const y = rowY(4);
-    arch.push(at(x, y, 3.32));
-    glow.push(at(x, y, 3.23));
+    arch.push(at(x, y, 3.29));
+    glow.push(at(x, y, 3.222));
     for (const s of [-1, 1]) (stand.push(at(x, y + s * 2.35, 1.66)), side.push(at(x, y + s * 2.26, 1.72)));
   }
-  boxes(scene, [0.2, 4.9, 0.12], frame, arch);
+  boxes(scene, [0.2, 4.9, 0.18], frame, arch);
   boxes(scene, [0.2, 0.12, 3.32], frame, stand);
   const tube = wash(new THREE.MeshStandardMaterial({ color: 0, emissive: new THREE.Color(2.3, 2.45, 2.7) }));
   boxes(scene, [0.09, 4.4, 0.05], tube, glow, false);

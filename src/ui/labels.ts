@@ -2,7 +2,7 @@
 
 export type Spot = { flip: boolean; lift: number };
 type Box = { l: number; t: number; r: number; b: number };
-export type Ask = { id: number; x: number; y: number; w: number; was?: Spot };
+export type Ask = { id: string; x: number; y: number; w: number; was?: Spot; /** The name of a line: it lies beside the line and never on a stalk. */ flat?: boolean };
 
 const TALL = 26;
 const STEP = 22;
@@ -16,10 +16,20 @@ const boxOf = (a: Ask, s: Spot): Box => {
 };
 
 /** `asks` in order of importance. A label that fits nowhere gets null and stays out of the picture. */
-export function arrange(asks: Ask[], crowd: { machine: number; x: number; y: number }[], room: Box): Map<number, Spot | null> {
-  const out = new Map<number, Spot | null>();
+export function arrange(asks: Ask[], crowd: { machine: number; x: number; y: number }[], room: Box): Map<string, Spot | null> {
+  const out = new Map<string, Spot | null>();
   const taken: Box[] = [];
   for (const a of asks) {
+    if (a.flat) {
+      // It ends where the line begins, so it is always read from the left.
+      const s = { flip: true, lift: -TALL / 2 };
+      const b = boxOf(a, s);
+      const shift = Math.max(0, room.l - b.l);
+      const ok = b.r + shift < room.r && b.t > room.t && b.b < room.b && !taken.some((o) => meet(b, o, 0));
+      if (ok) taken.push(b);
+      out.set(a.id, ok ? s : null);
+      continue;
+    }
     let best: Spot | null = null;
     let least = Infinity;
     if (a.x > room.l && a.x < room.r && a.y > room.t && a.y < room.b)

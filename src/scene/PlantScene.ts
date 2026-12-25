@@ -460,6 +460,11 @@ export class PlantScene {
     }
   }
 
+  /** Whether the camera is on its way somewhere. */
+  get moving() {
+    return this.travel < 0.8;
+  }
+
   /** The line drawn from the fine meshes, or -1. */
   private get near() {
     return this.view.on === "plant" ? -1 : this.view.on === "line" ? this.view.id : PLACES[this.view.id]!.line;
@@ -476,13 +481,15 @@ export class PlantScene {
     const free = Math.max(0.4, (this.size.w - this.inset.left) / Math.max(1, this.size.h - this.inset.bottom));
     const small = this.size.w < 760;
     if (this.view.on === "plant") {
-      const back = clamp(2.02 / free, 0.98, 2.6);
+      // As near as the free part of the picture allows, both ways.
+      const { w, h } = this.size;
+      const back = clamp(Math.max((1.8 * h) / (w - this.inset.left), (1.04 * h) / Math.max(1, h - this.inset.bottom - 110)), 0.98, 3);
       out.at.set(3.2, -1.5, 1.2);
       out.pos.set(-25, -64, 31).multiplyScalar(back).add(out.at);
       out.fov = 24;
       out.keep.set(-90, 90);
       out.cover.set(30, 36);
-      if (small) out.at.set(1, 0, 0), out.pos.set(-34, -78, 62).multiplyScalar(clamp(1.3 / free, 0.9, 1.7)).add(out.at);
+      if (small) out.at.set(1, 0, 0), out.pos.set(-34, -78, 62).multiplyScalar(clamp(1.75 / free, 1.1, 2.2)).add(out.at);
       return;
     }
     if (this.view.on === "line") {

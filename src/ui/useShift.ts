@@ -1,29 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MACHINES } from "../engine/plant";
 import type { Visit } from "../engine/plan";
-import { world, type Log } from "../engine/world";
+import { standing, world, type Log } from "../engine/world";
+import type { Errand, Report } from "../engine/work";
 import { jobIn } from "./job";
 
 const KEY = "standstill-shift";
-const LONGEST = 16 * 60;
+/** A shift left alone for longer than this starts afresh. */
+const LONGEST = 8 * 60;
 
 /** The wall clock where the visitor is, in minutes. */
 const wall = () => Date.now() / 60000 - new Date().getTimezoneOffset();
 
-type Saved = Log & { ahead: number };
+/** `ahead`: minutes the shift has been run ahead of the wall clock. `sat`: when somebody last had it open, by the wall clock. */
+type Saved = Log & { ahead: number; sat: number };
+
+const number = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const sound = (v: Visit) => !!v && typeof v.id === "string" && typeof v.who === "string" && number(v.start) && number(v.minutes) && number(v.machine) && v.machine >= 0 && v.machine < MACHINES;
+
+function read(text: string | null): Saved | null {
+  try {
+    const s = JSON.parse(text ?? "null") as Saved | null;
+    if (!s || !number(s.opened) || !number(s.ahead) || !number(s.sat) || ![s.visits, s.reports, s.done].every(Array.isArray)) return null;
+    return { ...s, visits: s.visits.filter((v) => sound(v) && number(v.made)), done: s.done.filter((e) => number(e?.start)), reports: s.reports.filter((r) => number(r?.at)) };
+  } catch {
+    return null; // A shift that cannot be read is a new shift.
+  }
+}
+
+const fresh = (ahead = 0): Saved => ({ opened: Math.floor(wall() + ahead), ahead, sat: wall(), visits: [], reports: [], done: [] });
 
 function recall(): Saved {
-  if (!jobIn(location.hash)) try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
-    if (s && Array.isArray(s.visits) && wall() + s.ahead - s.opened < LONGEST && wall() + s.ahead >= s.opened) return s;
-  } catch {
-    // A shift that cannot be read is a new shift.
-  }
   const job = jobIn(location.hash);
-  if (job) return { opened: job.opened, ahead: job.ahead, visits: [] };
-  const forced = Number(new URLSearchParams(location.search).get("at"));
+  if (job) return { ...fresh(), opened: job.opened, ahead: job.ahead };
+  const s = read(localStorage.getItem(KEY));
+  if (s && wall() - s.sat < LONGEST && wall() + s.ahead >= s.opened) return s;
+  // ?at=600 opens the plant at ten in the morning, for pictures and tests.
+  const at = Number(new URLSearchParams(location.search).get("at"));
   const start = Math.floor(wall());
-  const ahead = Number.isFinite(forced) && forced > 0 ? Math.floor(start / 1440) * 1440 + forced - start : 0;
-  return { opened: start + ahead, visits: [], ahead };
+  return fresh(Number.isFinite(at) && at > 0 ? Math.floor(start / 1440) * 1440 + at - start : 0);
 }
 
 export type Shift = ReturnType<typeof useShift>;
@@ -39,20 +54,40 @@ export function useShift() {
     const id = setInterval(() => {
       const w = wall();
       const c = clock.current;
-      c.ahead += (w - c.last) * (speed - 1);
+      // A computer that slept does not run the plant ahead for the time it was away.
+      c.ahead += Math.min(w - c.last, 0.05) * (speed - 1);
       c.last = w;
-      setMinute(Math.floor((w + c.ahead) / (speed > 1 ? 4 : 1)) * (speed > 1 ? 4 : 1));
+      const every = speed > 1 ? 4 : 1;
+      setMinute((m) => Math.max(m, Math.floor((w + c.ahead) / every) * every));
     }, speed > 1 ? 120 : 1000);
     return () => clearInterval(id);
   }, [speed]);
 
+  // Every screen of the same browser shows the same shift: what the operator reports, the shift lead sees.
+  const heardOf = useRef(false);
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (!jobIn(location.hash)) localStorage.setItem(KEY, JSON.stringify({ ...saved, ahead: clock.current.ahead, sat: wall() }));
+  };
   useEffect(() => {
-    if (jobIn(location.hash)) return;
-    const keep = () => localStorage.setItem(KEY, JSON.stringify({ ...saved, ahead: clock.current.ahead }));
-    keep();
-    addEventListener("pagehide", keep);
-    return () => removeEventListener("pagehide", keep);
-  }, [saved, speed]);
+    // What was just heard from another window is already on record.
+    if (heardOf.current) heardOf.current = false;
+    else keep.current();
+  }, [saved, speed, speed > 1 ? minute : 0]);
+  useEffect(() => {
+    const leave = () => document.visibilityState === "hidden" && keep.current();
+    const heard = (e: StorageEvent) => {
+      if (e.key !== KEY || jobIn(location.hash)) return;
+      const s = read(e.newValue);
+      if (!s) return;
+      heardOf.current = true;
+      clock.current = { ahead: s.ahead, last: wall() };
+      setSaved((mine) => (mine.opened !== s.opened ? (setMinute(Math.floor(wall() + s.ahead)), s) : s));
+    };
+    addEventListener("visibilitychange", leave);
+    addEventListener("storage", heard);
+    return () => (removeEventListener("visibilitychange", leave), removeEventListener("storage", heard));
+  }, []);
 
   const now = Math.max(minute, saved.opened);
   const said = useRef<Visit[]>([]);
@@ -62,13 +97,19 @@ export function useShift() {
     return next;
   }, [saved, now]);
 
+  // Work that can wait is handed out by itself. Once it is about to start it stays as it is.
+  useEffect(() => {
+    const due = w.work.given.filter((e) => e.start <= now + 10 && !saved.done.some((d) => d.id === e.id));
+    if (due.length) setSaved((s) => ({ ...s, done: [...s.done, ...due.filter((e) => !s.done.some((d) => d.id === e.id))] }));
+  }, [w]);
+
   // Running ahead stops by itself when somebody has to decide something.
   const waiting = w.risks.filter((r) => !r.visit).map((r) => r.id).concat(w.down.filter((d) => d.tripped).map((d) => `x${d.id}`));
   const known = useRef(new Set(waiting));
   useEffect(() => {
-    const fresh = waiting.some((id) => !known.current.has(id));
+    const news = waiting.some((id) => !known.current.has(id));
     known.current = new Set(waiting);
-    if (fresh) setSpeed(1);
+    if (news) setSpeed(1);
   }, [waiting.join()]);
 
   return {
@@ -76,17 +117,30 @@ export function useShift() {
     log: saved,
     speed,
     setSpeed,
-    /** Minutes the shift has been run ahead of the wall clock. */
     ahead: () => clock.current.ahead,
-    send: (vs: Visit[]) => setSaved((s) => ({ ...s, visits: [...s.visits.filter((v) => !vs.some((x) => x.id === v.id)), ...vs.map(({ id, machine, kind, who, start, minutes }) => ({ id, machine, kind, who, start, minutes }))] })),
-    recallVisit: (id: string) => setSaved((s) => ({ ...s, visits: s.visits.filter((v) => v.id !== id) })),
+    send: (vs: Visit[]) =>
+      setSaved((s) => ({
+        ...s,
+        visits: [
+          // A visit that is moved counts as called back at the moment it was moved.
+          ...s.visits.map((v) => (v.undone === undefined && vs.some((x) => x.id === v.id) ? { ...v, undone: now } : v)),
+          ...vs.map(({ id, machine, kind, who, start, minutes }) => ({ id, machine, kind, who, start, minutes, made: now })),
+        ],
+      })),
+    recallVisit: (id: string) => setSaved((s) => ({ ...s, visits: s.visits.map((v) => (v.id === id && v.undone === undefined ? { ...v, undone: now } : v)) })),
+    report: (r: Omit<Report, "id" | "at">) => {
+      const full: Report = { ...r, id: `${r.machine}-${now}`, at: now };
+      setSaved((s) => ({ ...s, reports: [...s.reports.filter((x) => x.id !== full.id), full] }));
+      return full;
+    },
+    sent: standing(saved.visits),
     restart: () => {
       clock.current = { ahead: 0, last: wall() };
-      const start = Math.floor(wall());
       said.current = [];
-      setMinute(start);
+      setMinute(Math.floor(wall()));
       setSpeed(1);
-      setSaved({ opened: start, visits: [], ahead: 0 });
+      setSaved(fresh());
     },
   };
 }
+export type { Errand };

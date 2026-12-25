@@ -19,15 +19,18 @@ export function Proof({ lang, t }: { lang: Lang; t: Words }) {
   const plan = results.plan[share]!;
   const most = plan.rules.wait.perDay;
   const near = results.forecast.horizon[0]!;
-  const steady = results.bearings.bearings.filter((b) => told(b.warned)).length;
+  const real = results.bearings.bearings;
+  const warned = real.filter((b) => told(b.warned));
+  const off = Math.round(warned.reduce((a, b) => a + b.error!, 0) / warned.length);
+  const missed = real.filter((b) => b.at !== null && !told(b.warned)).length;
   return (
     <article className="page">
       <h2>{p.title}</h2>
-      <p className="lead">{p.lead(near.meanAbs.toFixed(0), bearings.length, steady)}</p>
-      <Bearings lang={lang} t={t} />
+      <p className="lead">{p.lead(near.meanAbs.toFixed(0))}</p>
+      <Bearings lang={lang} t={t} sum={p.realSum(warned.length, missed, real.length - warned.length - missed, off)} />
       <section>
         <h3>{p.worth}</h3>
-        <p>{p.worthMore(plan.days, plan.parts)}</p>
+        <p>{p.worthMore(plan.days, plan.parts, Math.round((1 - plan.rules.plan.perDay / plan.rules.wait.perDay) * 100), plan.daysPlanBeatsWarning)}</p>
         <div className="choices" role="radiogroup" aria-label={p.share}>
           <span>{p.share}</span>
           {results.plan.map((x, i) => (
@@ -46,7 +49,7 @@ export function Proof({ lang, t }: { lang: Lang; t: Words }) {
       </section>
       <section>
         <h3>{p.far}</h3>
-        <p>{p.farMore(results.forecast.parts)}</p>
+        <p>{p.farMore(results.forecast.parts, results.forecast.healthy.looks)}</p>
         <table>
           <thead><tr><td />{p.cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>
@@ -55,7 +58,7 @@ export function Proof({ lang, t }: { lang: Lang; t: Words }) {
             ))}
           </tbody>
         </table>
-        <p>{p.band(results.forecast.horizon.map((h) => `${Math.round(h.inside80 * 100)}%`).join(" / "))}</p>
+        <p>{p.band(`${Math.round((results.forecast.horizon.reduce((a, h) => a + h.inside80, 0) / results.forecast.horizon.length) * 100)}%`)}</p>
       </section>
       <section>
         <h3>{p.made}</h3>
@@ -69,10 +72,10 @@ export function Proof({ lang, t }: { lang: Lang; t: Words }) {
 
 const START = 40;
 
-function Bearings({ lang, t }: { lang: Lang; t: Words }) {
+function Bearings({ lang, t, sum }: { lang: Lang; t: Words; sum: string }) {
   const p = PROOF[lang];
-  const [which, setWhich] = useState(bearings.findIndex((b) => b.name === "2-2"));
-  const [at, setAt] = useState(START + 12);
+  const [which, setWhich] = useState(bearings.findIndex((b) => b.name === "1-3"));
+  const [at, setAt] = useState(250);
   const [playing, setPlaying] = useState(false);
   const [box, width] = useWide();
   const b = bearings[which]!;
@@ -106,10 +109,11 @@ function Bearings({ lang, t }: { lang: Lang; t: Words }) {
   return (
     <section>
       <h3>{p.real(bearings.length)}</h3>
+      <p>{sum}</p>
       <p>{p.realMore}</p>
       <div className="says" aria-live="polite">
         <strong>{over ? p.passed : f ? p.said(t.span(quantile(f, 0.5) - at)) : p.silent}</strong>
-        <span>{over ? "" : f ? `${p.between(t.span(quantile(f, 0.1) - at), t.span(Math.min(1440, quantile(f, 0.9) - at)))}. ${truth !== null ? p.truly(t.span(truth - at)) : p.never}` : p.hid}</span>
+        <span>{over ? "" : f ? `${p.between(t.span(quantile(f, 0.1) - at), t.span(Math.min(1440, quantile(f, 0.9) - at)))}${lang === "th" ? " " : ". "}${truth !== null ? p.truly(t.span(truth - at)) : p.never}` : p.hid}</span>
       </div>
       <div ref={box} className="plot">
         {width > 0 && <Trace t={time} y={b.rms} limit={LIMIT} unit="g" digits={2} now={at} from={from} to={to} forecast={f} truth={truth} after width={width} height={Math.min(320, Math.max(240, width * 0.36))} ticks={ticks} words={{ limit: "", truth: p.reached }} />}
