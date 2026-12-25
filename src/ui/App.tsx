@@ -204,7 +204,7 @@ export function App() {
             lead={w.risks[0]?.machine ?? 5}
             minute={w.now}
             running={running}
-            inset={{ left: phone ? 0 : meeting ? 380 : 440, bottom: phone ? 30 : chart || strip, top: phone ? 52 : 70 }}
+            inset={{ left: phone ? 0 : meeting ? 380 : 440, bottom: phone ? 64 : chart || strip, top: phone ? 52 : 70 }}
             labels={labels}
             live={!job && !meeting && !duty && !over}
             hidden={!!over}

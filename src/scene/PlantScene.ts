@@ -489,7 +489,7 @@ export class PlantScene {
       out.fov = 24;
       out.keep.set(-90, 90);
       out.cover.set(30, 36);
-      if (small) out.at.set(1, 0, 0), out.pos.set(-34, -78, 62).multiplyScalar(clamp(1.75 / free, 1.1, 2.2)).add(out.at);
+      if (small) out.at.set(1, -3, 0), out.pos.set(-34, -78, 62).multiplyScalar(clamp(2.3 / free, 1.3, 2.6)).add(out.at);
       return;
     }
     if (this.view.on === "line") {
